@@ -7725,14 +7725,14 @@ var TrollModels = (function () {
   // and only perspective makes the far side of a small island look far (things at the back are up to a quarter smaller, never more: D is long on purpose, so the
   // troll is never under about 75% of its size at the home spot). V.p(x, y, z) -> [px, py, px per unit] and V.g(px, py) -> [x, z] on the ground are exact both
   // ways (the principal point of the camera is the home spot), with and without WebGL: the layout check uses the same numbers. ----------
-  var CAMP3 = { A: 4.4, B: 3.4, E: 2.7, TH: 2.3, D: 13, PITCH: 0.6, fade: 1.0, home: [0.2, 1.6], tent: [-1.8, -1.5, 0.35, 0.82], fire: [1.95, 0.35], log: [0.8, 0.1, 0.2], sit: [0.75, 0.27], poke: [0.95, 0.7],
+  var CAMP3 = { A: 4.4, B: 3.4, E: 2.7, SHORE: 1.06, TH: 2.3, D: 13, PITCH: 0.6, fade: 1.0, home: [0.2, 1.6], tent: [-1.8, -1.5, 0.35, 0.82], fire: [1.95, 0.35], log: [0.8, 0.1, 0.2], sit: [0.75, 0.27], poke: [0.95, 0.7],
     work: [-0.6, 1.5], peb: [1.0, 1.75], pebAt: [1.0, 2.38], sand: [-1.9, 1.55], sandAt: [-1.9, 2.2], water: [1.9, 1.75], flower: [3.0, 1.7], play: [-0.8, 2.0], back: [[0.45, -1.6], [1.95, -2.55]],
     path: [[0.3, 1.1], [0.7, 0.1], [0.25, -1.0], [0.55, -2.2], [0.5, -3.15]], boat: [0.4, -4.4], pets: [[-1.0, 2.3], [-2.5, 1.6]], petWait: [[-0.5, 0.8], [-2.9, 0.6]], petSleep: [[-0.6, 0.35], [-3.2, 0.4]],
     scn: [['tree', 1.3, -2.15, 0.95], ['pine', -0.3, -2.7, 0.8], ['palm', 3.5, -0.6, 0.75], ['bush', 2.8, -1.6, 1], ['bush', -3.7, 0.5, 0.9], ['bush', 2.95, -2.0, 0.85], ['rock', 3.3, 0.5, 0.8], ['rock', -3.1, 2.0, 0.7], ['sign', -0.25, -1.75, 0.6],
       ['tulip', 2.4, -0.8, 1], ['tulip', -2.8, 1.2, 1], ['tulip', 1.05, -0.9, 1], ['flower', 2.9, 0.1, 1], ['flower', -1, 2.7, 1], ['flower', 2.1, 2.6, 1], ['flower', -0.8, -0.8, 1], ['flower', 1.75, -1.25, 1], ['flower', -2.5, 2.4, 1], ['flower', 0.2, 2.85, 1], ['flower', 3.7, 0.9, 1]],
     dim: { tree: [0.95, 2.6], pine: [0.8, 2.3], palm: [0.9, 2.1], bush: [0.55, 0.6], rock: [0.5, 0.5], sign: [0.7, 1.6], tulip: [0.2, 0.75], flower: [0.15, 0.3] }, // [half width, height] of a piece of scenery of size 1
-    // what the picture must hold. On a phone (the card of the journey lies under the camp): the tent, the trees at the back, the far shore, the yard of the pebbles; the side shores and
-    // the front shore may run out of the picture, as the flat island does. With room beside the card (ext2 too): the whole island with its shore
+    // what the picture must hold. With room beside the card: ext and ext2, the whole island with its shore. On a phone (the card of the journey lies under the camp; task "island-fit"):
+    // the tall things of ext and the whole shoreline (SHORE: the ring of the sand as a part of the island), see campView
     ext: [[-3.75, 0, -1.5], [3.85, 0, 0.5], [1.0, 0, 2.9], [0, 0, -3.5], [-1.8, 2.4, -1.5], [1.3, 2.5, -2.15], [-0.3, 1.9, -2.7]], ext2: [[-5.35, 0, 0], [5.35, 0, 0], [0, -0.5, 4.5], [0, -0.5, -4.3]] };
   function c3tl(lx, lz) { var t = CAMP3.tent, c = Math.cos(t[2]) * t[3], sn = Math.sin(t[2]) * t[3]; return [t[0] + lx * c + lz * sn, t[1] - lx * sn + lz * c]; } // a point of the tent's own ground (its door looks along +z) on the island
   function campView(c) {
@@ -7744,16 +7744,22 @@ var TrollModels = (function () {
     function unit(x, y, z) { var dx = x - hm[0], dz = z - hm[1], zc = D - y * sn - dz * cs; return [dx * D / zc, -(y * cs - dz * sn) * D / zc, D / zc]; } // the picture with the home spot at 0,0 and one px per unit there
     var mL = Math.max(0, Math.min(64, vo[0])), mR = Math.max(0, Math.min(64, SW - vo[0] - vw)), stacked = true, jr = c.jour && c.jour.offsetWidth ? rel(c.jour) : null;
     if (jr && jr[1] < vh - 8) { stacked = false; if (jr[2] <= vw / 2) mL = Math.max(0, Math.min(mL, -jr[2] - 6)); else mR = Math.max(0, Math.min(mR, jr[0] - vw - 6)); } // the card of the journey stands beside the camp: the picture stops before it
-    var mB = stacked ? 30 : 6, fitB = stacked ? 8 : 6, br = c.bub && c.bub.offsetHeight ? rel(c.bub) : null, x0 = -mL, x1 = vw + mR, y0 = br ? Math.min(br[1] + 8, vh * 0.3) : 0, y1 = vh + fitB; // (under the card, when it is below the camp, the front shore may hide)
-    var e = [1e9, 1e9, -1e9, -1e9]; (stacked ? L3.ext : L3.ext.concat(L3.ext2)).forEach(function (q) { var u = unit(q[0], q[1], q[2]); e[0] = Math.min(e[0], u[0]); e[2] = Math.max(e[2], u[0]); e[1] = Math.min(e[1], u[1]); e[3] = Math.max(e[3], u[1]); });
-    var ppu = Math.min(bh / L3.TH, (x1 - x0) / (e[2] - e[0]), (y1 - y0) / (e[3] - e[1])); ppu = Math.max(ppu, 0.38 * bh / L3.TH); // (a floor: on a very low screen the picture is cut rather than made tiny)
-    var hxv = (x0 + x1) / 2 - (e[0] + e[2]) / 2 * ppu, spare = Math.max(0, (y1 - y0) - (e[3] - e[1]) * ppu), hyv = y1 - e[3] * ppu - (stacked ? 0 : spare * 0.5), F = ppu * D;
+    var mB = stacked ? 30 : 6, fitB = stacked ? 8 : 6, br = c.bub && c.bub.offsetHeight ? rel(c.bub) : null, x0 = -mL, x1 = vw + mR, y0 = br ? Math.min(br[1] + 8, vh * 0.3) : 0, y1 = vh + fitB;
+    // task "island-fit": the WHOLE island is in the picture on a phone too. The card of the journey lies under the camp: the camera is fitted to the shoreline itself (SHORE: the ring of
+    // the sand, a little water outside it) and to the tall things, between the edges of the screen and from the bubble down to the card; nothing of the shore hides under the card any more
+    var pts = L3.ext.concat(L3.ext2), yTop = y0;
+    if (stacked) { pts = L3.ext.filter(function (q) { return q[1] > 0; }).concat([[L3.boat[0], 0.5, L3.boat[1]]]); for (var ri = 0; ri < 40; ri++) { var rt = ri / 40 * Math.PI * 2, rc = Math.cos(rt), rs = Math.sin(rt), rho = L3.SHORE / Math.pow(Math.pow(Math.abs(rc), L3.E) + Math.pow(Math.abs(rs), L3.E), 1 / L3.E); pts.push([L3.A * rho * rc, rs > 0 ? -0.45 : 0, L3.B * rho * rs]); } // (the bank of the near shore dives under the water: its foot is lower than the ring)
+      x0 += 3; x1 -= 3; y1 = (jr ? Math.min(jr[1], vh + 12) : vh) - 4; yTop = br ? Math.min(br[3] + 4, vh * 0.4) : 0; }
+    var e = [1e9, 1e9, -1e9, -1e9]; pts.forEach(function (q) { var u = unit(q[0], q[1], q[2]); e[0] = Math.min(e[0], u[0]); e[2] = Math.max(e[2], u[0]); e[1] = Math.min(e[1], u[1]); e[3] = Math.max(e[3], u[1]); });
+    var ppu = Math.min(bh / L3.TH, (x1 - x0) / (e[2] - e[0]), (y1 - y0) / (e[3] - e[1])); if (stacked) ppu = Math.min(ppu, Math.max((y1 - yTop) / (e[3] - e[1]), 37)); ppu = Math.max(ppu, 0.38 * bh / L3.TH); // (stacked: the tops of the trees stay under the bubble too, as long as that leaves the troll about 85 px. A floor: on a very low screen the picture is cut rather than made tiny)
+    var hxv = (x0 + x1) / 2 - (e[0] + e[2]) / 2 * ppu, spare = Math.max(0, (y1 - (stacked ? yTop : y0)) - (e[3] - e[1]) * ppu), hyv = y1 - e[3] * ppu - spare * 0.5, F = ppu * D; // (stacked: in the middle of the room under the bubble; when the room is short the tops of the trees go behind the bubble, the shore stays whole)
     var br0 = rel(bud), V = { left: -mL, top: 0, W: Math.round(vw + mL + mR), H: Math.round(vh + mB), hx: hxv + mL, hy: hyv, F: F, D: D, ppu0: ppu, K: ppu * L3.TH / bh, ox: hxv - (br0[0] + br0[2]) / 2, oy: hyv - br0[3], bh: bh, stacked: stacked, skip: {}, rects: [] };
     V.p = function (x, y, z) { var u = unit(x, y, z); return [V.hx + u[0] * ppu, V.hy + u[1] * ppu, u[2] * ppu]; };
     V.g = function (px, py) { var a = (px - V.hx) / F, b = -(py - V.hy) / F, dy = b * cs - sn, t = -D * sn / dy; return [hm[0] + t * a, hm[1] + D * cs + t * (-b * sn - cs)]; };
     V.box = function (x, z, r, hgt) { var q = V.p(x, 0, z), t = V.p(x, hgt, z); return [V.left + q[0] - r * q[2], V.top + t[1] - r * 0.3 * t[2], V.left + q[0] + r * q[2], V.top + q[1] + r * 0.45 * q[2]]; }; // the place of a thing of the island in the px of the camp view
     // scenery never stands under the button of the dressing room (it is left out there), and the test of the camp reads the rest from V.rects
     var dr = c.dress && c.dress.offsetWidth ? rel(c.dress) : null, tc = c3tl(0, 0);
+    if (dr && stacked) { V.ddy = Math.min(0, Math.round((br ? br[3] + 8 : 0) - dr[1])); dr[1] += V.ddy; dr[3] += V.ddy; } // task "island-fit": the island is as wide as the screen now, so the button of the dressing room goes up to the corner of the sea beside the far shore (dress3 moves it)
     L3.scn.forEach(function (q, n) { var d = L3.dim[q[0]], r = V.box(q[1], q[2], d[0] * q[3], d[1] * q[3]); if (dr && q[0] !== 'flower' && r[0] < dr[2] + 6 && dr[0] - 6 < r[2] && r[1] < dr[3] + 6 && dr[1] - 6 < r[3]) { V.skip[n] = 1; return; } V.rects.push({ k: q[0] + n, r: r }); });
     V.rects.push({ k: 'tent', r: V.box(tc[0], tc[1], 1.6 * L3.tent[3], 2.85 * L3.tent[3]) }, { k: 'fire', r: V.box(L3.fire[0], L3.fire[1], 0.6, 1.1) }, { k: 'log', r: V.box(L3.log[0], L3.log[1], 1.05, 0.6) });
     return V;
@@ -7829,7 +7835,7 @@ var TrollModels = (function () {
       var b0 = relV(bud), hxv = b0[0] + bud.offsetWidth / 2 + (V3 ? V3.ox : 0), n3 = V3 ? (G3 ? G3.pets().length : (o.pets3 || 0)) : 0;
       if (o.bub && o.bub.offsetWidth) { var tdm = Math.max(0, o.bub.offsetWidth / 2 - 20); o.bub.style.setProperty('--td', Math.max(-tdm, Math.min(tdm, hxv - view.offsetWidth / 2)).toFixed(0) + 'px'); } // (the bubble is in the middle of the camp view)
       if (o.heart) o.heart.style.transform = V3 ? 'translate(' + V3.ox.toFixed(1) + 'px,' + (V3.oy + (1 - V3.K) * bud.offsetHeight * .9).toFixed(1) + 'px)' : '';
-      o.n3 = n3;
+      o.n3 = n3; var cd3 = view.querySelector('.cdress'); if (cd3) cd3.style.translate = V3 && V3.ddy ? '0 ' + V3.ddy + 'px' : ''; // (task "island-fit")
       var k3 = 0, slot = Math.min(n3, 2);
       (o.pets || []).forEach(function (pe) { // (task "pets": up to two; the 3D actors take the first places of CAMP3.pets, the pictures the places after them)
         var gone = !!V3 && pe.classList.contains('pt3') && k3 < n3; if (pe.classList.contains('pt3')) k3++;
@@ -7841,7 +7847,7 @@ var TrollModels = (function () {
       if (on && V3) {
         if (!hitT) { hitT = h('span', { class: 'c3hit', 'aria-hidden': 'true', 'data-hit': 'tent', on: { click: function () { api.go('tent'); } } }); hitF = h('span', { class: 'c3hit', 'aria-hidden': 'true', 'data-hit': 'fire', on: { click: function () { api.go('fire'); } } }); view.appendChild(hitT); view.appendChild(hitF); }
         var tc = c3tl(0, 0.2);
-        [[hitT, V3.box(tc[0], tc[1], 1.2, 2.3)], [hitF, V3.box(CAMP3.fire[0], CAMP3.fire[1], 0.7, 1.1)]].forEach(function (x) { var r = x[1], wd = Math.max(48, r[2] - r[0]), hh = Math.max(48, r[3] - r[1]); x[0].style.cssText = 'left:' + ((r[0] + r[2]) / 2 - wd / 2).toFixed(0) + 'px;top:' + ((r[1] + r[3]) / 2 - hh / 2).toFixed(0) + 'px;width:' + wd.toFixed(0) + 'px;height:' + hh.toFixed(0) + 'px'; });
+        [[hitT, V3.box(tc[0], tc[1], 1.2, 2.3)], [hitF, V3.box(CAMP3.fire[0], CAMP3.fire[1], 0.7, 1.1)]].forEach(function (x) { var r = x[1], wd = Math.max(56, r[2] - r[0]), hh = Math.max(56, r[3] - r[1]); /* (task "island-fit": the fire is smaller now that the whole island is in the picture; its tap place keeps a generous size) */ x[0].style.cssText = 'left:' + ((r[0] + r[2]) / 2 - wd / 2).toFixed(0) + 'px;top:' + ((r[1] + r[3]) / 2 - hh / 2).toFixed(0) + 'px;width:' + wd.toFixed(0) + 'px;height:' + hh.toFixed(0) + 'px'; });
       }
     }
     var actor = api.actor = { moveTo: function (p, ms, ez, od) { put(p, ms, ez, od); }, pose: function (m, l, a) { P(m, l, a); }, hide: function (y) { hid = !!y; w.style.visibility = y ? 'hidden' : ''; },
