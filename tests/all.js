@@ -24,6 +24,8 @@ function edge(url, budget) { // every browser gets a profile of its own, so seve
 const jobs = [];
 const job = (name, ok, fn) => jobs.push({ name, ok, fn });
 job('logic', /^all \d+ passed/m, () => run('node', ['tests/logic.test.js'], 120000).then(o => o.trim().split('\n').pop()));
+job('show', /^3 checks passed/, () => run('node', ['tests/show.test.js'], 240000).then(o => o.trim().split('
+').pop())); // task "show me": every arithmetic exercise of grade 2 has a wordless scene that keeps its rules
 job('packs', /^PACKS OK/, () => run('node', ['tests/packs.test.js'], 300000).then(o => o.trim().split('\n').slice(0, 6).join(' | ')));
 (quick ? ['360x640', '800x380', '1366x650'] : ['360x640', '390x800', '800x380', '768x1024', '1024x768', '1280x620', '1366x650', '1920x950'])
   .forEach(sz => job('fit ' + sz, /^FIT OK/, () => edge(page + '/tests/fit.html#' + sz, 40000)));
