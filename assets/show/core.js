@@ -102,7 +102,14 @@
   // same exercise ("right or not?", < = >, a number line of answers) gets the same picture.
   function plain(t) { return String(t).replace(/[⁦⁩֑-ׇ,]/g, ''); }
   function model(q, t) { var st = q.ex.steps, i; for (i = st.length - 1; i >= 0; i--) if (st[i].m && (!t || st[i].m.t === t)) return st[i].m; return null; }
-  function pick(q) {
+  // The scenes of grade 2 are chosen here (pick0). The files of the other grades add their own choosers with TrollShow.ext(fn):
+  // fn(q, model, plain) returns [scene name, parameters] or null. They are asked only when pick0 has no scene for the exercise
+  // (or its scene cannot draw these numbers), so nothing that grade 2 sees changes when a file of another grade is added.
+  var EXT = [];
+  function ext(fn) { EXT.push(fn); }
+  function pickExt(q) { var i, p; if (!q || !q.ex || !q.ex.steps) return null; for (i = 0; i < EXT.length; i++) { try { p = EXT[i](q, model, plain); } catch (e) { p = null; } if (p && REG[p[0]]) return p; } return null; }
+  function pick(q) { return pick0(q) || pickExt(q); }
+  function pick0(q) {
     if (!q || !q.ex || !q.ex.steps) return null;
     var k = q.ex.kind, m = model(q), f = q.fmt, t = plain(q.text || ''), c, mm;
     if (f === 'pairs' || f === 'order') return null;                     // no single mistake to show
@@ -128,9 +135,12 @@
     return null;
   }
   function scene(q) {
-    var p = pick(q), out;
-    if (!p || !REG[p[0]]) return null;
-    try { out = REG[p[0]](p[1], K); } catch (e) { return null; }
+    var p = pick0(q), out = null, second = false;
+    for (;;) {
+      if (p && REG[p[0]]) { try { out = REG[p[0]](p[1], K); } catch (e) { out = null; } }
+      if (out || second) break;
+      p = pickExt(q); second = true; if (!p) break;
+    }
     if (out) out.name = p[0];
     return out || null;
   }
@@ -204,5 +214,5 @@
     return S.done(0.8);
   });
 
-  root.TrollShow = { reg: reg, pick: pick, scene: scene, K: K, css: CSS, names: function () { return Object.keys(REG); }, run: function (name, p) { return REG[name] ? REG[name](p, K) : null; } };
+  root.TrollShow = { reg: reg, ext: ext, pick: pick, scene: scene, K: K, css: CSS, names: function () { return Object.keys(REG); }, run: function (name, p) { return REG[name] ? REG[name](p, K) : null; } };
 })(typeof window !== 'undefined' ? window : this);

@@ -14,9 +14,15 @@ button{font:inherit;margin:4px}
 <script src="../assets/show/core.js"></script>
 <script src="../assets/show/math.js"></script>
 <script src="../assets/show/more.js"></script>
+<script src="../assets/show/num.js"></script>
+<script src="../assets/show/algo.js"></script>
+<script src="../assets/show/parts.js"></script>
+<script src="show-samples-num.js"></script>
+<script src="show-samples-algo.js"></script>
+<script src="show-samples-parts.js"></script>
 <script>
 // A gallery of the "show me" scenes. #only=<name> shows one scene; #still shows the finished pictures; #at=<seconds> freezes every scene at that moment.
-var hash = location.hash, only = (/only=([a-z0-9]+)/.exec(hash) || [])[1], still = /still/.test(hash), atS = (/at=([\d.]+)/.exec(hash) || [])[1];
+var hash = location.hash, only = (/only=([a-zA-Z0-9]+)/.exec(hash) || [])[1], still = /still/.test(hash), atS = (/at=([\d.]+)/.exec(hash) || [])[1];
 var st = document.createElement('style'); st.textContent = TrollShow.css + (atS ? '.xa,.x-draw>*{animation-play-state:paused!important;animation-delay:calc(var(--t) - ' + atS + 's)!important}' : ''); document.head.appendChild(st);
 var SAMPLES = [
   ['hops', '46 + 16 = ?', { pts: [46, 56, 60, 62], ask: 'end' }],
@@ -68,7 +74,7 @@ var SAMPLES = [
 ];
 function draw() {
   var g = document.getElementById('g'), n = 0, miss = []; g.innerHTML = '';
-  SAMPLES.forEach(function (s) {
+  SAMPLES.concat(window.SHOW_SAMPLES || []).forEach(function (s) {
     if (only && s[0] !== only) return;
     var sc = TrollShow.run(s[0], s[2]);
     if (!sc) { miss.push(s[0]); return; }
