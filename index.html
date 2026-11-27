@@ -1845,7 +1845,8 @@ body.toy .screen.xr.snug .bubble{font-size:var(--t-cap);line-height:var(--lh-cap
 .xshow .xbtn{position:absolute;bottom:8px;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#fff;border:2.5px solid #3b2a55;box-shadow:0 3px 0 rgba(59,42,85,.25);padding:0;font-size:26px;line-height:1;color:#3b2a55}
 .xshow .xbtn svg{width:26px;height:26px}
 .xshow .xre{left:8px;opacity:.85}
-.xshow.xhas .xre{bottom:auto;top:8px;width:44px;height:44px;font-size:22px}
+.xshow.xhas .xre{bottom:auto;top:-15px;left:-9px;width:40px;height:40px;font-size:21px;opacity:1}/* on the corner of the stage, half outside it: a picture that reaches its own corner (a table, a column of fractions) is never under the button */
+.xshow .xans.xlong .xan{font-size:18px;letter-spacing:-.3px}.xshow .xans.xlong2 .xan{font-size:15px;letter-spacing:-.4px}/* answers of five digits and more (grade 4) */
 .xshow .xans{flex:0 0 auto;display:flex;gap:8px;direction:rtl}
 .xshow .xan{flex:1 1 0;min-width:0;min-height:56px;border-radius:16px;background:#fff;border:2.5px solid #3b2a55;box-shadow:0 3px 0 rgba(59,42,85,.25);font-size:22px;font-weight:800;color:#3b2a55;padding:2px 4px;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .xshow .xan svg{max-width:100%;max-height:48px;width:auto;height:auto}
@@ -9276,6 +9277,8 @@ var TrollModels = (function () {
         c.addEventListener('click', function () { closeShow(); b.click(); });
         row.appendChild(c);
       });
+      var longest = Math.max.apply(null, real.map(function (b) { return b.querySelector('svg') ? 0 : b.textContent.length; }));
+      if (real.length > 2 && longest >= 5) row.classList.add(longest >= 7 ? 'xlong2' : 'xlong');
     }
     var box = h('div', { class: 'xshow' + (still ? ' xstill' : '') + (row ? ' xhas' : '') }, stage, again, row || go);
     box.style.setProperty('--k', TEMPO);
