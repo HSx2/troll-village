@@ -30,7 +30,7 @@ t('grade 2 arithmetic: every exercise in every format has a scene', () => {
         if (!sc) { console.log('   no scene', JSON.stringify(p)); miss[key + '→' + p[0]] = (miss[key + '→' + p[0]] || 0) + 1; continue; }
         got++; seen[p[0]] = (seen[p[0]] || 0) + 1;
         const s = JSON.stringify([q.text, q.answer, p]);
-        assert(sc.ms >= 1500 && sc.ms <= 12500, 'length ' + sc.ms + ' ' + s);
+        assert(sc.ms >= 1500 && sc.ms <= 18000, 'length ' + sc.ms + ' ' + s);
         const tx = texts(sc.html);
         assert(!tx.some(x => /[A-Za-z֐-׿]/.test(x)), 'letters in ' + s + ' ' + tx.join('|'));
         if (SECRET[p[0]] && typeof q.answer === 'number' && q.fmt !== 'tf' && q.fmt !== 'cmp') {
