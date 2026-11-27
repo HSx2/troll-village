@@ -9232,8 +9232,8 @@ var TrollModels = (function () {
   // ---------- "show me": the way to solve, played as a picture animation over the answers (assets/show/*.js) ----------
   // After a wrong answer the method is SHOWN, without words, right under the exercise: the card stays where it is and its numbers take the
   // colours of the picture. The stage covers the answers until the child taps the tick; the round arrow plays it again. Where there is no
-  // scene for the exercise (or no room for the stage) the window of steps opens as before. For now only for players of grade 2
-  // (the other grades follow once this has been lived with); #show=1 forces it on, #show=0 off, #show=still shows the finished picture.
+  // scene for the exercise (or no room for the stage) the window of steps opens as before. In every grade (grade 2 was first; the
+  // scenes of the other grades are in assets/show/num.js, algo.js, parts.js); #show=0 switches it off, #show=still shows the finished picture.
   var xshow = null, SHOW_ON = /show=(1|still)/.test(hash) ? 1 : /show=0/.test(hash) ? -1 : 0;
   if (window.TrollShow) document.head.appendChild(h('style', { text: TrollShow.css }));
   function showClean(x) { x.marks.forEach(function (sp) { if (sp.parentNode) sp.parentNode.replaceChild(document.createTextNode(sp.textContent), sp); }); x.marks = []; if (x.card) x.card.normalize(); }
@@ -9259,7 +9259,7 @@ var TrollModels = (function () {
     return null;
   }
   function playShow(q, el, qslot) {
-    if (!window.TrollShow || SHOW_ON < 0 || !(SHOW_ON > 0 || state.grade === 2)) return false;
+    if (!window.TrollShow || SHOW_ON < 0) return false;
     var sc = TrollShow.scene(q); if (!sc) return false;
     closeShow(); closeExplain();
     var card = qslot.firstChild, stage = h('div', { class: 'xstage' }), still = /show=still/.test(hash);
