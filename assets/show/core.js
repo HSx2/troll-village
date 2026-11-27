@@ -159,6 +159,11 @@
     var X0 = 36, X1 = 284, span = n === 1 ? 170 : X1 - X0, minW = Math.min(44, span / n * 0.8), xs = [n === 1 ? (asc ? 75 : 245) : asc ? X0 : X1];
     for (i = 0; i < n; i++) xs.push(xs[i] + (asc ? 1 : -1) * (minW + (span - minW * n) * raw[i] / sum));
     var many = n > 5, fs = many ? 12 : n > 3 ? 15 : 18, beat = many ? 0.5 : 0.95, ask = p.ask, known = ask !== 'end';
+    // numbers of thousands and more (grades 3 and 4): the labels of two neighbouring stops get smaller until they do not touch
+    for (i = 0; i < n; i++) {
+      var la = fmt(pts[i]).length, lb = i + 1 === n && ask === 'end' ? 2 : fmt(pts[i + 1]).length, fit = Math.floor((Math.abs(xs[i + 1] - xs[i]) - 5) / ((la + lb) * 0.3));
+      if (Math.max(la, lb) >= 5 && fit < fs) fs = Math.max(11, fit);
+    }
     function lab(i, col) { return txt(xs[i], Y + 24, fmt(pts[i]), fs, col || C.ink); }
     function tick(i) { return line(xs[i], Y - 6, xs[i], Y + 6, C.ink, 2.5); }
     S.add('fade', line(14, Y, 306, Y, C.ink, 3) + '<path d="M300,' + (Y - 6) + ' L308,' + Y + ' L300,' + (Y + 6) + '" fill="none" stroke="' + C.ink + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
