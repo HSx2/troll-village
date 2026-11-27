@@ -1838,6 +1838,19 @@ body.toy .screen.xr.snug .bubble{font-size:var(--t-cap);line-height:var(--lh-cap
   body.toy .screen.xr .node.now{width:24px;height:24px;margin:0;font-size:12px}
   body.toy .screen.xr .node .ic,body.toy .screen.xr .node .ico{display:none}
 }
+/* ---- "show me": the stage of the picture animation that plays over the answers after a wrong answer (assets/show) ---- */
+.xshow{position:fixed;z-index:40;box-sizing:border-box;background:#fffaf0;border:3px solid #3b2a55;border-radius:22px;box-shadow:0 6px 0 rgba(59,42,85,.18);padding:8px;display:flex;animation:xin .3s cubic-bezier(.3,1.3,.5,1) both;direction:ltr;color:#3b2a55;font-weight:800}
+@keyframes xin{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.xshow .xstage{flex:1 1 auto;min-width:0;min-height:0}
+.xshow .xbtn{position:absolute;bottom:8px;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#fff;border:2.5px solid #3b2a55;box-shadow:0 3px 0 rgba(59,42,85,.25);padding:0;font-size:26px;line-height:1;color:#3b2a55}
+.xshow .xbtn svg{width:26px;height:26px}
+.xshow .xre{left:8px;opacity:.85}
+.xshow .xgo{right:8px;background:#e7f8ec}
+.xshow .xgo.on{background:#3ec46d;animation:xgo1 1.1s ease-in-out infinite}
+@keyframes xgo1{50%{transform:scale(1.12)}}
+.xmk{display:inline-block;animation:xmk .6s var(--t) both}
+.xmk-a{--xc:#1f86e0}.xmk-b{--xc:#e8408c}.xmk-g{--xc:#d99100}
+@keyframes xmk{0%{transform:none}50%{transform:scale(1.3)}100%{color:var(--xc);transform:none}}
 /* ---- the explanation window: the system's panel, round buttons, pips; the drawings of the steps keep their colours ---- */
 body.toy .ovl .card{gap:var(--sp2);padding:var(--sp3)}
 body.toy .ohead{gap:var(--sp2)}
@@ -2891,6 +2904,9 @@ body.toy .ground .node.done{background:var(--success);color:#fff}body.toy .groun
 <script src="packs/eng5.js"></script>
 <script src="packs/giftread.js"></script>
 <script src="packs/gifted.js"></script>
+<script src="assets/show/core.js"></script>
+<script src="assets/show/math.js"></script>
+<script src="assets/show/more.js"></script>
 <script id="logic">
 var TrollLogic = (function () {
   'use strict';
@@ -4314,7 +4330,7 @@ var TrollLogic = (function () {
     if (s.op === '+') return ['בַּכְּפָר הַטְּרוֹלִים הָיוּ ' + s.a + ' ' + w + '. הוֹסִיפוּ עוֹד ' + s.b + ' ' + w + '. כַּמָּה ' + w + ' יֵשׁ עַכְשָׁו?', th[1]];
     if (s.op === '−') return simple || rng() < 0.5
       ? ['בַּכְּפָר הַטְּרוֹלִים הָיוּ ' + s.a + ' ' + w + '. לָקְחוּ ' + s.b + ' ' + w + '. כַּמָּה ' + w + ' נִשְׁאֲרוּ?', th[1]]
-      : ['לְבּוֹבִּי יֵשׁ ' + s.a + ' ' + w + ' וּלְגוֹגוֹ יֵשׁ ' + s.b + ' ' + w + '. בְּכַמָּה ' + w + ' יֵשׁ לְבּוֹבִּי יוֹתֵר?', th[1]];
+      : ['לְבּוֹבִּי יֵשׁ ' + s.a + ' ' + w + ' וּלְגוֹגוֹ יֵשׁ ' + s.b + ' ' + w + '. בְּכַמָּה ' + w + ' יֵשׁ לְבּוֹבִּי יוֹתֵר?', th[1], true];
     if (s.op === '×') return ['יֵשׁ ' + s.a + ' סַלִּים. בְּכָל סַל יֵשׁ ' + s.b + ' ' + w + '. כַּמָּה ' + w + ' יֵשׁ בְּכָל הַסַּלִּים יַחַד?', th[1]];
     return ['מְחַלְּקִים ' + s.a + ' ' + w + ' שָׁוֶה בְּשָׁוֶה בֵּין ' + s.b + ' טְרוֹלִים. כַּמָּה ' + w + ' מְקַבֵּל כָּל טְרוֹל?', th[1]];
   }
@@ -4348,7 +4364,7 @@ var TrollLogic = (function () {
     if (kind === 'lefteq') {
       return clone(q, { fmt: 'lefteq', text: fmt(q.answer) + ' = □ + ' + fmt(s.b), answer: s.a, options: options(s.a, rng), ex: exMissAdd(s.b, q.answer) });
     }
-    if (kind === 'word') { var st = storyOf(s, rng, q.g === 1); return clone(q, { fmt: 'word', text: st[0], pic: st[1], rtl: true }); }
+    if (kind === 'word') { var st = storyOf(s, rng, q.g === 1); return clone(q, { fmt: 'word', text: st[0], pic: st[1], rtl: true, st: { op: s.op, a: s.a, b: s.b, cmp: !!st[2] } }); } // st: what the story tells (for the animation that acts it out)
     if (kind === 'build') return clone(q, { fmt: 'build' });
     if (kind === 'array') return clone(q, { fmt: 'array', a: s.a, b: s.b, answer: 'ok', options: ['ok'] });
     if (kind === 'pairs') {
@@ -7499,7 +7515,7 @@ var TrollModels = (function () {
   // ---------- screens ----------
   function show(build) {
     M3.leave(); // the 3D picture of a map belongs to its screen: the graphics memory is given back as soon as the child leaves
-    timers.forEach(clearTimeout); timers = []; closeExplain(); hush(); here = null;
+    timers.forEach(clearTimeout); timers = []; closeHelp(); hush(); here = null;
     if (onLeave) { var bye = onLeave; onLeave = null; bye(); }
     var old = cur, el = h('div', { class: 'screen' });
     raceRound = false;
@@ -9173,6 +9189,7 @@ var TrollModels = (function () {
   function sayBtn(get, cls) { return h('button', { class: 'sayb ' + (cls || ''), 'aria-label': 'הַקְרָאָה', on: { click: function () { speak(get()); } } }, icon('say')); }
   var ovl = null;
   function closeExplain() { if (ovl) { ovl.remove(); ovl = null; hush(); } }
+  function closeHelp() { closeExplain(); closeShow(); }
   function openExplain(q) {
     closeExplain(); tv.hint = tv.hintQ = true;
     var steps = q.ex.steps, i = /step=last/.test(hash) ? steps.length - 1 : 0;
@@ -9199,6 +9216,68 @@ var TrollModels = (function () {
       say, mdl, h('div', { class: 'orow' }, back, h('div', { class: 'stepbox' }, stepNo, pips), next)));
     document.body.appendChild(ovl);
     draw();
+  }
+
+  // ---------- "show me": the way to solve, played as a picture animation over the answers (assets/show/*.js) ----------
+  // After a wrong answer the method is SHOWN, without words, right under the exercise: the card stays where it is and its numbers take the
+  // colours of the picture. The stage covers the answers until the child taps the tick; the round arrow plays it again. Where there is no
+  // scene for the exercise (or no room for the stage) the window of steps opens as before. For now only for players of grade 2
+  // (the other grades follow once this has been lived with); #show=1 forces it on, #show=0 off, #show=still shows the finished picture.
+  var xshow = null, SHOW_ON = /show=(1|still)/.test(hash) ? 1 : /show=0/.test(hash) ? -1 : 0;
+  if (window.TrollShow) document.head.appendChild(h('style', { text: TrollShow.css }));
+  function showClean(x) { x.marks.forEach(function (sp) { if (sp.parentNode) sp.parentNode.replaceChild(document.createTextNode(sp.textContent), sp); }); x.marks = []; if (x.card) x.card.normalize(); }
+  function closeShow() {
+    if (!xshow) return;
+    var x = xshow; xshow = null; tv.show = false;
+    x.timers.forEach(clearTimeout); hush(); showClean(x);
+    window.removeEventListener('resize', x.place);
+    x.box.remove();
+  }
+  function showMark(card, mk) { // the first place where the number stands on the card (as a whole number) takes the colour of the picture
+    var w = document.createTreeWalker(card, NodeFilter.SHOW_TEXT, null), nd, i, t;
+    while ((nd = w.nextNode())) {
+      if (nd.parentNode.closest('.xmk,.qcap,button')) continue;
+      t = nd.nodeValue; i = t.indexOf(mk.s);
+      while (i >= 0 && (i > 0 && /[0-9,]/.test(t.charAt(i - 1)) || /[0-9]/.test(t.charAt(i + mk.s.length)))) i = t.indexOf(mk.s, i + 1);
+      if (i < 0) continue;
+      var mid = nd.splitText(i); mid.splitText(mk.s.length);
+      var sp = h('span', { class: 'xmk xmk-' + mk.c, text: mk.s }); sp.style.setProperty('--t', mk.t + 's');
+      mid.parentNode.replaceChild(sp, mid);
+      return sp;
+    }
+    return null;
+  }
+  function playShow(q, el, qslot) {
+    if (!window.TrollShow || SHOW_ON < 0 || !(SHOW_ON > 0 || state.grade === 2)) return false;
+    var sc = TrollShow.scene(q); if (!sc) return false;
+    closeShow(); closeExplain();
+    var card = qslot.firstChild, stage = h('div', { class: 'xstage' }), still = /show=still/.test(hash);
+    var again = h('button', { class: 'xbtn xre', 'aria-label': 'שׁוּב', text: '↻' }), go = h('button', { class: 'xbtn xgo', 'aria-label': 'הֵבַנְתִּי' }, icon('check'));
+    var box = h('div', { class: 'xshow' + (still ? ' xstill' : '') }, stage, again, go);
+    function place() { // from under the card to the bottom of the screen, as wide as the card and the answers
+      var r = qslot.getBoundingClientRect(), a = el.querySelector('.answers').getBoundingClientRect(), bot = window.innerHeight - 8;
+      var top = Math.min(r.bottom + 6, a.top - 2), L0 = Math.min(r.left, a.left), R0 = Math.max(r.right, a.right);
+      box.style.left = L0 + 'px'; box.style.width = (R0 - L0) + 'px'; box.style.top = top + 'px'; box.style.height = (bot - top) + 'px';
+      return bot - top;
+    }
+    if (place() < 150) return false; // no room for a picture: the window of steps
+    var x = xshow = { box: box, timers: [], marks: [], card: card, place: place }; tv.show = true; tv.hint = tv.hintQ = true;
+    function run() {
+      if (xshow !== x) return;
+      x.timers.forEach(clearTimeout); x.timers = []; hush(); showClean(x);
+      stage.innerHTML = ''; void stage.offsetWidth; stage.innerHTML = sc.html; go.classList.remove('on');
+      if (card) (sc.marks || []).forEach(function (mk) { var sp = showMark(card, mk); if (sp) x.marks.push(sp); });
+      if (still) { go.classList.add('on'); return; }
+      (sc.ticks || []).forEach(function (t) { x.timers.push(setTimeout(function () { if (xshow === x) sfx.tap(); }, t * 1000)); });
+      (sc.say || []).forEach(function (o) { x.timers.push(setTimeout(function () { if (xshow === x) speakEn(o.text); }, o.t * 1000)); });
+      x.timers.push(setTimeout(function () { if (xshow === x) go.classList.add('on'); }, sc.ms));
+    }
+    again.addEventListener('click', function () { sfx.tap(); run(); });
+    go.addEventListener('click', function () { sfx.tap(); closeShow(); });
+    window.addEventListener('resize', place);
+    document.body.appendChild(box);
+    run();
+    return true;
   }
 
   // ---------- hints ----------
@@ -9507,7 +9586,7 @@ var TrollModels = (function () {
           combo = 0;
           if (b.hasAttribute('data-v')) b.classList.add('wrong'); else restart(b, 'shake');
           sfx.wrong(); mood('oops', voice(RETRY, 'retry'));
-          later(function () { openExplain(q); }, 650);
+          later(function () { if (cur !== el || round.current() !== q) return; if (!playShow(q, el, qslot)) openExplain(q); }, 650);
         }
       }
       renderQ();
@@ -11231,7 +11310,7 @@ var TrollModels = (function () {
   // 3, 2, 1, go: on every player's screen at the same moment, above whatever they were doing
   function launch(still) {
     clearTimeout(race.giveUp);
-    race.on = true; race.st = 'run'; tv.hold = true; tv.holdTill = Date.now() + 5000; hideInvite(); closeExplain();
+    race.on = true; race.st = 'run'; tv.hold = true; tv.holdTill = Date.now() + 5000; hideInvite(); closeHelp();
     var old = document.getElementById('podium'); if (old) old.remove(); // still looking at the last results
     var big = h('div', { class: 'big', text: '3' }), row = h('div', { class: 'rrow' }), r = race;
     racers().forEach(function (p, i) { var c = h('div', { class: 'rp' + (p.id === myRid() ? ' me' : ''), style: 'animation-delay:' + (i * 0.12) + 's', html: trollOf(p, 'cheer') }); c.appendChild(h('b', { text: p.n })); row.appendChild(c); });
@@ -12005,7 +12084,7 @@ var TrollModels = (function () {
     var flubbed = {};
     setInterval(function () {
       if (tv.done) { document.title = 'DONE ' + JSON.stringify({ t: ht, stars: state.stars, coins: state.coins, tier: tv.tier, sstars: tv.sstars, opened: tv.opened, egg: tv.egg, count: tv.count, hero: tv.hero, owned: state.owned.length, items: state.items.length, rounds: state.rounds, level: state.levels[ht], hint: !!tv.hintQ, steps: tv.steps, fmts: Object.keys(tv.fmts || {}).join(','), ups: tv.ups, taps: tv.taps, next: tv.next }); return; }
-      var nx = document.querySelector('.ovl .next');
+      var nx = document.querySelector('.ovl .next') || document.querySelector('.xshow .xgo');
       if (nx) { tv.steps = (tv.steps || 0) + 1; nx.click(); return; }
       var egg = cur.querySelector('.egg');
       if (egg) { egg.dispatchEvent(new Event('click')); egg.dispatchEvent(new Event('click')); return; }
