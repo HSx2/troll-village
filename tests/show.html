@@ -1,0 +1,85 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>show</title>
+<style>
+body{margin:0;padding:12px;font-family:"Varela Round",Arial,sans-serif;background:#efe8ff;color:#3b2a55}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.c{background:#fffaf0;border:2px solid #3b2a55;border-radius:16px;padding:6px}
+.c b{display:block;direction:ltr;text-align:center;font-size:20px;padding:2px}
+.c small{display:block;direction:ltr;text-align:center;color:#8a7fa3;font-size:11px}
+.s{aspect-ratio:320/230;width:100%}
+button{font:inherit;margin:4px}
+</style></head><body>
+<button onclick="draw()">↻ all</button><span id="n"></span>
+<div class="g" id="g"></div>
+<script src="../assets/show/core.js"></script>
+<script src="../assets/show/math.js"></script>
+<script src="../assets/show/more.js"></script>
+<script>
+// A gallery of the "show me" scenes. #only=<name> shows one scene; #still shows the finished pictures; #at=<seconds> freezes every scene at that moment.
+var hash = location.hash, only = (/only=([a-z0-9]+)/.exec(hash) || [])[1], still = /still/.test(hash), atS = (/at=([\d.]+)/.exec(hash) || [])[1];
+var st = document.createElement('style'); st.textContent = TrollShow.css + (atS ? '.xa,.x-draw>*{animation-play-state:paused!important;animation-delay:calc(var(--t) - ' + atS + 's)!important}' : ''); document.head.appendChild(st);
+var SAMPLES = [
+  ['hops', '46 + 16 = ?', { pts: [46, 56, 60, 62], ask: 'end' }],
+  ['hops', '5 + 8 = ?', { pts: [5, 10, 13], ask: 'end' }],
+  ['hops', '64 − 38 = ?', { pts: [64, 34, 30, 26], ask: 'end' }],
+  ['hops', '104 − 10 = ?', { pts: [104, 94], ask: 'end' }],
+  ['hops', '46 + 10 + 24 = ?', { pts: [46, 56, 80], ask: 'end' }],
+  ['hops', '□ − 5 = 7', { pts: [7, 10, 12], ask: 'end', back: true }],
+  ['hops', '6 + □ = 18', { pts: [6, 10, 18], ask: 'dist' }],
+  ['hops', '□ + 30 = 70', { pts: [30, 70], ask: 'dist' }],
+  ['hops', '54 → 49 → 44 → ? → 34', { pts: [54, 49, 44, 39, 34], ask: 'mid', qi: 3 }],
+  ['hops', '350 → 300 → 250 → 200 → ?', { pts: [350, 300, 250, 200, 150], ask: 'mid', qi: 4 }],
+  ['hops', '□ × 2 = 14', { pts: [0, 2, 4, 6, 8, 10, 12, 14], ask: 'count' }],
+  ['hops', '90 : 10 = ?', { pts: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90], ask: 'count' }],
+  ['hops', '12 : □ = 4', { pts: [0, 4, 8, 12], ask: 'count' }],
+  ['pv', '39 + 12 = ?', { a: 39, b: 12, op: '+' }],
+  ['pv', '73 − 55 = ?', { a: 73, b: 55, op: '−' }],
+  ['arr', '4 × 5 = ?', { r: 4, c: 5 }],
+  ['arr', '9 × 2 = ?', { r: 9, c: 2 }],
+  ['arr', '6 × 10 = ?', { r: 6, c: 10 }],
+  ['arr', '10 × 10 = ?', { r: 10, c: 10 }],
+  ['double', '4 × 7 = ?', { c: 7 }],
+  ['share', '24 : 4 = ?', { total: 24, size: 4 }],
+  ['share', '8 : 2 = ?', { total: 8, size: 2 }],
+  ['share', '40 : 5 = ?', { total: 40, size: 5 }],
+  ['tens', 'tens in 95', { n: 95 }],
+  ['place', '90 + 2 = ?', { n: 92 }],
+  ['place', '900 + 30 + 7 = ?', { n: 937 }],
+  ['rank', 'biggest: 21 12 35 72', { nums: [12, 21, 35, 72], big: true }],
+  ['rank', 'smallest: 364 463 436 346', { nums: [346, 364, 436, 463], big: false }],
+  ['parity', 'even: 44 93 47 75', { nums: [44, 47, 75, 93], even: true }],
+  ['ptab', 'units digit of 236', { n: 236, hi: 0 }],
+  ['ptab', 'tens digit of 58', { n: 58, hi: 1 }],
+  ['half', 'half of 12', { n: 12 }],
+  ['half', 'half of 60', { n: 60 }],
+  ['twice', 'twice 24', { n: 24 }],
+  ['twice', 'twice 7', { n: 7 }],
+  ['use', '37 + 25 = 62 ✔  →  38 + 25 = ?', { a0: 37, op: '+', b: 25, r0: 62, a: 38 }],
+  ['use', '54 − 13 = 41 ✔  →  53 − 13 = ?', { a0: 54, op: '−', b: 13, r0: 41, a: 53 }],
+  ['story', 'story 8 + 5 🍪', { op: '+', a: 8, b: 5, cmp: false, pic: '🍪' }],
+  ['story', 'story 34 + 20 🎈', { op: '+', a: 34, b: 20, cmp: false, pic: '🎈' }],
+  ['story', 'story 15 − 6 🍎 take away', { op: '−', a: 15, b: 6, cmp: false, pic: '🍎' }],
+  ['story', 'story 12 − 9 ⭐ compare', { op: '−', a: 12, b: 9, cmp: true, pic: '⭐' }],
+  ['story', 'story 62 − 38 🌸 compare', { op: '−', a: 62, b: 38, cmp: true, pic: '🌸' }],
+  ['story', 'story 4 × 5 🔵 baskets', { op: '×', a: 4, b: 5, cmp: false, pic: '🔵' }],
+  ['story', 'story 20 : 4 🍪 trolls', { op: ':', a: 20, b: 4, cmp: false, pic: '🍪' }],
+  ['hear', 'hear: blue (picture)', { say: 'blue', answer: 'כָּחֹל', html: '<svg viewBox="0 0 90 70" width="90" height="70"><rect x="1.5" y="1.5" width="87" height="67" rx="12" fill="#e9e2f5" stroke="#3b2a55" stroke-width="2"/><circle cx="45" cy="35" r="24" fill="#1e88e5" stroke="#3b2a55" stroke-width="2.5"/></svg>', fmt: 'choice', steps: [] }],
+  ['hear', 'hear: seven (meaning)', { say: 'seven', answer: 'שֶׁבַע', html: '', fmt: 'choice', steps: [] }]
+];
+function draw() {
+  var g = document.getElementById('g'), n = 0, miss = []; g.innerHTML = '';
+  SAMPLES.forEach(function (s) {
+    if (only && s[0] !== only) return;
+    var sc = TrollShow.run(s[0], s[2]);
+    if (!sc) { miss.push(s[0]); return; }
+    n++;
+    var c = document.createElement('div'); c.className = 'c' + (still ? ' xstill' : '');
+    c.innerHTML = '<b>' + s[1] + '</b><div class="s">' + sc.html + '</div><small>' + s[0] + ' · ' + (sc.ms / 1000).toFixed(1) + ' s</small>';
+    c.onclick = function () { var b = c.querySelector('.s'), h = b.innerHTML; b.innerHTML = ''; void b.offsetWidth; b.innerHTML = h; };
+    g.appendChild(c);
+  });
+  document.getElementById('n').textContent = n + ' scenes' + (miss.length ? ' · missing: ' + miss.filter(function (x, i) { return miss.indexOf(x) === i; }).join(', ') : '');
+  document.title = 'SHOW ' + n;
+}
+draw();
+</script></body></html>
