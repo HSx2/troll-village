@@ -51,8 +51,7 @@ for (const g of [1, 3, 4]) {
         const s = JSON.stringify([g, tp.id, lv, q.fmt, plain(q.text), q.answer]), sc = T.scene(q);
         if (LINE[k]) { // the number line of the other grades
           if (!sc || sc.name !== 'hops') continue;
-          const c = T.pick(q)[1].back ? null : clash(sc); // (□ − 3 = 1: the label of the way back, see the next commit)
-          assert(!c, 'labels on each other: ' + c + ' ' + s);
+          const c = clash(sc); assert(!c, 'labels on each other: ' + c + ' ' + s);
           for (const t of texts(sc.html)) assert(t.x - t.s.length * t.fs * 0.3 >= 0 && t.x + t.s.length * t.fs * 0.3 <= 320, 'text outside: ' + JSON.stringify(t) + ' ' + s);
           lines++; continue;
         }

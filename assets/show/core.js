@@ -180,8 +180,14 @@
       S.add('pop', tick(0) + lab(0, C.a), 0.35).mark(fmt(pts[0]), 'a').wait(0.5);
     }
     if (p.back) { // the exercise as it is written: from the unknown start, back to what is left
-      S.add('draw', arc(xs[n], xs[0], Y, 58, C.dim, 3), 0.6);
-      S.addAt(S.t + 0.3, 'pop', txt((xs[0] + xs[n]) / 2, Y - 58 - 12, '−' + fmt(Math.abs(pts[n] - pts[0])), 13, '#8a7fa3'), 0.3);
+      // the way back rises 58; when the label of a hop would stand on its label (one long hop: □ − 6 = 4) it rises higher, clear of the hops
+      var bh = 58, bx = (xs[0] + xs[n]) / 2, bw = (fmt(Math.abs(pts[n] - pts[0])).length + 1) * 3.9;
+      for (i = 0; i < n; i++) {
+        var hw = Math.abs(xs[i + 1] - xs[i]), lw = (fmt(Math.abs(pts[i + 1] - pts[i])).length + 1) * (hw < 34 ? 3.3 : 4.8);
+        if (Math.abs((xs[i] + xs[i + 1]) / 2 - bx) < bw + lw + 3 && Math.abs(Math.max(16, Math.min(52, hw * 0.45)) - 58) < 16) bh = 80;
+      }
+      S.add('draw', arc(xs[n], xs[0], Y, bh, C.dim, 3), 0.6);
+      S.addAt(S.t + 0.3, 'pop', txt(bx, Y - bh - 12, '−' + fmt(Math.abs(pts[n] - pts[0])), 13, '#8a7fa3'), 0.3);
       S.addAt(S.t + 0.2, 'pop', tick(n) + ask1(xs[n], Y + 26), 0.3);
       S.wait(1.2);
     }
