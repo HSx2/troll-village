@@ -27,6 +27,9 @@ function rules(sc, name, s, answer, given) {
     assert(t.fs >= 11, 'small text: ' + JSON.stringify(t) + ' ' + s);
     if (answer != null && given.indexOf(String(answer)) < 0) assert(t.s.replace(/,/g, '') !== String(answer), 'the answer is written: ' + t.s + ' ' + s);
   }
+  // the "?" is the end of the scene: it never comes while the picture is still being built
+  const asks = (sc.html.match(/x-pulse" style="--t:[\d.]+s/g) || []).map(x => +/--t:([\d.]+)s/.exec(x)[1]);
+  assert(asks.length > 0 && Math.min.apply(null, asks) * 1000 >= sc.ms - 2600, 'the "?" comes early: ' + asks + ' of ' + sc.ms + ' ' + s);
   for (const mk of sc.marks) assert(/^[\d,]+$/.test(mk.s) && /^[abg]$/.test(mk.c) && mk.t >= 0 && mk.t * 1000 <= sc.ms, 'mark ' + JSON.stringify(mk) + ' ' + s);
   for (const t of sc.ticks) assert(t >= 0 && t * 1000 <= sc.ms, 'tick ' + t + ' ' + s);
 }

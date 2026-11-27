@@ -185,7 +185,8 @@
 
   // ---------- coins: whole tens as coins of 10 ----------
   // The coins of the first number come one by one and the number above counts them by tens; then the coins of the second
-  // number come (plus) or coins are crossed out from the end (minus) and the count goes on. The last count is the "?".
+  // number come and the count goes on (plus), or coins are crossed out from the end and the count goes down by tens (minus).
+  // The last count is the "?".
   T.reg('coins', function (p) {
     var a = +p.a, b = +p.b, plus = p.op === '+', minus = p.op === '−' || p.op === '-';
     if (!(plus || minus) || !whole(a) || !whole(b) || a % 10 || b % 10 || a < 10 || b < 0 || a > 100 || (plus ? a + b > 100 : b > a)) return null;
@@ -200,7 +201,8 @@
       return o;
     }
     var tA = S.t, bA = x > 6 ? 0.34 : 0.42, tB = tA + x * bA + 1.3, beat = y <= 3 ? 0.95 : 0.75, tt = tB;
-    for (i = 0; i < x; i++) { list.push([tA + i * bA + 0.2, (i + 1) * 10]); S.ticks.push(n1(tA + i * bA + 0.15)); }
+    // plus: the count goes up with the coins (10, 20, 30 ...). Minus: counting up would pass the answer, so the first number is written when all its coins are there
+    for (i = 0; i < x; i++) { if (plus || i === x - 1) list.push([tA + i * bA + 0.2, plus ? (i + 1) * 10 : a]); S.ticks.push(n1(tA + i * bA + 0.15)); }
     S.mark(a, 'a');
     if (plus) {
       for (i = 0; i < x; i++) S.addAt(tA + i * bA, 'pop', coin(i, false), 0.3);
