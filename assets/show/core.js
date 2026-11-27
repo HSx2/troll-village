@@ -159,6 +159,11 @@
     var X0 = 36, X1 = 284, span = n === 1 ? 170 : X1 - X0, minW = Math.min(44, span / n * 0.8), xs = [n === 1 ? (asc ? 75 : 245) : asc ? X0 : X1];
     for (i = 0; i < n; i++) xs.push(xs[i] + (asc ? 1 : -1) * (minW + (span - minW * n) * raw[i] / sum));
     var many = n > 5, fs = many ? 12 : n > 3 ? 15 : 18, beat = many ? 0.5 : 0.95, ask = p.ask, known = ask !== 'end';
+    // numbers of thousands and more (grades 3 and 4): the labels of two neighbouring stops get smaller until they do not touch
+    for (i = 0; i < n; i++) {
+      var la = fmt(pts[i]).length, lb = i + 1 === n && ask === 'end' ? 2 : fmt(pts[i + 1]).length, fit = Math.floor((Math.abs(xs[i + 1] - xs[i]) - 5) / ((la + lb) * 0.3));
+      if (Math.max(la, lb) >= 5 && fit < fs) fs = Math.max(11, fit);
+    }
     function lab(i, col) { return txt(xs[i], Y + 24, fmt(pts[i]), fs, col || C.ink); }
     function tick(i) { return line(xs[i], Y - 6, xs[i], Y + 6, C.ink, 2.5); }
     S.add('fade', line(14, Y, 306, Y, C.ink, 3) + '<path d="M300,' + (Y - 6) + ' L308,' + Y + ' L300,' + (Y + 6) + '" fill="none" stroke="' + C.ink + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
@@ -175,8 +180,14 @@
       S.add('pop', tick(0) + lab(0, C.a), 0.35).mark(fmt(pts[0]), 'a').wait(0.5);
     }
     if (p.back) { // the exercise as it is written: from the unknown start, back to what is left
-      S.add('draw', arc(xs[n], xs[0], Y, 58, C.dim, 3), 0.6);
-      S.addAt(S.t + 0.3, 'pop', txt((xs[0] + xs[n]) / 2, Y - 58 - 12, '−' + fmt(Math.abs(pts[n] - pts[0])), 13, '#8a7fa3'), 0.3);
+      // the way back rises 58; when the label of a hop would stand on its label (one long hop: □ − 6 = 4) it rises higher, clear of the hops
+      var bh = 58, bx = (xs[0] + xs[n]) / 2, bw = (fmt(Math.abs(pts[n] - pts[0])).length + 1) * 3.9;
+      for (i = 0; i < n; i++) {
+        var hw = Math.abs(xs[i + 1] - xs[i]), lw = (fmt(Math.abs(pts[i + 1] - pts[i])).length + 1) * (hw < 34 ? 3.3 : 4.8);
+        if (Math.abs((xs[i] + xs[i + 1]) / 2 - bx) < bw + lw + 3 && Math.abs(Math.max(16, Math.min(52, hw * 0.45)) - 58) < 16) bh = 80;
+      }
+      S.add('draw', arc(xs[n], xs[0], Y, bh, C.dim, 3), 0.6);
+      S.addAt(S.t + 0.3, 'pop', txt(bx, Y - bh - 12, '−' + fmt(Math.abs(pts[n] - pts[0])), 13, '#8a7fa3'), 0.3);
       S.addAt(S.t + 0.2, 'pop', tick(n) + ask1(xs[n], Y + 26), 0.3);
       S.wait(1.2);
     }
