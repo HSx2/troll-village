@@ -16,7 +16,7 @@ function check(name, p, answer, given) {
   runs++;
   try { sc = T.run(name, p); } catch (e) { return fail(name, p, 'throws ' + e.message); }
   if (!sc || typeof sc.html !== 'string' || sc.html.indexOf('<svg') !== 0) return fail(name, p, 'no html');
-  if (!(sc.ms > 1500 && sc.ms <= 11000)) fail(name, p, 'ms ' + sc.ms);
+  if (!(sc.ms > 1500 && sc.ms <= (name === 'pv' ? 18000 : 11000))) fail(name, p, 'ms ' + sc.ms);
   if (/NaN|undefined|Infinity/.test(sc.html)) fail(name, p, 'bad number in the html');
   texts(sc.html).forEach(function (t) {
     if (/[A-Za-zÀ-ÖØ-öø-ɏͰ-ϿЀ-ӿ֐-׿؀-ۿ]/.test(t[2])) fail(name, p, 'letters: ' + t[2]);

@@ -49,63 +49,84 @@
   // The left mat holds the tens, the right mat the units. Plus: the units come together, ten of them are ringed and become
   // one new rod that walks over to the tens. Minus: when the cubes are too few a rod walks over and breaks into ten cubes,
   // then what is taken away is crossed out and goes pale.
+  // Above every mat a number says what is on it right now (30 -> 40 -> 50, 9 -> 11 -> 1); it changes with the picture.
+  // The total is never written, and a number that would itself be the answer is not written either: the one before it stays, pale.
+  // The pace is slow on purpose: one step, a pause, the next step.
   T.reg('pv', function (p) {
     var a = +p.a, b = +p.b, plus = p.op === '+', minus = p.op === '−' || p.op === '-';
     if (!plus && !minus) return null;
     if (!whole(a) || !whole(b) || a < 1 || a > 99 || b < 1 || b > 99 || (plus ? a + b > 109 : b > a)) return null;
-    var ta = Math.floor(a / 10), ua = a % 10, tb = Math.floor(b / 10), ub = b % 10, S = new Scene(), i, j, el;
-    var Y0 = 36, X1 = 205, X2 = 263;
+    var ta = Math.floor(a / 10), ua = a % 10, tb = Math.floor(b / 10), ub = b % 10, S = new Scene(), i, j, el, answer = plus ? a + b : a - b;
+    var Y0 = 50, X1 = 205, X2 = 263, TY = 17, tens = [], units = [];
     function rx(i) { return 15 + i * 13.6; }
     function cy(j) { return Y0 + 92.2 - j * 10.5; }
-    S.add('fade', mat(8, 16, 146, 140) + mat(166, 16, 146, 140), 0.4).wait(0.4);
+    // the number above a mat: every new value pops in where the old one goes out
+    function live(x, list) {
+      var k, cur = null, seq = [], e;
+      for (k = 0; k < list.length; k++) if (list[k][1] !== cur) { seq.push(list[k]); cur = list[k][1]; }
+      for (k = 0; k < seq.length; k++) {
+        if (seq[k][1] === answer) break; // never the answer itself
+        e = at(seq[k][0], 'pop', K.tag(x, TY, fmt(seq[k][1]), C.white, 16), 0.35);
+        if (k + 1 < seq.length) e = seq[k + 1][1] === answer ? at(seq[k + 1][0], 'dim', e, 0.4) : at(seq[k + 1][0], 'out', e, 0.2);
+        S.raw(e);
+      }
+    }
+    S.add('fade', mat(8, 32, 146, 136) + mat(166, 32, 146, 136), 0.4).wait(0.4);
     var tA = S.t, tB, tMove, tRing, tSwap, tGo, tEnd;
-    S.mark(fmt(a), 'a').tick(0.2);
+    S.mark(fmt(a), 'a').tick(0.3);
+    tens.push([tA + 0.7, ta * 10]); units.push([tA + 0.9, ua]);
     if (plus) {
       var carry = ua + ub >= 10, k = ua > 0 ? (carry ? 10 - ua : ub) : 0;
-      tB = tA + 1.1; tMove = tB + 1.1; tRing = tMove + (k ? 1.1 : 0); tSwap = tRing + 0.9; tGo = tSwap + 0.5; tEnd = carry ? tGo + 1.2 : tRing + 0.2;
-      for (i = 0; i < ta; i++) S.addAt(tA + i * 0.06, 'pop', K.rod(rx(i), Y0, 10, C.a), 0.3);
-      for (j = 0; j < ua; j++) { el = at(tA + 0.15 + j * 0.05, 'pop', K.cube(X1, cy(j), 10, C.a), 0.3); S.raw(carry ? at(tSwap, 'out', el, 0.3) : el); }
-      for (i = 0; i < tb; i++) S.addAt(tB + i * 0.06, 'pop', K.rod(rx(ta + i), Y0, 10, C.b), 0.3);
+      tB = tA + 2.1; tMove = tB + 2.1; tRing = tMove + (k ? 1.9 : 0); tSwap = tRing + 1.5; tGo = tSwap + 1.1; tEnd = carry ? tGo + 2.3 : tRing + 0.3;
+      for (i = 0; i < ta; i++) S.addAt(tA + i * 0.09, 'pop', K.rod(rx(i), Y0, 10, C.a), 0.35);
+      for (j = 0; j < ua; j++) { el = at(tA + 0.25 + j * 0.07, 'pop', K.cube(X1, cy(j), 10, C.a), 0.35); S.raw(carry ? at(tSwap, 'out', el, 0.4) : el); }
+      for (i = 0; i < tb; i++) S.addAt(tB + i * 0.09, 'pop', K.rod(rx(ta + i), Y0, 10, C.b), 0.35);
       for (j = 0; j < ub; j++) {
-        el = at(tB + 0.15 + j * 0.05, 'pop', K.cube(X2, cy(j), 10, C.b), 0.3);
+        el = at(tB + 0.25 + j * 0.07, 'pop', K.cube(X2, cy(j), 10, C.b), 0.35);
         if (j >= ub - k) { // this cube joins the first pile
           var m = j - (ub - k);
-          el = goBy(tMove + m * 0.07, el, 0.6, X1 - X2, cy(ua + m) - cy(j));
-          if (carry) el = at(tSwap, 'out', el, 0.3);
+          el = goBy(tMove + m * 0.1, el, 0.9, X1 - X2, cy(ua + m) - cy(j));
+          if (carry) el = at(tSwap, 'out', el, 0.4);
         }
         S.raw(el);
       }
-      S.t = tB; S.mark(fmt(b), 'b').tick(0.2);
-      if (k) { S.t = tMove; S.tick(0.5); }
+      tens.push([tB + 0.7, (ta + tb) * 10]); units.push([tB + 0.9, ua + ub]);
+      S.t = tB; S.mark(fmt(b), 'b').tick(0.3);
+      if (k) { S.t = tMove; S.tick(0.8); }
       if (carry) {
-        S.raw(at(tGo, 'out', at(tRing, 'draw', ring(X1 - 5, cy(9) - 5, 20, 114.5, C.g, 3.5, 7), 0.6), 0.3));
-        S.raw(goBy(tGo, at(tSwap, 'pop', K.rod(X1, Y0, 10, C.g), 0.35), 0.8, rx(ta + tb) - X1, 0));
-        S.t = tSwap; S.tick(); S.t = tGo; S.tick(0.8);
+        S.raw(at(tGo, 'out', at(tRing, 'draw', ring(X1 - 5, cy(9) - 5, 20, 114.5, C.g, 3.5, 7), 0.9), 0.3));
+        S.raw(goBy(tGo, at(tSwap, 'pop', K.rod(X1, Y0, 10, C.g), 0.45), 1.2, rx(ta + tb) - X1, 0));
+        units.push([tGo + 0.3, ua + ub - 10]); tens.push([tGo + 1.2, (ta + tb + 1) * 10]);
+        S.t = tSwap; S.tick(); S.t = tGo; S.tick(1.2);
       }
     } else {
-      var borrow = ua < ub, tHi = tA + 1.1, tX, tR, T2 = borrow ? ta - 1 : ta, x;
-      tGo = tHi + 0.7; tSwap = tGo + 0.9; tX = borrow ? tSwap + 1.0 : tA + 1.1; tR = tX + (ub ? ub * 0.12 + 0.6 : 0); tEnd = tR + (tb ? tb * 0.2 + 0.5 : 0);
+      var borrow = ua < ub, tHi = tA + 2.1, tX, tR, T2 = borrow ? ta - 1 : ta, x, dc = ub ? Math.min(0.22, 1.3 / ub) : 0, dr = tb ? Math.min(0.35, 1.6 / tb) : 0;
+      tGo = tHi + 1.3; tSwap = tGo + 1.5; tX = borrow ? tSwap + 1.7 : tA + 2.1; tR = tX + (ub ? ub * dc + 1.2 : 0); tEnd = tR + (tb ? tb * dr + 1.0 : 0);
       for (i = 0; i < ta; i++) {
-        el = at(tA + i * 0.06, 'pop', K.rod(rx(i), Y0, 10, C.a), 0.3);
-        if (borrow && i === ta - 1) el = at(tSwap, 'out', goBy(tGo, el, 0.8, X2 - rx(i), 0), 0.3); // the rod that is broken into ten cubes
-        else if (i >= T2 - tb) el = at(tR + (T2 - 1 - i) * 0.2, 'dim', el, 0.4);
+        el = at(tA + i * 0.09, 'pop', K.rod(rx(i), Y0, 10, C.a), 0.35);
+        if (borrow && i === ta - 1) el = at(tSwap, 'out', goBy(tGo, el, 1.2, X2 - rx(i), 0), 0.4); // the rod that is broken into ten cubes
+        else if (i >= T2 - tb) el = at(tR + (T2 - 1 - i) * dr, 'dim', el, 0.4);
         S.raw(el);
       }
-      for (j = 0; j < ua; j++) { el = at(tA + 0.15 + j * 0.05, 'pop', K.cube(X1, cy(j), 10, C.a), 0.3); if (!borrow && j >= ua - ub) el = at(tX + (ua - 1 - j) * 0.12, 'dim', el, 0.3); S.raw(el); }
+      for (j = 0; j < ua; j++) { el = at(tA + 0.25 + j * 0.07, 'pop', K.cube(X1, cy(j), 10, C.a), 0.35); if (!borrow && j >= ua - ub) el = at(tX + (ua - 1 - j) * dc, 'dim', el, 0.3); S.raw(el); }
       if (borrow) {
-        S.raw(at(tGo, 'out', at(tHi, 'draw', ring(rx(ta - 1) - 4, Y0 - 4, 18, 108, C.g, 3.5, 7), 0.5), 0.3));
-        for (j = 0; j < 10; j++) { el = at(tSwap + j * 0.03, 'pop', K.cube(X2, cy(j), 10, C.a), 0.3); if (j >= 10 - ub) el = at(tX + (9 - j) * 0.12, 'dim', el, 0.3); S.raw(el); }
-        S.t = tGo; S.tick(0.8); S.t = tSwap; S.tick(0.2);
+        S.raw(at(tGo, 'out', at(tHi, 'draw', ring(rx(ta - 1) - 4, Y0 - 4, 18, 108, C.g, 3.5, 7), 0.8), 0.3));
+        for (j = 0; j < 10; j++) { el = at(tSwap + j * 0.04, 'pop', K.cube(X2, cy(j), 10, C.a), 0.35); if (j >= 10 - ub) el = at(tX + (9 - j) * dc, 'dim', el, 0.3); S.raw(el); }
+        tens.push([tGo + 0.3, (ta - 1) * 10]); units.push([tSwap + 0.4, ua + 10]);
+        S.t = tGo; S.tick(1.2); S.t = tSwap; S.tick(0.3);
       }
       // what is taken away: pink crosses, from the top of the pile and from the last rods
       x = borrow ? X2 : X1;
-      for (j = 0; j < ub; j++) { S.addAt(tX + j * 0.12, 'pop', cross(x + 5, cy((borrow ? 9 : ua - 1) - j) + 5, 3.6, 2.4), 0.25); S.ticks.push(n1(tX + j * 0.12)); }
-      for (i = 0; i < tb; i++) { S.addAt(tR + i * 0.2, 'pop', cross(rx(T2 - 1 - i) + 5, Y0 + 50, 4.8, 3.2), 0.25); S.ticks.push(n1(tR + i * 0.2)); }
+      for (j = 0; j < ub; j++) { S.addAt(tX + j * dc, 'pop', cross(x + 5, cy((borrow ? 9 : ua - 1) - j) + 5, 3.6, 2.4), 0.25); S.ticks.push(n1(tX + j * dc)); }
+      for (i = 0; i < tb; i++) { S.addAt(tR + i * dr, 'pop', cross(rx(T2 - 1 - i) + 5, Y0 + 50, 4.8, 3.2), 0.25); S.ticks.push(n1(tR + i * dr)); }
+      if (ub) units.push([tX + ub * dc + 0.2, (borrow ? ua + 10 : ua) - ub]);
+      if (tb) tens.push([tR + tb * dr + 0.1, (T2 - tb) * 10]);
       S.t = tX; S.mark(fmt(b), 'b');
     }
+    live(81, tens); live(239, units);
     S.t = n1(tEnd);
-    under(S, 10, 310, 164);
-    return S.done(1.0);
+    under(S, 10, 310, 174);
+    return S.done(1.1);
   });
 
   // ---------- arr: multiplication as r rows of c ----------
