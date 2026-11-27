@@ -1849,6 +1849,8 @@ body.toy .screen.xr.snug .bubble{font-size:var(--t-cap);line-height:var(--lh-cap
 .xshow .xans{flex:0 0 auto;display:flex;gap:8px;direction:rtl}
 .xshow .xan{flex:1 1 0;min-width:0;min-height:56px;border-radius:16px;background:#fff;border:2.5px solid #3b2a55;box-shadow:0 3px 0 rgba(59,42,85,.25);font-size:22px;font-weight:800;color:#3b2a55;padding:2px 4px;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .xshow .xan svg{max-width:100%;max-height:48px;width:auto;height:auto}
+.xshow.xwide{flex-direction:row}
+.xshow.xwide .xans{flex:0 0 36%;display:grid;grid-template-columns:1fr 1fr;align-content:center}
 .xshow .xan.wrong{opacity:.35;text-decoration:line-through;box-shadow:none}
 .xshow .xan:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(59,42,85,.25)}
 .xshow .xgo{right:8px;background:#e7f8ec}
@@ -9278,6 +9280,7 @@ var TrollModels = (function () {
       var r = qslot.getBoundingClientRect(), a = el.querySelector('.answers').getBoundingClientRect(), bot = window.innerHeight - 8;
       var top = Math.min(r.bottom + 6, a.top - 2), L0 = Math.min(r.left, a.left), R0 = Math.max(r.right, a.right);
       box.style.left = L0 + 'px'; box.style.width = (R0 - L0) + 'px'; box.style.top = top + 'px'; box.style.height = (bot - top) + 'px';
+      box.classList.toggle('xwide', R0 - L0 > (bot - top) * 2); // a wide and low stage (a phone on its side): the answers stand beside the picture, not under it
       return bot - top;
     }
     if (place() < 150) return false; // no room for a picture: the window of steps
@@ -12274,7 +12277,8 @@ var TrollModels = (function () {
     if (/pad=1/.test(hash)) padCheck(no); // task "pad": the calculation sheet
     if (cur.classList.contains('vil')) vilCheck(no); // task "village"
     if (sandbox && /[#&]grow=\d/.test(hash) && cur.classList.contains('endm') && !cur.querySelector('.egg') && (!cur.querySelector('.ecaps .egrow') || !tv.grow)) no('nogrow');
-    var card = document.querySelector('.ovl .card'), md = document.querySelector('.ovl .mdl') || card, ovf = 0;
+    var card = document.querySelector('.ovl .card') || document.querySelector('.xshow'), md = document.querySelector('.ovl .mdl') || document.querySelector('.xshow .xstage') || card, ovf = 0; // (the stage of "show me" is checked like the window: nothing cut, all of it on the screen, and room for the picture)
+    if (card && card.classList.contains('xshow')) ovf = Math.max(ovf, 120 - md.clientHeight, 200 - md.clientWidth);
     [].forEach.call(document.querySelectorAll('[data-fit]'), function (x) { // the layers of a race: invitation, launch, track, results
       var r = x.getBoundingClientRect(); ovf = Math.max(ovf, x.scrollHeight - x.clientHeight, x.scrollWidth - x.clientWidth, r.bottom - window.innerHeight, -r.top);
       [].forEach.call(x.querySelectorAll('button,.rp,.run'), function (b) { var q = b.getBoundingClientRect(); if (q.width && (q.left < -1 || q.right > window.innerWidth + 1 || q.top < -1 || q.bottom > window.innerHeight + 1)) bad++; });
