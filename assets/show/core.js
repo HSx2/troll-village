@@ -78,16 +78,16 @@
   var CSS =
     '.xsvg{display:block;width:100%;height:100%;overflow:visible;font-family:inherit;direction:ltr}' +
     '.xsvg text{font-variant-numeric:tabular-nums}' +
-    '.xa{animation-delay:var(--t);animation-duration:var(--d);animation-fill-mode:both;animation-timing-function:cubic-bezier(.3,1.3,.5,1);transform-box:fill-box;transform-origin:center}' +
+    '.xa{animation-delay:calc(var(--t)*var(--k,1));animation-duration:calc(var(--d)*var(--k,1));animation-fill-mode:both;animation-timing-function:cubic-bezier(.3,1.3,.5,1);transform-box:fill-box;transform-origin:center}' +
     '.x-pop{animation-name:xpop}@keyframes xpop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}' +
     '.x-fade{animation-name:xfade;animation-timing-function:ease}@keyframes xfade{from{opacity:0}to{opacity:1}}' +
     '.x-out{animation-name:xout;animation-timing-function:ease}@keyframes xout{to{opacity:0}}' +
-    '.x-dim{animation-name:xdim;animation-timing-function:ease}@keyframes xdim{to{opacity:.22}}' +
-    '.x-draw{animation-name:xfade0}.x-draw>*{stroke-dasharray:1;stroke-dashoffset:1;animation:xdraw var(--d) var(--t) both ease-in-out}@keyframes xdraw{to{stroke-dashoffset:0}}@keyframes xfade0{from{opacity:1}to{opacity:1}}' +
+    '.x-dim{animation-name:xdim;animation-timing-function:ease}@keyframes xdim{to{opacity:.32}}' +
+    '.x-draw{animation-name:xfade0}.x-draw>*{stroke-dasharray:1;stroke-dashoffset:1;animation:xdraw calc(var(--d)*var(--k,1)) calc(var(--t)*var(--k,1)) both ease-in-out}@keyframes xdraw{to{stroke-dashoffset:0}}@keyframes xfade0{from{opacity:1}to{opacity:1}}' +
     '.x-from{animation-name:xfrom;animation-timing-function:cubic-bezier(.3,.8,.4,1)}@keyframes xfrom{from{opacity:0;transform:translate(var(--fx,0px),var(--fy,0px))}15%{opacity:1}to{opacity:1;transform:none}}' +
     '.x-go{animation-name:xgo;animation-timing-function:ease-in-out}@keyframes xgo{to{transform:translate(var(--tx,0px),var(--ty,0px))}}' +
     '.x-hop{animation-name:xhop;animation-timing-function:ease-in-out}@keyframes xhop{50%{transform:translateY(var(--hy,-24px))}}' +
-    '.x-pulse{animation:xpop var(--d) var(--t) both cubic-bezier(.3,1.3,.5,1),xpulse 1.2s calc(var(--t) + var(--d)) infinite ease-in-out}@keyframes xpulse{50%{transform:scale(1.16)}}' +
+    '.x-pulse{animation:xpop calc(var(--d)*var(--k,1)) calc(var(--t)*var(--k,1)) both cubic-bezier(.3,1.3,.5,1),xpulse 1.2s calc((var(--t) + var(--d))*var(--k,1)) infinite ease-in-out}@keyframes xpulse{50%{transform:scale(1.16)}}' +
     '.x-glow{animation-name:xfade}' +
     '@media (prefers-reduced-motion:reduce){.x-draw>*{animation-duration:.01ms!important;animation-delay:0s!important}}' +
     '.xstill .xa,.xstill .x-draw>*{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important}';
