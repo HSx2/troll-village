@@ -10,7 +10,7 @@ vm.runInContext(/<script id="logic">([\s\S]*?)<\/script>/.exec(html)[1] + ';this
 for (const f of ['core', 'math', 'more', 'num', 'algo', 'parts', 'geo', 'heb', 'eng', 'film']) vm.runInContext(fs.readFileSync(path.join(root, 'assets', 'show', f + '.js'), 'utf8'), ctx);
 const L = ctx.L, T = ctx.TrollShow, rnd = L.seeded(11), verbose = process.argv.indexOf('-v') >= 0;
 const plain = s => String(s == null ? '' : s).replace(/[⁦⁩֑-ׇ]/g, '').replace(/״/g, '"').replace(/׳/g, "'");
-const MINE = { gclock: 1, gruler: 1, gwalk: 1, grows: 1, gfold: 1, gmark: 1 };
+const MINE = { gclock: 1, gruler: 1, gwalk: 1, grows: 1, gfold: 1, gmark: 1, gnet: 1 };
 // every text of a scene: [x, y, size, content, depth] (depth 0: written by the scene itself, in the 320 x 230 picture; 1: inside a picture of the pack)
 function textsOf(h) {
   const re = /<(\/?)(svg|text)\b([^>]*)>([^<]*)/g, out = []; let m, depth = -1;
@@ -27,18 +27,18 @@ const SKIP = {
   geo1len: 'a pair of things by their nature (heavy, fast, tall: two emoji) and "which cube needs fewer": knowledge, the picture would be the answer',
   geo1clock: 'house 2: the time of the day of an event (morning or evening): knowledge of the day, no method',
   geo1map: '"which path reaches the treasure": the picture of the explanation walks the right path',
-  geo2poly: 'facts in words (yes/no), "which triangle is …" by three lengths and "in which quadrilateral are all angles right": the explanation shows only the right answer',
+  geo2poly: 'facts in words (yes/no), "which triangle is …" by three lengths (the explanation is the answer), "how many right angles" when there is none (nothing to mark)',
   geo2ruler: 'centimetre or metre and estimates (knowledge of the world), "which segment is n cm" (the explanation writes every length)',
-  geo2solid: 'names and properties of solids, cups of volume: the explanation shows the right solid or only repeats the picture of the question',
-  geo2clock: 'yes/no about two digital clocks, a clock picked by its picture where the time cannot be read from the steps',
-  geo3angle: 'facts in words and "which drawing is …": the explanation shows the right answer',
-  geo3tri: 'facts in words and "which triangle is …" among pictures',
+  geo2solid: 'names and properties of solids, cups of volume, a row of cubes: the explanation shows the right solid or only repeats the picture of the question',
+  geo2clock: 'yes/no about two digital clocks (words only)',
+  geo3angle: 'facts in words, "which drawing is an angle", "what is painted pink", a clock with a right angle: the explanation shows the right answer or repeats the picture',
+  geo3tri: 'facts in words',
   geo3area: 'facts in words, units of area, "which rectangle has area n" among pictures',
-  geo3box: 'parts of a box (the explanation repeats the picture), nets (the explanation paints the verdict)',
+  geo3box: 'parts of a box and cube-or-not by three numbers (the explanation repeats the picture), "which net folds into a cube" among pictures, nets of a box that is not a cube',
   geo3time: 'none expected',
-  geo4poly: 'facts in words, kinds of triangles marked in the picture of the question itself, "which shape is a rectangle" among pictures',
-  geo4area: 'two rectangles compared by numbers that the explanation writes in words only',
-  geo4box: 'parts of a box (the explanation repeats the picture), units of volume, nets',
+  geo4poly: 'kinds of triangles marked in the picture of the question itself (the explanation repeats it), "which triangle is … and …" among pictures',
+  geo4area: 'two rectangles compared by numbers that the explanation gives in words only, "all rectangles have perimeter n: which has the largest area" among pictures, area or perimeter (knowledge)',
+  geo4box: 'which part of the box is red (the explanation repeats the picture), units of volume, nets of a box that is not a cube',
   geo4sym: '"which shape has …" among pictures, completing a shape (the explanation shows the completed shape)'
 };
 const stat = {}, bad = []; let runs = 0, scenes = 0;
@@ -55,7 +55,11 @@ for (const g of [1, 2, 3, 4]) {
       runs++; st.n++;
       const p = T.pick(q); assert(p, 'no decision for ' + tp.id + ' ' + plain(q.text));
       const sc = T.scene(q);
-      if (p[0] === 'skip') { assert.strictEqual(sc, null); st.skip++; continue; }
+      if (p[0] === 'skip') {
+        assert.strictEqual(sc, null); st.skip++;
+        const fam = 'L' + lv + ' ' + q.fmt + (q.optHtml ? ' pictures' : '') + ' ' + (q.fmt === 'tf' && !q.svg ? '(a fact in words)' : plain(q.text).replace(/\d+/g, '#').slice(0, 34)); st.skips = st.skips || {}; st.skips[fam] = (st.skips[fam] || 0) + 1;
+        continue;
+      }
       if (!sc) { note(tp.id, q, 'the scene ' + p[0] + ' did not draw'); continue; }
       scenes++; st[MINE[p[0]] ? 'mine' : 'film']++; st.names[p[0]] = (st.names[p[0]] || 0) + 1;
       assert(MINE[p[0]] || p[0] === 'film', 'an unexpected scene ' + p[0]);
@@ -87,6 +91,7 @@ for (const id in stat) {
   const s = stat[id], g = id.charAt(3); byGrade[g] = byGrade[g] || { n: 0, skip: 0, mine: 0, film: 0 };
   for (const k of ['n', 'skip', 'mine', 'film']) byGrade[g][k] += s[k];
   console.log(id.padEnd(10), 'scenes of geo.js', pc(s.mine, s.n).padStart(4), ' film', pc(s.film, s.n).padStart(4), ' skip', pc(s.skip, s.n).padStart(4), ' ', JSON.stringify(s.names));
+  if (verbose) for (const k of Object.keys(s.skips || {}).sort()) console.log('      skip x' + s.skips[k], k); // -v: the families that keep the window of steps
 }
 for (const g in byGrade) console.log('grade ' + g + ':', 'scenes of geo.js', pc(byGrade[g].mine, byGrade[g].n), ' film', pc(byGrade[g].film, byGrade[g].n), ' skip', pc(byGrade[g].skip, byGrade[g].n));
 if (bad.length) { console.log(bad.join('\n')); }

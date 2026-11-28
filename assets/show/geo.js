@@ -64,12 +64,13 @@
   // ---------- gmark: every shape is checked ----------
   // p.pics [svg, ...] (the picture of the question, or the pictures of all the answers, none of them marked)
   // p.mode 'v' a dot lands on every vertex of every polygon · 's' on the middle of every side · 'trace' the outline of every shape is followed
+  //        'corner' the corner of a page is put on every angle (every vertex of a polygon, or the vertex of two arms)
   T.reg('gmark', function (p) {
     var pics = (p.pics || []).map(open), n = pics.length, i; if (!n || n > 4) return null;
     for (i = 0; i < n; i++) if (!pics[i]) return null;
-    var S = new K.Scene(), cols = n === 1 ? 1 : n === 3 ? 3 : 2, rows = Math.ceil(n / cols), cw = 304 / cols, ch = (n === 3 ? 150 : 188) / rows, marks = 0, t = 1, out = [];
+    var S = new K.Scene(), cols = n === 1 ? 1 : 2, rows = Math.ceil(n / cols), cw = 304 / cols, ch = 188 / rows, marks = 0, t = 1, out = [];
     pics.forEach(function (o, k) {
-      var sc = Math.min((cw - 10) / o.box[2], (ch - 8) / o.box[3]), w = o.box[2] * sc, h = o.box[3] * sc, x0 = 8 + (k % cols) * cw + (cw - w) / 2, y0 = (n === 3 ? 26 : 6) + Math.floor(k / cols) * ch + (ch - h) / 2, over = '', shapes = 0;
+      var sc = Math.min((cw - 10) / o.box[2], (ch - 8) / o.box[3]), w = o.box[2] * sc, h = o.box[3] * sc, x0 = 8 + (k % cols) * cw + (cw - w) / 2 + (n === 3 && k === 2 ? cw / 2 : 0), y0 = 6 + Math.floor(k / cols) * ch + (ch - h) / 2, over = '', shapes = 0;
       function trace(s, k, pre, post) { // the outline of one shape is followed (k: the scale of the group it stands in)
         var tg = tagOf(s), geo = '', m, re = /\s(points|d|cx|cy|r|rx|ry|x|y|width|height)="([^"]*)"/g;
         if (tg === 'g' && !pre) {
@@ -78,12 +79,28 @@
         }
         if (!/^(polygon|polyline|path|circle|ellipse|rect)$/.test(tg) || shapes >= 3 || /stroke="none"/.test(s)) return;
         while ((m = re.exec(s.slice(0, s.indexOf('>') + 1)))) geo += ' ' + m[1] + '="' + m[2] + '"';
-        over += (pre || '') + K.at(t, 'draw', '<' + tg + geo + ' pathLength="1" fill="none" stroke="' + C.b + '" stroke-width="' + (Math.round(5.5 / sc / k * 100) / 100) + '" stroke-linecap="round" stroke-linejoin="round"/>', 1.5) + (post || '');
-        S.ticks.push(n1(t)); t += 1.8; shapes++; marks++;
+        over += (pre || '') + K.at(t, 'draw', '<' + tg + geo + ' pathLength="1" fill="none" stroke="' + C.b + '" stroke-width="' + (Math.round(5.5 / sc / k * 100) / 100) + '" stroke-linecap="round" stroke-linejoin="round"/>', n === 1 ? 2.6 : 1.5) + (post || '');
+        S.ticks.push(n1(t)); t += n === 1 ? 3 : 1.8; shapes++; marks++;
+      }
+      var arms = [];
+      function paper(V, A, B, big) { // the corner of a page on the corner V, one edge of the page along the side V-A, the page on the side of B
+        var la = dist(V, A), lb = dist(V, B); if (la < 2 || lb < 2 || marks > 20) return;
+        var a = [(A[0] - V[0]) / la, (A[1] - V[1]) / la], nn = [-a[1], a[0]], z = big ? Math.max(9, Math.min(16, Math.min(la, lb) * 0.45)) : Math.max(5, Math.min(11, Math.min(la, lb) * 0.28));
+        if (nn[0] * (B[0] - V[0]) + nn[1] * (B[1] - V[1]) < 0) nn = [a[1], -a[0]];
+        var Q = [V, [V[0] + a[0] * z, V[1] + a[1] * z], [V[0] + (a[0] + nn[0]) * z, V[1] + (a[1] + nn[1]) * z], [V[0] + nn[0] * z, V[1] + nn[1] * z]];
+        over += K.at(t, 'pop', '<polygon points="' + Q.map(function (c) { return n1(c[0]) + ',' + n1(c[1]); }).join(' ') + '" fill="#fff3c4" fill-opacity="0.88" stroke="#c9a227" stroke-width="' + n1(1.8 / sc) + '" stroke-linejoin="round"/>', 0.35);
+        S.ticks.push(n1(t)); t += big ? 0.9 : 0.42; marks++;
       }
       o.items.forEach(function (s) {
         var tg = tagOf(s), P, j;
         if (p.mode === 'trace') { trace(s, 1); return; }
+        if (p.mode === 'corner') {
+          if (tg === 'line') { arms.push(s); return; }
+          if (tg !== 'polygon' || /stroke="none"/.test(s)) return;
+          P = ptsOf(s); if (P.length < 3 || P.length > 6) return;
+          for (j = 0; j < P.length; j++) paper(P[j], P[(j + P.length - 1) % P.length], P[(j + 1) % P.length]);
+          t += 0.3; return;
+        }
         if (tg === 'polygon') P = ptsOf(s);
         else if (tg === 'rect' && num(s, 'width') > 0) P = [[num(s, 'x'), num(s, 'y')], [num(s, 'x') + num(s, 'width'), num(s, 'y')], [num(s, 'x') + num(s, 'width'), num(s, 'y') + num(s, 'height')], [num(s, 'x'), num(s, 'y') + num(s, 'height')]];
         else return;
@@ -95,6 +112,7 @@
         }
         t += 0.4;
       });
+      if (arms.length === 2 && Math.abs(num(arms[0], 'x1') - num(arms[1], 'x1')) + Math.abs(num(arms[0], 'y1') - num(arms[1], 'y1')) < 0.5) { paper([num(arms[0], 'x1'), num(arms[0], 'y1')], [num(arms[0], 'x2'), num(arms[0], 'y2')], [num(arms[1], 'x2'), num(arms[1], 'y2')], true); t += 0.3; } // an angle: two arms from one vertex
       out.push(nested(o, x0, y0, w, h, o.items.join('') + over));
       t += 0.3;
     });
@@ -242,7 +260,7 @@
   T.reg('gwalk', function (p) {
     var P = p.pts || [], n = p.closed ? P.length : P.length - 1, labs = p.labs || [], box = p.box || [300, 170], i;
     if (n < 2 || n > 8 || labs.length !== n) return null;
-    var S = new K.Scene(), sc = Math.min(270 / box[0], 152 / box[1]), ox = (320 - box[0] * sc) / 2, f = function (q) { return [ox + q[0] * sc, 6 + q[1] * sc]; }, Q = P.map(f), L = (p.at || []).map(f), fig = '';
+    var S = new K.Scene(), sc = Math.min(270 / box[0], 152 / box[1]), ox = (320 - box[0] * sc) / 2, f = function (q) { return [ox + q[0] * sc, 6 + q[1] * sc]; }, Q = P.map(f), L = (p.at || []).map(function (z) { return z ? f(z) : null; }), fig = '';
     fig += p.closed ? '<polygon points="' + Q.map(function (q) { return n1(q[0]) + ',' + n1(q[1]); }).join(' ') + '" fill="' + C.soft + '" stroke="' + C.ink + '" stroke-width="3" stroke-linejoin="round"/>'
       : '<polyline points="' + Q.map(function (q) { return n1(q[0]) + ',' + n1(q[1]); }).join(' ') + '" fill="none" stroke="' + C.ink + '" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>';
     for (i = 0; i < n; i++) if (L[i]) fig += K.txt(L[i][0], L[i][1], labs[i], 15, C.ink);
@@ -250,20 +268,22 @@
     // the sum under the picture
     var terms = labs.map(String), chars = 0; terms.forEach(function (s) { chars += s.length; });
     var fs = 17, wd = function (z) { return chars * z * 0.62 + (n - 1) * z * 1.5 + z * 2.6; }; while (fs > 11 && wd(fs) > 290) fs--;
-    var x = 160 - wd(fs) / 2, Y = 200, legs = [], t0 = S.t + 0.4, beat = n > 5 ? 0.95 : 1.25, ballAt = S.t;
+    var x = 160 - wd(fs) / 2, Y = 200, legs = [], t0 = S.t + 0.4, beat = n > 5 ? 0.95 : 1.25, ballAt = S.t, cmp = !!p.cmp, PAL = [C.b, C.a, C.ok, '#8e5cff'], seen = [];
+    function colour(v) { if (!cmp) return C.b; if (seen.indexOf(v) < 0) seen.push(v); return PAL[seen.indexOf(v) % 4]; } // p.cmp: the lengths are compared, not added: equal lengths in one colour
     S.wait(0.4);
     for (i = 0; i < n; i++) {
       var A = Q[i], B = Q[(i + 1) % Q.length], tw = terms[i].length * fs * 0.62, tx = x + tw / 2, src = L[i] || [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
       legs.push({ t: t0 + i * beat, d: 0.7, dx: B[0] - A[0], dy: B[1] - A[1] });
-      S.add('draw', '<path pathLength="1" d="M' + n1(A[0]) + ',' + n1(A[1]) + ' L' + n1(B[0]) + ',' + n1(B[1]) + '" fill="none" stroke="' + C.b + '" stroke-width="5.5" stroke-linecap="round"/>', 0.7).tick(0.7);
-      if (i > 0) S.addAt(S.t + 0.5, 'pop', K.txt(x - fs * 0.75, Y, '+', fs, C.ink), 0.25);
-      S.addAt(S.t + 0.5, 'from', K.txt(tx, Y, terms[i], fs, C.b), 0.55, '--fx:' + n1(src[0] - tx) + 'px;--fy:' + n1(src[1] - Y) + 'px;');
+      S.add('draw', '<path pathLength="1" d="M' + n1(A[0]) + ',' + n1(A[1]) + ' L' + n1(B[0]) + ',' + n1(B[1]) + '" fill="none" stroke="' + colour(terms[i]) + '" stroke-width="5.5" stroke-linecap="round"/>', 0.7).tick(0.7);
+      if (i > 0 && !cmp) S.addAt(S.t + 0.5, 'pop', K.txt(x - fs * 0.75, Y, '+', fs, C.ink), 0.25);
+      S.addAt(S.t + 0.5, 'from', K.txt(tx, Y, terms[i], fs, colour(terms[i])), 0.55, '--fx:' + n1(src[0] - tx) + 'px;--fy:' + n1(src[1] - Y) + 'px;');
       if (i === 0 || terms.indexOf(terms[i]) === i) S.marks.push({ s: terms[i], c: 'b', t: n1(S.t + 0.5) });
       x += tw + fs * 1.5;
       S.wait(beat);
     }
     S.out.push(K.at(ballAt, 'pop', K.travel(K.circle(Q[0][0], Q[0][1], 7.5, C.a, C.ink, 2), legs), 0.3));
     x -= fs * 1.5;
+    if (cmp) { S.wait(0.5).add('pulse', K.ask(x + fs * 1.5 + 11, Y, 12), 0.5); return S.done(1); }
     S.wait(0.2).add('pop', K.txt(x + fs * 0.75, Y, '=', fs, C.ink), 0.25).wait(0.3);
     S.add('pulse', K.ask(x + fs * 1.5 + 11, Y, 11), 0.5);
     return S.done(1);
@@ -325,6 +345,69 @@
     return S.done(1);
   });
 
+  // ---------- gnet: a net of squares folds up ----------
+  // p.cells [[column, row], …]: the squares of the net. The square with the most neighbours stays on the table, every hinge folds
+  // up together, in ten small steps (a flip book: each step is a picture that replaces the one before). What comes out is seen, not named.
+  T.reg('gnet', function (p) {
+    var cells = p.cells || [], n = cells.length, i, idx = {}; if (n < 4 || n > 7) return null;
+    cells.forEach(function (c, k) { idx[c[0] + ',' + c[1]] = k; });
+    function nb(c) { return [[1, 0, '+u'], [-1, 0, '-u'], [0, 1, '+v'], [0, -1, '-v']].map(function (d) { return [idx[(c[0] + d[0]) + ',' + (c[1] + d[1])], d[2]]; }).filter(function (z) { return z[0] != null; }); }
+    var root = 0, best = -1, par = [], dir = [], seen = {};
+    cells.forEach(function (c, k) { var z = nb(c).length; if (z > best) { best = z; root = k; } });
+    var order = [root]; seen[root] = 1;
+    for (i = 0; i < order.length; i++) nb(cells[order[i]]).forEach(function (z) { if (!seen[z[0]]) { seen[z[0]] = 1; par[z[0]] = order[i]; dir[z[0]] = z[1]; order.push(z[0]); } });
+    if (order.length !== n) return null;
+    function lin(a, ka, b, kb) { return [a[0] * ka + b[0] * kb, a[1] * ka + b[1] * kb, a[2] * ka + b[2] * kb]; }
+    function faces(th) { // the corners of every square when every hinge is folded by th
+      var c = Math.cos(th), s = Math.sin(th), F = [];
+      F[root] = { o: [cells[root][0], cells[root][1], 0], u: [1, 0, 0], v: [0, 1, 0], n: [0, 0, 1] };
+      order.slice(1).forEach(function (k) {
+        var P = F[par[k]], d = dir[k], f = {};
+        if (d === '+u') { f.u = lin(P.u, c, P.n, s); f.v = P.v; f.n = lin(P.n, c, P.u, -s); f.o = lin(P.o, 1, P.u, 1); }
+        else if (d === '-u') { f.u = lin(P.u, c, P.n, -s); f.v = P.v; f.n = lin(P.n, c, P.u, s); f.o = lin(P.o, 1, f.u, -1); }
+        else if (d === '+v') { f.v = lin(P.v, c, P.n, s); f.u = P.u; f.n = lin(P.n, c, P.v, -s); f.o = lin(P.o, 1, P.v, 1); }
+        else { f.v = lin(P.v, c, P.n, -s); f.u = P.u; f.n = lin(P.n, c, P.v, s); f.o = lin(P.o, 1, f.v, -1); }
+        F[k] = f;
+      });
+      return F.map(function (f) { var a = lin(f.o, 1, f.u, 1); return [f.o, a, lin(a, 1, f.v, 1), lin(f.o, 1, f.v, 1)]; });
+    }
+    var be = 58 * RAD, rc = [cells[root][0] + 0.5, cells[root][1] + 0.5], N = 10, fr = [], k;
+    // the walls of the cube over the square on the table that no square reaches: the eye stands where such a hole is seen
+    var end = faces(Math.PI / 2).map(function (f) { return [(f[0][0] + f[2][0]) / 2, (f[0][1] + f[2][1]) / 2, (f[0][2] + f[2][2]) / 2]; });
+    var holes = [[-1, 0], [1, 0], [0, -1], [0, 1]].filter(function (w) { return !end.some(function (c) { return Math.abs(c[0] - rc[0] - w[0] / 2) + Math.abs(c[1] - rc[1] - w[1] / 2) + Math.abs(c[2] - 0.5) < 0.1; }); });
+    var al = [-28, 28, 152, 208].filter(function (a) { return holes.every(function (w) { return w[0] * Math.sin(a * RAD) + w[1] * Math.cos(a * RAD) > 0.3; }); })[0];
+    al = (al == null ? -28 : al) * RAD;
+    function proj(q) { var X = q[0] - rc[0], Y = q[1] - rc[1], X1 = X * Math.cos(al) - Y * Math.sin(al), Y1 = X * Math.sin(al) + Y * Math.cos(al); return [X1, Y1 * Math.cos(be) - q[2] * Math.sin(be), Y1 * Math.sin(be) + q[2] * Math.cos(be)]; }
+    for (k = 0; k < N; k++) {
+      var lo = [1e9, 1e9], hi = [-1e9, -1e9];
+      var F = faces(k / (N - 1) * Math.PI / 2).map(function (f, j) {
+        var P = f.map(proj), z = 0, a = f[0], b = f[1], d = f[3], u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]], nrm = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        P.forEach(function (q) { z += q[2]; lo[0] = Math.min(lo[0], q[0]); lo[1] = Math.min(lo[1], q[1]); hi[0] = Math.max(hi[0], q[0]); hi[1] = Math.max(hi[1], q[1]); });
+        return { P: P, z: z / 4, root: j === root, inside: (nrm[0] * Math.sin(al) + nrm[1] * Math.cos(al)) * Math.sin(be) + nrm[2] * Math.cos(be) > 0 }; // inside: the side of the paper that was up on the table
+      });
+      F.sort(function (a, b) { return a.z - b.z; }); F.lo = lo; F.hi = hi; fr.push(F);
+    }
+    var S = new K.Scene(), t = S.t;
+    for (k = 0; k < N; k++) {
+      var w = fr[k].hi[0] - fr[k].lo[0], h = fr[k].hi[1] - fr[k].lo[1], sc = Math.min(286 / w, 176 / h, 34 + 44 * k / (N - 1)), ox = 160 - (fr[k].lo[0] + fr[k].hi[0]) / 2 * sc, oy = 100 - (fr[k].lo[1] + fr[k].hi[1]) / 2 * sc;
+      var g = fr[k].map(function (f) { return '<polygon points="' + f.P.map(function (q) { return n1(ox + q[0] * sc) + ',' + n1(oy + q[1] * sc); }).join(' ') + '" fill="' + (f.root ? (f.inside ? '#cdb8ff' : '#8e5cff') : f.inside ? '#bfe0ff' : '#2f86e0') + '" stroke="' + C.ink + '" stroke-width="2.2" stroke-linejoin="round"/>'; }).join('');
+      var next = t + (k === 0 ? 1.5 : 0.3);
+      S.raw(K.at(t, 'fade', k < N - 1 ? K.at(next, 'out', g, 0.1) : g, k === 0 ? 0.4 : 0.1));
+      if (k === 1 || k === N - 1) S.ticks.push(n1(t));
+      t = next;
+    }
+    S.t = n1(t + 1);
+    S.add('pulse', K.ask(160, 213, 13), 0.5);
+    return S.done(1);
+  });
+  function netOf(q) { // the squares of a net of equal squares in the picture of the question
+    var o = open(q.svg), r, w, x0 = 1e9, y0 = 1e9; if (!o) return null;
+    r = o.items.filter(function (s) { return tagOf(s) === 'rect'; }); if (r.length !== o.items.length || r.length < 4) return null;
+    w = num(r[0], 'width'); if (!(w > 5) || r.some(function (s) { return Math.abs(num(s, 'width') - w) > 0.1 || Math.abs(num(s, 'height') - w) > 0.1; })) return null;
+    r.forEach(function (s) { x0 = Math.min(x0, num(s, 'x')); y0 = Math.min(y0, num(s, 'y')); });
+    return ['gnet', { cells: r.map(function (s) { return [Math.round((num(s, 'x') - x0) / w), Math.round((num(s, 'y') - y0) / w)]; }) }];
+  }
+
   // ---------- the film, edited ----------
   // a golden "?" in the place of every text of the picture that is exactly `secret` and is not part of the picture of the question
   function mask(svg, secret, base) {
@@ -346,10 +429,12 @@
     var ans = plain(q.answer), nums = answerNums(q), lead = /^\d+(\s|$)/.test(ans.replace(/,/g, '')) ? nums[0] : null, given = plain(q.text).replace(/,/g, '').match(/\d+/g) || [], out = [], pics = 0;
     if (!COUNTQ(plain(q.text))) o.mask = false; // only a count or a measure is hidden; elsewhere a number is the name of one of the things in the picture
     if (q.optHtml && q.optHtml[q.answer] && !o.opt) return null; // the pictures of an explanation of "which one" show the right one
+    var base = {}, bo = open(q.svg); if (bo) bo.items.forEach(function (z) { base[z] = 1; });
+    function fresh(h) { var x = open(h); return !x || !bo || x.items.some(function (z) { return !base[z]; }); }
     q.ex.steps.forEach(function (s, i) {
       var m = s.m, t; if (!m || (o.keep && o.keep.indexOf(i) < 0)) return;
       if (m.t === 'html' && m.html) {
-        if (m.html === q.svg) { out.push({ svg: m.html, same: 1 }); return; }
+        if (m.html === q.svg || !fresh(m.html)) { out.push({ svg: m.html, same: 1 }); return; } // only the picture of the question again: it is not a hint
         t = m.html; if (lead && o.mask !== false) t = mask(t, lead, q.svg || ''); if (/^geo1/.test(q.topic)) t = noRings(t, q.svg || '');
         out.push({ svg: t }); pics++;
       } else if (m.t === 'big' && m.text) {
@@ -385,7 +470,7 @@
   function timeOf(t) { var m = /(\d+):(\d\d)/.exec(t); if (m) return { h: +m[1], m: +m[2] }; m = /(\d+)( וחצי)?/.exec(t); return m ? { h: +m[1], m: m[2] ? 30 : 0 } : null; }
   function optPics(q) { var o = []; (q.options || []).forEach(function (k) { if (q.optHtml && /^\s*<svg/.test(q.optHtml[k] || '')) o.push(q.optHtml[k]); }); return o.length === (q.options || []).length ? o.slice().sort() : null; } // sorted: the order says nothing about the answer
   // the outline that is walked: a polygon, a rectangle or a chain of thick lines; with the number written at every side
-  function outline(q, t) {
+  function outline(q, t, cmp) {
     var o = open(q.svg), P = null, closed = true, i, j; if (!o) return null;
     var polys = o.items.filter(function (s) { return tagOf(s) === 'polygon' && ptsOf(s).length >= 3; }), rects = o.items.filter(function (s) { return tagOf(s) === 'rect' && num(s, 'width') > 30; });
     var lines = o.items.filter(function (s) { return tagOf(s) === 'line' && num(s, 'stroke-width') >= 5; });
@@ -406,6 +491,7 @@
       if (labs[i] == null) return null;
     }
     var sum = 0; labs.forEach(function (v) { sum += v; });
+    if (cmp) return at.filter(function (z) { return z; }).length === n ? ['gwalk', { pts: P, closed: closed, labs: labs, at: at, box: [o.box[2], o.box[3]], cmp: 1 }] : null;
     if (String(sum) !== answerNums(q)[0]) return null; // only when the sum of what was read is really the answer
     return ['gwalk', { pts: P, closed: closed, labs: labs, at: at, box: [o.box[2], o.box[3]] }];
   }
@@ -474,24 +560,33 @@
     if (tp === 'geo2poly') {
       pics = optPics(q);
       if (pics && /מצלע\?$/.test(t)) return ['gmark', { pics: pics, mode: 'trace' }];
+      if (pics && /באיזה מרבע כל הזויות ישרות/.test(t)) return ['gmark', { pics: pics, mode: 'corner' }];
       return null;
     }
     if (tp === 'geo2ruler') {
       if (lv === 1 && /^מה הארך של (הקטע|העפרון)\?$/.test(t) && /^\d+ ס"מ$/.test(ans)) return ['gruler', { a: 0, b: parseInt(ans, 10) }];
-      if (lv === 3 && /מה הארך של הקטע\?$/.test(t) && (m = /מתחיל ב-(\d+) ונגמר ב-(\d+)/.exec(say[0]))) { c = texts(q.svg).filter(function (z) { return /^d+$/.test(z.s); }).map(function (z) { return +z.s; }); return c.length > 3 ? ['gruler', { a: +m[1], b: +m[2], lo: Math.min.apply(null, c), hi: Math.max.apply(null, c) }] : null; }
+      if (lv === 3 && /מה הארך של הקטע\?$/.test(t) && (m = /מתחיל ב-(\d+) ונגמר ב-(\d+)/.exec(say[0]))) { c = texts(q.svg).filter(function (z) { return /^\d+$/.test(z.s); }).map(function (z) { return +z.s; }); return c.length > 3 ? ['gruler', { a: +m[1], b: +m[2], lo: Math.min.apply(null, c), hi: Math.max.apply(null, c) }] : null; }
       if (/איזה קטע הוא בארך/.test(t)) return SKIP; // the picture of the explanation writes the length of every segment
+      if (lv === 6 && (m = /^כל הצלעות שוות\. ההקף (\d+)/.exec(t)) && (c = big(/^(\d+(?: \+ \d+)+) = \d+$/))) { st = c[1].split('+').map(function () { return '?'; }); return film(q, [{ svg: q.svg, same: 1 }, { big: st.join(' + ') + ' = ' + m[1], ltr: true }]); } // the same number on every side
       if (lv === 4 || (lv === 5 && /הארך בס"מ/.test(t))) return outline(q, t);
       return null;
     }
 
     // ----- grade 3 -----
+    // "which angle is right / acute / obtuse", "which triangle is right-angled …", "which shape is a rectangle": the corner of a page on every angle of every answer
+    if ((pics = optPics(q)) && ((tp === 'geo3angle' && /^איזו זוית (ישרה|היא זוית)/.test(t)) || (tp === 'geo3tri' && lv === 2 && /^איזה משלש הוא/.test(t)) || (tp === 'geo4poly' && lv === 4 && /^איזו צורה (היא|אינה) מלבן/.test(t)))) return ['gmark', { pics: pics, mode: 'corner' }];
+    if (tp === 'geo4box' && lv === 1 && (m = /^כמה (קדקודים|מקצועות|פאות) יש לתבה\?$/.exec(t))) return film(q, [{ svg: q.svg, same: 1 }, { big: m[1] === 'קדקודים' ? '4 + 4 = ?' : m[1] === 'מקצועות' ? '4 + 4 + 4 = ?' : '2 + 2 + 2 = ?', ltr: true }]); // above and below; above, below and standing; three pairs
     if (tp === 'geo3tri' && lv === 3 && /מה ההקף|מה הקף/.test(t)) return outline(q, t);
+    if (tp === 'geo3tri' && lv === 1 && /לפי הצלעות/.test(t)) return outline(q, t, true); // the three lengths side by side
     if (tp === 'geo3area') {
       if ((lv === 3 || (lv === 4 && /מה שטח המלבן/.test(t))) && (m = big(/^(\d+) × (\d+) = \d+$/))) return ['grows', { r: +m[1], c: +m[2] }];
       if (/צלע אחת \d+\. מה ארך הצלע השניה/.test(t)) return film(q, frames(q, { keep: [0, 1] }));
       return null;
     }
-    if (tp === 'geo3box' && lv === 3) return SKIP; // folding a net: the picture of the explanation paints the verdict
+    if ((tp === 'geo3box' || tp === 'geo4box') && lv === 3) { // nets: a net of squares folds up; the pictures of the explanation paint the verdict, so nothing else is shown
+      c = q.fmt === 'tf' && /קביה/.test(t) ? netOf(q) : null;
+      return c && T.run(c[0], c[1]) ? c : SKIP;
+    }
 
     // ----- grade 4 -----
     if (tp === 'geo4area') {
@@ -499,10 +594,10 @@
       if (lv === 3 && /^לאיזה מלבן יש שטח של/.test(t)) return film(q, (q.options || []).slice().sort().map(function (o) { return { big: plain(o) + ' = ?', ltr: true }; })); // every answer is worked out
       if (lv === 3 && (m = big(/^(\d+) × (\d+) = \d+$/))) return ['grows', { r: +m[1], c: +m[2] }];
       if (lv === 4 && (m = /^שטח המלבן (\d+) סמ"ר\. צלע אחת (\d+)/.exec(t))) return film(q, [{ big: m[2] + ' × ? = ' + m[1], ltr: true }]);
-      if (lv === 5 && /^לכל המלבנים/.test(t)) return film(q, frames(q, { opt: 1 }));
+      if (/מה מחשבים/.test(t)) return SKIP; // area or perimeter: the picture of the explanation is the answer
       return null;
     }
-    if (tp === 'geo4box' && lv === 3) return SKIP; // nets, as in grade 3
+    if (tp === 'geo4poly' && /אלכסונים יוצאים/.test(t)) return film(q, frames(q, { keep: [0] })); // the vertex and its two neighbours; the diagonals are left to the child
     if (tp === 'geo4sym') {
       if (lv === 1 && q.fmt === 'tf') return fold(q);
       if (/מה משלים/.test(t)) return SKIP;
