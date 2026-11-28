@@ -1857,6 +1857,7 @@ body.toy .screen.xr.snug .bubble{font-size:var(--t-cap);line-height:var(--lh-cap
 .xshow .xgo{right:8px;background:#e7f8ec}
 .xshow .xgo.on{background:#3ec46d;animation:xgo1 1.1s ease-in-out infinite}
 @keyframes xgo1{50%{transform:scale(1.12)}}
+.xsq .qsvg svg{max-height:72px!important;width:auto!important}
 .xmk{display:inline-block;animation:xmk .6s var(--t) both}
 .xmk-a{--xc:#1f86e0}.xmk-b{--xc:#e8408c}.xmk-g{--xc:#d99100}
 @keyframes xmk{0%{transform:none}50%{transform:scale(1.3)}100%{color:var(--xc);transform:none}}
@@ -9247,7 +9248,7 @@ var TrollModels = (function () {
     var x = xshow; xshow = null; tv.show = false;
     x.timers.forEach(clearTimeout); hush(); showClean(x);
     window.removeEventListener('resize', x.place);
-    x.box.remove();
+    x.box.remove(); if (x.slot) x.slot.classList.remove('xsq');
   }
   function showMark(card, mk) { // the first place where the number stands on the card (as a whole number) takes the colour of the picture
     var w = document.createTreeWalker(card, NodeFilter.SHOW_TEXT, null), nd, i, t;
@@ -9293,8 +9294,11 @@ var TrollModels = (function () {
       box.classList.toggle('xwide', R0 - L0 > (bot - top) * 2); // a wide and low stage (a phone on its side): the answers stand beside the picture, not under it
       return bot - top;
     }
-    if (place() < 150) return false; // no room for a picture: the window of steps
-    var x = xshow = { box: box, timers: [], marks: [], card: card, place: place }; tv.show = true; tv.hint = tv.hintQ = true;
+    // A card with a big drawing of its own leaves little room under it: while the stage is open the drawing of the card is small
+    // (it stays in sight, and the stage shows the same drawing with the marks on it), so the picture of the stage is large enough to read.
+    if (place() < 330 && qslot.querySelector('.qsvg svg')) { qslot.classList.add('xsq'); if (place() < 150) { qslot.classList.remove('xsq'); return false; } }
+    else if (place() < 150) return false; // no room for a picture: the window of steps
+    var x = xshow = { box: box, timers: [], marks: [], card: card, place: place, slot: qslot }; tv.show = true; tv.hint = tv.hintQ = true;
     function run() {
       if (xshow !== x) return;
       x.timers.forEach(clearTimeout); x.timers = []; hush(); showClean(x);

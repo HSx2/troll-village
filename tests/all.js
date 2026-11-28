@@ -25,7 +25,7 @@ const jobs = [];
 const job = (name, ok, fn) => jobs.push({ name, ok, fn });
 job('logic', /^all \d+ passed/m, () => run('node', ['tests/logic.test.js'], 120000).then(o => o.trim().split('\n').pop()));
 job('show', /^3 checks passed/, () => run('node', ['tests/show.test.js'], 240000).then(o => o.trim().split('\n').pop())); // task "show me": every arithmetic exercise of grade 2 has a wordless scene that keeps its rules
-[['num', 'NUM'], ['algo', 'ALGO'], ['parts', 'PARTS'], ['eng', 'ENG']].forEach(x => job('show ' + x[0], new RegExp('^' + x[1] + ' OK'), () => run('node', ['tests/show-' + x[0] + '.test.js'], 600000).then(o => o.trim().split('\n').pop()))); // "show me" in grades 1, 3 and 4: every exercise of these kinds has a scene that keeps the rules
+[['num', 'NUM'], ['algo', 'ALGO'], ['parts', 'PARTS'], ['eng', 'ENG'], ['geo', 'GEO'], ['heb', 'HEB']].forEach(x => job('show ' + x[0], new RegExp('^' + x[1] + ' OK'), () => run('node', ['tests/show-' + x[0] + '.test.js'], 600000).then(o => o.trim().split('\n').pop()))); // "show me" in grades 1, 3 and 4: every exercise of these kinds has a scene that keeps the rules
 job('packs', /^PACKS OK/, () => run('node', ['tests/packs.test.js'], 300000).then(o => o.trim().split('\n').slice(0, 6).join(' | ')));
 (quick ? ['360x640', '800x380', '1366x650'] : ['360x640', '390x800', '800x380', '768x1024', '1024x768', '1280x620', '1366x650', '1920x950'])
   .forEach(sz => job('fit ' + sz, /^FIT OK/, () => edge(page + '/tests/fit.html#' + sz, 40000)));
