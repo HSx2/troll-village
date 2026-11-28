@@ -108,12 +108,19 @@
   var EXT = [];
   function ext(fn) { EXT.push(fn); }
   function pickExt(q) { var i, p; if (!q || !q.ex || !q.ex.steps) return null; for (i = 0; i < EXT.length; i++) { try { p = EXT[i](q, model, plain); } catch (e) { p = null; } if (p && REG[p[0]]) return p; } return null; }
+  // TrollShow.pre(fn): a chooser that is asked BEFORE 'hear' for a heard exercise of a pack, in every grade except grade 2 (whose scenes stay as they are)
+  var PRE = [];
+  function pre(fn) { PRE.push(fn); }
+  function pickPre(q) { var i, p; for (i = 0; i < PRE.length; i++) { try { p = PRE[i](q, model, plain); } catch (e) { p = null; } if (p && REG[p[0]]) return p; } return null; }
   function pick(q) { return pick0(q) || pickExt(q); }
   function pick0(q) {
     if (!q || !q.ex || !q.ex.steps) return null;
     var k = q.ex.kind, m = model(q), f = q.fmt, t = plain(q.text || ''), c, mm;
     if (f === 'pairs' || f === 'order') return null;                     // no single mistake to show
-    if (q.pack) return q.say ? ['hear', { say: q.say.text, answer: q.answer, html: q.optHtml && q.optHtml[q.answer] || '', fmt: f, steps: q.ex.steps }] : null;
+    if (q.pack) {
+      if (q.say && /^[a-z]+[1345]/.test(String(q.topic || '')) && (c = pickPre(q))) return c; // a heard exercise of grades 1, 3, 4, 5: the file of the subject may know a better scene than hearing it again
+      return q.say ? ['hear', { say: q.say.text, answer: q.answer, html: q.optHtml && q.optHtml[q.answer] || '', fmt: f, steps: q.ex.steps }] : null;
+    }
     if (f === 'word' && q.st) return ['story', { op: q.st.op, a: q.st.a, b: q.st.b, cmp: !!q.st.cmp, pic: q.pic || '' }];
     if (f === 'use' && q.pre && (mm = /^(\d+) ([+−]) (\d+) = (\d+)$/.exec(plain(q.pre))) && (c = /^(\d+) [+−] \d+ = \?$/.exec(t))) return ['use', { a0: +mm[1], op: mm[2], b: +mm[3], r0: +mm[4], a: +c[1] }];
     if (!m) return null;
@@ -225,5 +232,5 @@
     return S.done(0.8);
   });
 
-  root.TrollShow = { reg: reg, ext: ext, pick: pick, scene: scene, K: K, css: CSS, names: function () { return Object.keys(REG); }, run: function (name, p) { return REG[name] ? REG[name](p, K) : null; } };
+  root.TrollShow = { reg: reg, ext: ext, pre: pre, pick: pick, scene: scene, K: K, css: CSS, names: function () { return Object.keys(REG); }, run: function (name, p) { return REG[name] ? REG[name](p, K) : null; } };
 })(typeof window !== 'undefined' ? window : this);
