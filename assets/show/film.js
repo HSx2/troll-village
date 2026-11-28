@@ -76,7 +76,7 @@
       if (m.t === 'html' && m.html) { frames.push({ svg: m.html }); if (m.html !== q.svg) pics++; }
       else if (m.t === 'big' && m.text) {
         t = String(m.text);
-        if (num && new RegExp('=\s*' + num + '\s*$').test(t.replace(/,/g, ''))) t = t.replace(/=[^=]*$/, '= ?'); // a calculation that ends in the answer: the result stays open
+        if (num && new RegExp('=\\s*' + num + '\\s*$').test(t.replace(/,/g, ''))) t = t.replace(/=[^=]*$/, '= ?'); // a calculation that ends in the answer: the result stays open
         frames.push({ big: t, ltr: !!m.ltr }); pics++;
       }
     });
