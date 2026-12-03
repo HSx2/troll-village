@@ -2887,6 +2887,62 @@ body.toy .ground .node.done{background:var(--success);color:#fff}body.toy .groun
 }
 @media (max-width:380px){.gln{font-size:16px}.gopt{font-size:16px}.gqt,.k-word .gqt{font-size:17px}.gil{font-size:17px}}
 /* GIFT-CSS-END */
+/* EXAM-CSS-BEGIN  task "exam4": the test of grade 4. It wears the screens of the task "gifted" (.gft); only what differs is here */
+.xmap .gparts{grid-template-columns:1fr 1fr}
+.xmap .gpmain{min-height:52px;padding:4px 10px}.xmap .gpmain .gfpic{width:30px;height:30px}
+.xmap .gpt b{font-size:var(--t-cap,14px);line-height:18px}.xmap .gpt small{font-size:12px;line-height:16px}
+.xmap .gpart.p0 .gpmain,.xmap .gpart.p1 .gpmain,.xmap .gpart.p2 .gpmain,.xmap .gpart.p3 .gpmain{box-shadow:var(--e1)}
+/* the page of one exercise */
+.xq{gap:8px}
+.xbook:not(.haspic){max-width:640px;align-self:center}
+.xex{font-size:clamp(26px,8.5vmin,44px);max-width:100%;padding:.16em 0}
+.xex .box,.xqt .box{display:inline-block;min-width:1.5em;text-align:center;border-radius:10px;background:var(--surface-2,#f3f0fa);box-shadow:inset 0 0 0 3px var(--accent,#ffc83d);padding:0 .15em;line-height:1.25}
+.xmedia{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;min-height:0}
+.xsay{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;min-width:0}
+.xsay .qsay{flex:0 0 auto;width:56px;height:56px;margin:0;display:inline-grid;place-items:center;padding:0;border:0;border-radius:50%;background:var(--surface,#fff);color:var(--ink,#2e2350);box-shadow:inset 0 0 0 2px var(--line,#e2dcf1),var(--e1)}
+.xsay .qen{font-size:clamp(20px,5.4vmin,30px);font-weight:800;line-height:1.25;min-width:0;overflow-wrap:anywhere;text-align:center}
+.xemo{font-size:clamp(44px,13vmin,72px);line-height:1.1;text-align:center}.xemo img{width:1.1em;height:1.1em;vertical-align:middle}
+.xpic{display:block;line-height:0;text-align:center;min-height:0}
+.xpic svg{display:inline-block;max-width:100%;width:auto;height:auto;max-height:clamp(96px,26vh,200px)}
+.xopts{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}
+.xbook.longopts .xopts,.xbook.n3 .xopts{grid-template-columns:1fr}
+.xbook.n3:not(.longopts) .xopts{grid-template-columns:repeat(3,1fr)}
+.xopts .gopt{min-width:0}
+.xopts .gtx[dir=ltr]{text-align:right;font-size:21px;font-weight:800;white-space:nowrap}
+.xopts .gtx.xen{white-space:normal;font-size:18px;font-weight:700;line-height:1.25}
+.xopts .gtx.xsg{font-size:28px;line-height:1.3}
+.xopts .gtx.xop{line-height:1.2;text-align:center;padding:2px 0}.xopts .gtx.xop svg{display:block;margin:0 auto;max-width:100%;width:auto;height:auto;max-height:clamp(44px,10vh,72px)}
+.xopts .gtx.xop .em{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere;font-size:clamp(30px,6.4vmin,38px);line-height:1.2;font-weight:800}.xopts .gtx.xop .em img{width:1.15em;height:1.15em;vertical-align:middle}
+.m-review .xopts .gopt{min-height:44px}
+/* the summary: six rows, five dots in a row */
+.xsum .grd{grid-template-columns:repeat(6,11px)}.xsum .grd i{width:11px;height:11px}
+.xsum .gres{padding:6px 12px;gap:0}.xsum .gfrow{min-height:35px}.xsum .gfrow .gfpic{width:28px;height:28px}
+.xsum .grn{font-size:var(--t-cap,14px);line-height:18px}.xsum .grs{min-width:70px;font-size:13px}
+.xsum .gheadt .h2{direction:rtl}
+@media (min-width:700px){.xmap .gparts{grid-template-columns:1fr 1fr 1fr}.xsum .gres{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}}
+/* a wide screen: the drawing beside its answers */
+@media (min-width:700px) and (min-aspect-ratio:1/1){
+  .xbook.haspic .xq{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;gap:6px 12px;align-items:center}
+  .xbook.haspic .xqt{grid-column:1 / -1}
+  .xbook.haspic .xpic svg{max-height:clamp(96px,38vh,300px)}
+  .xbook.haspic .xopts{grid-template-columns:1fr 1fr}
+}
+@media (max-height:520px){
+  .xpic svg{max-height:clamp(84px,36vh,170px)}.xex{font-size:28px}
+  .xopts .gopt{min-height:48px}.xsum .gfrow{min-height:30px}.xsum .gfrow .gfpic{width:24px;height:24px}.xemo{font-size:44px}.xsay .qsay{width:48px;height:48px}.xsay .qen{font-size:20px}
+  .xmap .gpmain{min-height:48px}
+  .m-review .xopts .gopt{min-height:36px}
+  .xmedia{gap:2px}.xbook.haspic .xpic svg{max-height:clamp(70px,30vh,150px)}
+  .xtest .gcover .gil{font-size:15px;line-height:1.3}
+}
+@media (max-width:380px){.xopts .gtx[dir=ltr]{font-size:19px}.xopts .gtx.xen{font-size:17px}.xopts .gtx.xop .em{font-size:30px}}
+@media (max-height:520px) and (min-width:700px){
+  .xmap .gparts{grid-template-columns:repeat(4,1fr)}
+  .xbook.longopts .xopts{grid-template-columns:1fr 1fr}.xbook.n3.longopts .xopts{grid-template-columns:repeat(3,1fr)}
+  .xbook.haspic.vlong .xopts{grid-template-columns:1fr}
+  .xtest .gqt{font-size:15px;line-height:1.25}
+}
+/* EXAM-CSS-END */
 /* task "animals": nine categories in the cart (the glasses moved into the accessories): one row of nine, or on a phone five and four that fill their rows */
 .ctabs{grid-template-columns:repeat(9,minmax(0,1fr))}
 @media (max-width:640px){.ctabs{grid-template-columns:repeat(20,minmax(0,1fr))}.ctab{grid-column:span 4}.ctab:nth-child(n+6){grid-column:span 5}}
@@ -3954,6 +4010,89 @@ var TrollLogic = (function () {
     if (s.owned.indexOf(s.buddy) < 0) s.buddy = GOLD_ID;
     return s;
   }
+  // ---- task "exam4": the status test of grade 4 in the core subjects of the game: arithmetic and geometry, Hebrew, English ("הַמִּבְחָן הַגָּדוֹל").
+  // Hebrew and English have no month-by-month pacing of the ministry: their exercises come from the first houses of every topic of grade 4,
+  // and never in a format that cannot be answered by marking one answer (putting pieces in order). The arithmetic comes from the houses that
+  // teach what the pacing of the Ministry of Education puts before Hanukkah (September to November: the numbers up to a million, addition and
+  // subtraction without a limit, multiplication by whole tens and by one digit, the simple fraction, polygons and diagonals, the rectangle and
+  // the square, area and perimeter; division is kept from grade 3), and from word problems that exist only here. It is not a topic: no map,
+  // no round and no race sees it, and nothing new is saved. The prize is the gold troll, when EXAM.PASS of the answers are right.
+  // A slot is one exercise of the test: a list of the places it may come from, [topic, level] or ['word', kind].
+  var EXAM = { GRADES: [4], PASS: 0.8, PARTS: [
+    { id: 'num', sub: 'math', ico: 'toy/1f522', name: 'מִסְפָּרִים, חִבּוּר וְחִסּוּר', slots: [[['g4big', 1]], [['g4big', 1]], [['g4big', 2]], [['g4big', 3]], [['g4big', 4]], [['g4big', 5], ['g4big', 6]]] },
+    { id: 'mul', sub: 'math', ico: 'toy/1f9f1', name: 'כֶּפֶל, חִלּוּק וּשְׁבָרִים', slots: [[['g4mul', 1]], [['g4mul', 2]], [['g4mul', 2]], [['g4div', 1], ['g4div', 3]], [['g4frac', 1], ['g4frac', 2], ['g4frac', 3]], [['g4frac', 5], ['g4frac', 7]]] },
+    { id: 'geo', sub: 'math', ico: 'toy/1f4d0', name: 'גֵּאוֹמֶטְרְיָה', slots: [[['geo4poly', 1], ['geo4poly', 3]], [['geo4poly', 2], ['geo4poly', 4]], [['geo4area', 1]], [['geo4area', 2], ['geo4area', 3]]] },
+    { id: 'word', sub: 'math', ico: 'toy/1f4ac', name: 'שְׁאֵלוֹת מִלּוּלִיּוֹת', slots: [[['word', 'add'], ['word', 'cmp']], [['word', 'mul']], [['word', 'two']], [['word', 'rem']]] },
+    { id: 'hread', sub: 'heb', ico: 'toy/1f4d6', name: 'עִבְרִית: קְרִיאָה וּמִלִּים', slots: [[['heb4read', 1]], [['heb4read', 1]], [['heb4read', 2]], [['heb4words', 1]], [['heb4words', 2]], [['heb4words', 3]]] },
+    { id: 'hlang', sub: 'heb', ico: 'toy/270f', name: 'עִבְרִית: לָשׁוֹן', slots: [[['heb4root', 1]], [['heb4root', 2]], [['heb4sent', 1], ['heb4sent', 2]], [['heb4spell', 1], ['heb4spell', 2]]] },
+    { id: 'eabc', sub: 'eng', ico: 'toy/1f524', name: 'אַנְגְּלִית: אוֹתִיּוֹת וּצְלִילִים', slots: [[['eng4abc', 1]], [['eng4abc', 2]], [['eng4abc', 3]], [['eng4read', 1]]] },
+    { id: 'eword', sub: 'eng', ico: 'toy/1f4da', name: 'אַנְגְּלִית: מִלִּים וּמִשְׁפָּטִים', slots: [[['eng4words', 1]], [['eng4words', 2]], [['eng4words', 3]], [['eng4words', 4]], [['eng4talk', 1]], [['eng4talk', 2]]] }
+  ] };
+  function examWord(kind, r) { // a word problem of the test: one step in big numbers, two steps, or what the remainder means
+    var a, b, c, ans, text, steps, extra = [], E = function (s) { return { t: 'expr', s: s }; };
+    if (kind === 'add') {
+      a = ri(r, 42, 136) * 50; b = ri(r, 7, 38) * 50 + 25; ans = a + b;
+      text = 'בְּסִפְרִיַּת הָעִיר הָיוּ ' + fmt(a) + ' סְפָרִים. הַשָּׁנָה קָנוּ עוֹד ' + fmt(b) + ' סְפָרִים. כַּמָּה סְפָרִים יֵשׁ עַכְשָׁו בַּסִּפְרִיָּה?';
+      steps = [S('הָיוּ סְפָרִים וְנוֹסְפוּ עוֹד סְפָרִים: מְחַבְּרִים.', E(fmt(a) + ' + ' + fmt(b) + ' = ?')), S('כּוֹתְבִים בִּמְאֻנָּךְ וּמְחַבְּרִים: ' + fmt(a) + ' + ' + fmt(b) + ' = ' + fmt(ans), E(fmt(a) + ' + ' + fmt(b) + ' = ' + fmt(ans)))];
+      extra = [a - b, ans + 100];
+    } else if (kind === 'cmp') {
+      a = ri(r, 31, 89) * 100 + ri(r, 1, 9) * 10; b = a - ri(r, 6, 25) * 50 - 20; ans = a - b;
+      text = 'בָּאִצְטַדְיוֹן הַגָּדוֹל יֵשׁ ' + fmt(a) + ' מְקוֹמוֹת יְשִׁיבָה, וּבָאִצְטַדְיוֹן הַקָּטָן יֵשׁ ' + fmt(b) + ' מְקוֹמוֹת יְשִׁיבָה. בְּכַמָּה מְקוֹמוֹת יֵשׁ בָּאִצְטַדְיוֹן הַגָּדוֹל יוֹתֵר?';
+      steps = [S('שׁוֹאֲלִים "בְּכַמָּה יוֹתֵר": מְחַסְּרִים אֶת הַמִּסְפָּר הַקָּטָן מֵהַמִּסְפָּר הַגָּדוֹל.', E(fmt(a) + ' − ' + fmt(b) + ' = ?')), S('כּוֹתְבִים בִּמְאֻנָּךְ וּמְחַסְּרִים: ' + fmt(a) + ' − ' + fmt(b) + ' = ' + fmt(ans), E(fmt(a) + ' − ' + fmt(b) + ' = ' + fmt(ans)))];
+      extra = [a + b, ans + 100];
+    } else if (kind === 'mul') {
+      if (r() < 0.5) {
+        a = pick(r, [20, 30, 40, 50]); b = ri(r, 12, 26); ans = a * b;
+        text = 'בְּאוּלַם הַהַצָּגוֹת יֵשׁ ' + a + ' שׁוּרוֹת, וּבְכָל שׁוּרָה יֵשׁ ' + b + ' כִּסְאוֹת. כַּמָּה כִּסְאוֹת יֵשׁ בָּאוּלָם?';
+        steps = [S('בְּכָל שׁוּרָה אוֹתוֹ מִסְפָּר שֶׁל כִּסְאוֹת: כּוֹפְלִים.', E(a + ' × ' + b + ' = ?')), S('כּוֹפְלִים בְּלִי הָאֶפֶס: ' + (a / 10) + ' × ' + b + ' = ' + (ans / 10) + ' וּמוֹסִיפִים אֶת הָאֶפֶס בַּסּוֹף: ' + fmt(ans), E(a + ' × ' + b + ' = ' + fmt(ans)))];
+        extra = [ans / 10, a + b];
+      } else {
+        a = ri(r, 112, 345); b = ri(r, 3, 8); ans = a * b;
+        text = 'מַשָּׂאִית אַחַת מוֹבִילָה ' + a + ' אַרְגָּזִים. כַּמָּה אַרְגָּזִים מוֹבִילוֹת ' + b + ' מַשָּׂאִיּוֹת כָּאֵלֶּה?';
+        steps = [S('בְּכָל מַשָּׂאִית אוֹתוֹ מִסְפָּר שֶׁל אַרְגָּזִים: כּוֹפְלִים.', E(a + ' × ' + b + ' = ?')), S('כּוֹפְלִים מֵאוֹת, עֲשָׂרוֹת וִיחִידוֹת וּמְחַבְּרִים: ' + a + ' × ' + b + ' = ' + fmt(ans), E(a + ' × ' + b + ' = ' + fmt(ans)))];
+        extra = [a + b, (a - a % 100) * b];
+      }
+    } else if (kind === 'two') {
+      if (r() < 0.5) {
+        a = ri(r, 4, 9); b = pick(r, [20, 30, 40, 50, 60]); c = ri(r, 12, 48); ans = a * b + c;
+        text = 'בַּמַּחְסָן יֵשׁ ' + a + ' אַרְגָּזִים, וּבְכָל אַרְגָּז ' + b + ' תַּפּוּחִים. בַּסַּל יֵשׁ עוֹד ' + c + ' תַּפּוּחִים. כַּמָּה תַּפּוּחִים יֵשׁ בְּסַךְ הַכֹּל?';
+        steps = [S('קֹדֶם מוֹצְאִים כַּמָּה תַּפּוּחִים יֵשׁ בָּאַרְגָּזִים: ' + a + ' × ' + b + ' = ' + a * b, E(a + ' × ' + b + ' = ' + a * b)), S('וְאָז מוֹסִיפִים אֶת הַתַּפּוּחִים שֶׁבַּסַּל: ' + a * b + ' + ' + c + ' = ' + ans, E(a * b + ' + ' + c + ' = ' + ans))];
+        extra = [a * b, a + b + c];
+      } else {
+        a = ri(r, 3, 8); b = pick(r, [12, 15, 20, 25, 30]); c = a * b + ri(r, 4, 19) * 5; ans = c - a * b;
+        text = 'בְּקֻפַּת הַכִּתָּה הָיוּ ' + c + ' שְׁקָלִים. קָנוּ ' + a + ' כַּדּוּרִים, וְכָל כַּדּוּר עָלָה ' + b + ' שְׁקָלִים. כַּמָּה שְׁקָלִים נִשְׁאֲרוּ בַּקֻּפָּה?';
+        steps = [S('קֹדֶם מוֹצְאִים כַּמָּה עָלוּ כָּל הַכַּדּוּרִים: ' + a + ' × ' + b + ' = ' + a * b, E(a + ' × ' + b + ' = ' + a * b)), S('וְאָז מְחַסְּרִים מֵהַכֶּסֶף שֶׁהָיָה בַּקֻּפָּה: ' + c + ' − ' + a * b + ' = ' + ans, E(c + ' − ' + a * b + ' = ' + ans))];
+        extra = [c - b, a * b];
+      }
+    } else {
+      b = ri(r, 4, 6); var qn = ri(r, 6, 12), rm = ri(r, 1, b - 1); a = b * qn + rm; ans = qn + 1;
+      text = a + ' יְלָדִים נוֹסְעִים לְטִיּוּל בִּמְכוֹנִיּוֹת. בְּכָל מְכוֹנִית יֵשׁ מָקוֹם לְ-' + b + ' יְלָדִים. כַּמָּה מְכוֹנִיּוֹת צָרִיךְ לְפָחוֹת?';
+      steps = [S('מְחַלְּקִים אֶת הַיְּלָדִים לִמְכוֹנִיּוֹת: ' + qn + ' מְכוֹנִיּוֹת מְלֵאוֹת, כִּי ' + qn + ' × ' + b + ' = ' + qn * b + '.', E(qn + ' × ' + b + ' = ' + qn * b)), S('נִשְׁאֲרוּ עוֹד ' + rm + ' יְלָדִים, וְגַם הֵם צְרִיכִים מְכוֹנִית: ' + qn + ' + 1 = ' + ans, E(qn + ' + 1 = ' + ans))];
+      extra = [qn, rm];
+    }
+    var q = Q(r, text, ans, { rtl: true, extra: extra, tip: '', ex: { kind: 'examword', steps: steps } });
+    q.topic = 'exam4'; q.level = 1; q.g = 4; q.enr = false; q.ex = q.exPre; q.fmt = 'choice'; q.word = kind; q.key = text;
+    return q;
+  }
+  function examOn(state) { return EXAM.GRADES.indexOf(state && state.grade) >= 0 && EXAM.PARTS.every(function (p) { return p.slots.every(function (s) { return s.every(function (x) { return x[0] === 'word' || !!BY_ID[x[0]]; }); }); }); }
+  // A new test: the parts in order, every slot filled. No exercise twice, no two exercises of a part with the same wording when the house has
+  // another one, and none of the keys in avoid (what the child saw lately) when there is a choice.
+  function examNew(rng, avoid) {
+    rng = rng || Math.random;
+    var seen = {}; (avoid || []).forEach(function (k) { seen[k] = true; });
+    var shape = function (q) { return q.pack && !q.svg ? q.key : (q.svg ? 'p' : '') + plain(q.text).replace(/\d+/g, '#'); }; // an exercise of a pack is told apart by its own key: many of them share one question
+    return EXAM.PARTS.map(function (p) {
+      var shapes = {}, items = p.slots.map(function (slot) {
+        var q, tries = 0;
+        do { var x = pick(rng, slot); q = x[0] === 'word' ? examWord(x[1], rng) : makeQuestion(x[0], x[1], rng); tries++; } while (tries < 60 && (q.fmt === 'order' || q.fmt === 'pairs' || !q.options || q.options.length < 2 || (tries < 40 && seen[q.key]) || (tries < 20 && shapes[shape(q)])));
+        seen[q.key] = true; shapes[shape(q)] = true; q.part = p.id;
+        return q;
+      });
+      return { id: p.id, sub: p.sub, name: p.name, ico: p.ico, items: items };
+    });
+  }
+  function examRight(q, v) { return v != null && q.options[v] === q.answer; }
+  function examNeed(all) { return Math.ceil(all * EXAM.PASS - 1e-9); } // how many right answers bring the gold troll
   var BY_ID = {};
   SRC.forEach(function (t) { BY_ID[t.id] = t; }); // the source lists stay reachable by id (tests, debug links)
   TOPICS.forEach(function (t) { BY_ID[t.id] = t; });
@@ -5642,6 +5781,7 @@ var TrollLogic = (function () {
   return {
     SUBS: SUBS, KIT: KIT,
     GIFT: GIFT, GIFT_IDS: GIFT_IDS, GIFT_GRADES: GIFT_GRADES, GOLD_ID: GOLD_ID, GOLD_BODY: GOLD_BODY, giftQ: giftQ, giftOn: giftOn, hasGold: hasGold, giveGold: giveGold,
+    EXAM: EXAM, examOn: examOn, examNew: examNew, examRight: examRight, examNeed: examNeed, examWord: examWord,
     MALE: MALE, forBoy: forBoy,
     RACE: RACE, racePoints: racePoints, raceRank: raceRank, raceDone: raceDone,
     ITEMS: ITEMS, ITEM: ITEM, EMOJI_SLOTS: EMOJI_SLOTS, PET3: PET3, PET_MAX: PET_MAX, forSale: forSale, petsOf: petsOf, petsAdd: petsAdd, petPut: petPut, petDrop: petDrop, buy: buy, priceOf: priceOf, fxOf: fxOf, setFx: setFx, goalOf: goalOf, setGoal: setGoal, roundReward: roundReward,
@@ -7684,6 +7824,7 @@ var TrollModels = (function () {
           sbar.appendChild(b);
         });
         if (!one && L.giftOn(state)) { sbar.appendChild(giftTile(csub === 'gift')); sbar.className = 'csubs gsubs n' + (subs.length + 1); } // task "gifted": the tile of the stage-A practice, beside the subjects
+        else if (!one && L.examOn(state)) { sbar.appendChild(examTile()); sbar.className = 'csubs gsubs n' + (subs.length + 1); } // task "exam4": the tile of the test of grade 4
         jour.insertBefore(sbar, jour.firstChild);
       } else if (nb) more('map', 'הַמַּפָּה', 'כָּל הַמַּפָּה', 'b2 mapb', function () { subjects(); });
       more('trophy', 'יוֹמָן', 'יוֹמַן הַמַּסָּע', 'b2 jrnb', function () { journal(0); }); jBadge(row.lastChild); // the travel journal: one of the smaller choices
@@ -11889,14 +12030,14 @@ var TrollModels = (function () {
     save(); GFT = null; GFL = res; tv.gres = { right: right, all: all, gold: res.gold, coins: res.coins };
     if (res.gold) giftGold(function () { giftSummary(res); }); else giftSummary(res);
   }
-  function giftGold(then) {
+  function giftGold(then, text, back) {
     setMusic('home');
     show(function (el) {
       el.classList.add('gft', 'ggold');
-      el.appendChild(topBar(true, giftMap));
+      el.appendChild(topBar(true, back || giftMap));
       var pic = h('div', { class: 'ggpic', html: A.trollSVG(goldSpec(), { mood: sandbox && !/auto/.test(hash) ? 'wave' : 'cheer' }) });
       el.appendChild(h('div', { class: 'ggbox' }, h('div', { class: 'ggrays', 'aria-hidden': 'true' }), pic, h('h2', { class: 'h2', text: 'טְרוֹל הַזָּהָב הִצְטָרֵף לַמַּחֲנֶה!' }),
-        h('div', { class: 'cbub', text: 'זֶה הַפְּרָס עַל מִבְחַן נִסָּיוֹן שָׁלֵם, מֵהַהַתְחָלָה וְעַד הַסּוֹף.' }),
+        h('div', { class: 'cbub', text: text || 'זֶה הַפְּרָס עַל מִבְחַן נִסָּיוֹן שָׁלֵם, מֵהַהַתְחָלָה וְעַד הַסּוֹף.' }),
         h('div', { class: 'row gnav' }, h('button', { class: 'btn b2 gdress', on: { click: function () { sfx.tap(); dress({ id: L.GOLD_ID }); } } }, icon('dress', 'm'), 'לְהַלְבִּישׁ'),
           h('button', { class: 'btn gnext', on: { click: function () { sfx.tap(); then(); } } }, 'לַתּוֹצָאוֹת', icon('next', 'm')))));
       later(function () { if (cur !== el) return; sfx.win(); confetti(90, [36, 56]); var c = center(pic); burst(c[0], c[1], 18); }, 250);
@@ -12008,6 +12149,292 @@ var TrollModels = (function () {
     }, 50);
   }
   // GIFT-UI-END
+  // EXAM-UI-BEGIN
+  // ================= task "exam4": the tile "הַמִּבְחָן הַגָּדוֹל" of grade 4 (the material up to Hanukkah) =================
+  // The exercises: L.examNew (the houses of the game that the pacing of the ministry puts before Hanukkah, and word problems of its own).
+  // The screens are those of the trial test of the task "gifted" (.gft): a cover, the parts one after the other with no feedback, skipping and
+  // coming back inside a part, then the summary and the review of the mistakes with the explanation of every exercise. The gold troll
+  // (L.GOLD_ID in state.owned) comes only when L.examNeed of the answers are right; the test can be taken again, with new exercises.
+  // Nothing else is saved: a test lives only in the memory of the page. No clock anywhere, nothing measures time.
+  // Layout checks: #demo&g=4&s=xmap | xtrial&xcover=1 | xtrial&gp=4&gq=1 | xtrial&gp=1&gq=4&gans=1 | xtrial&gp=2&gend=1 | xsum | xsum&xpass=1 | xgold | xrev&gq=2
+  var XMT = null, XML = null, X_LAB = { yes: 'נָכוֹן', no: 'לֹא נָכוֹן' }, X_BOX = '<span class="box">?</span>';
+  function examAll() { return L.EXAM.PARTS.reduce(function (s, p) { return s + p.slots.length; }, 0); }
+  function ximg(src) { return h('img', { src: 'assets/' + src + '.png', alt: '', draggable: 'false' }); }
+  function examTile() { // on the strip of the camp, beside the subjects: the scroll of the test and the gold troll on it
+    return h('button', { class: 'csb gcsb', 'data-sub': 'exam', 'aria-label': 'הַמִּבְחָן הַגָּדוֹל', on: { click: function () { sfx.pop(); examMap(); } } },
+      h('span', { class: 'sbp' }, gimg('test'), h('span', { class: 'gct', 'aria-hidden': 'true', html: A.trollSVG(goldSpec(), { size: 40 }) })), h('span', { class: 'cl', text: 'מִבְחָן' }));
+  }
+  // ---------- the page of ONE exercise of the test: the question, its drawing, and the answers with the Hebrew letters (a tap circles a letter).
+  // o.mode: 'trial' | 'review'      o.onPick(index or null) ----------
+  function examBook(o) {
+    var root = h('div', { class: 'gbook xbook' }), qbox = h('div', { class: 'gq xq' }), q = null, val = null, opts = [], exEl = null;
+    root.appendChild(qbox);
+    function paint() { opts.forEach(function (b, k) { b.classList.toggle('sel', o.mode === 'trial' && val === k); }); }
+    function refit() { if (exEl && root.isConnected) { exEl.style.fontSize = ''; fit(exEl); } }
+    window.addEventListener('resize', function () { if (root.isConnected) refit(); });
+    function show(item, value) {
+      q = item; val = value == null ? null : value; opts = []; exEl = null;
+      var long = q.options.some(function (v) { return typeof v === 'number' ? v >= 1000000 : typeof v === 'string' && !X_LAB[v] && !(q.optHtml && q.optHtml[v] != null) && v.replace(/[֑-ׇ]/g, '').length > 6; });
+      var vlong = q.options.some(function (v) { return typeof v === 'string' && !(q.optHtml && q.optHtml[v] != null) && v.replace(/[֑-ׇ]/g, '').length > 14; });
+      root.className = 'gbook xbook m-' + o.mode + (q.svg || q.pic || q.say ? ' haspic' : '') + (q.optHtml ? ' picopts' : '') + (long ? ' longopts' : '') + (vlong ? ' vlong' : '') + (q.options.every(function (v) { return typeof v === 'number' || v === '<' || v === '>' || v === '='; }) ? ' n' + q.options.length : '');
+      qbox.textContent = '';
+      var gap = q.rtl ? '<span class="box">&nbsp;</span>' : X_BOX, body = frx(q.text).replace('□', gap).replace('◯', gap); // a gap in a Hebrew sentence is drawn empty: a question mark there would look like one of the answers
+      if (!q.text) {} else if (q.rtl) qbox.appendChild(h('p', { class: 'gqt xqt', html: body }));
+      else { exEl = h('div', { class: 'gex xex', dir: 'ltr', html: body }); qbox.appendChild(exEl); }
+      var media = h('div', { class: 'xmedia' });
+      if (q.say) { // English that is heard: the button says it again; it is written when the exercise shows it, or when the device has no English voice
+        var srow = h('div', { class: 'xsay', dir: 'ltr' }), heard = canEn() || /say=1/.test(hash);
+        if (heard) srow.appendChild(h('button', { class: 'qsay', 'aria-label': 'לִשְׁמֹעַ שׁוּב', on: { click: function () { speakEn(q.say.text); } } }, icon('sound', 'l')));
+        if (q.say.show || !heard) srow.appendChild(h('span', { class: 'qen', text: q.say.text }));
+        media.appendChild(srow);
+        if (o.mode === 'trial' && canEn() && !sandbox) later(function () { if (root.isConnected && q === item) speakEn(q.say.text); }, 350);
+      }
+      if (q.pic) media.appendChild(h('div', { class: 'xemo', 'data-pic': '', text: q.pic }));
+      if (q.svg) media.appendChild(h('div', { class: 'xpic', html: q.svg }));
+      if (media.firstChild) qbox.appendChild(media);
+      var box = h('div', { class: 'gopts xopts' });
+      q.options.forEach(function (v, k) {
+        var num = typeof v === 'number', pic = q.optHtml && q.optHtml[v] != null, sign = v === '<' || v === '>' || v === '=';
+        var en = !num && !sign && !X_LAB[v] && (q.optLtr || /^[ -~]+$/.test(v)) && !/^\d+\/\d+$/.test(v);
+        var tx = h('span', { class: 'gtx' + (pic ? ' xop' : sign ? ' xsg' : en ? ' xen' : ''), dir: num || sign || en || /^\d+\/\d+$/.test(v) ? 'ltr' : 'rtl' });
+        if (pic) { tx.setAttribute('data-pic', ''); tx.innerHTML = q.optHtml[v]; } else if (!num && /\d\/\d/.test(v)) tx.innerHTML = frx(v); else tx.textContent = X_LAB[v] || (num ? L.fmt(v) : String(v));
+        var b = h('button', { class: 'gopt', 'data-o': k, 'aria-label': GF.LET[k] + ': ' + (pic ? 'צִיּוּר' : X_LAB[v] || v) }, h('span', { class: 'glet', html: '<b>' + GF.LET[k] + '.</b>' + GF_PEN }), tx);
+        if (o.mode === 'review') b.disabled = true;
+        else b.addEventListener('click', function () { sfx.tap(); val = val === k ? null : k; paint(); if (o.onPick) o.onPick(val); }); // a second tap erases the circle, as an eraser would
+        opts.push(b); box.appendChild(b);
+      });
+      qbox.appendChild(box);
+      paint(); refit(); later(refit, 80);
+      if (document.fonts && document.fonts.status === 'loading') document.fonts.ready.then(refit);
+    }
+    return { el: root, show: show, value: function () { return val; },
+      mark: function (k) { if (opts[k]) opts[k].classList.add('sel', 'ok'); },   // review: the right answer, in green
+      was: function (k) { if (opts[k]) opts[k].classList.add('was'); } };        // review: what was marked
+  }
+  // ---------- the screen of the tile ----------
+  function examMap() {
+    if (!L.examOn(state)) { home(); return; }
+    tv.round = null; setMusic('home'); curSub = 'math';
+    show(function (el) {
+      el.classList.add('gft', 'gmap', 'xmap');
+      el.appendChild(topBar(true, home));
+      var has = L.hasGold(state), all = examAll(), need = L.examNeed(all);
+      var msg = h('div', { class: 'cbub gbub', text: has ? 'אֲנִי כְּבָר בַּכְּפָר! אֶפְשָׁר לְהִבָּחֵן שׁוּב: בְּכָל פַּעַם הַשְּׁאֵלוֹת חֲדָשׁוֹת.' : 'אֲנִי טְרוֹל הַזָּהָב! ' + need + ' תְּשׁוּבוֹת נְכוֹנוֹת מִתּוֹךְ ' + all + ', וַאֲנִי מִצְטָרֵף לַכְּפָר.' });
+      var gt = h('button', { class: 'gtroll', 'aria-label': 'טְרוֹל הַזָּהָב', html: A.trollSVG(goldSpec(), { mood: has ? 'happy' : 'wave' }) });
+      gt.addEventListener('click', function () { sfx.giggle(); trollAct(gt, 'hop'); if (document.body.classList.contains('cansay')) speak(msg.textContent); });
+      el.appendChild(h('div', { class: 'ghead' }, gt, h('div', { class: 'gheadt' }, h('h2', { class: 'h2', text: 'הַמִּבְחָן הַגָּדוֹל' }), h('div', { class: 'gsub', text: "חֶשְׁבּוֹן, עִבְרִית וְאַנְגְּלִית · כִּתָּה ד'" }), msg)));
+      var list = h('div', { class: 'gparts' });
+      L.EXAM.PARTS.forEach(function (p, n) {
+        list.appendChild(h('div', { class: 'gpart p' + n % 4 }, h('div', { class: 'gpmain' }, h('span', { class: 'gfpic' }, ximg(p.ico)), h('span', { class: 'gpt' }, h('b', { text: p.name }), h('small', { text: p.slots.length + ' שְׁאֵלוֹת' })))));
+      });
+      el.appendChild(list);
+      el.appendChild(h('button', { class: 'gtrialb' + (has ? '' : ' prize'), 'data-part': 'trial', 'aria-label': 'הַמִּבְחָן', on: { click: function () { sfx.pop(); examTrial(); } } },
+        h('span', { class: 'gfpic' }, gimg('test')), h('span', { class: 'gpt' }, h('b', { text: XMT ? 'מַמְשִׁיכִים אֶת הַמִּבְחָן' : has ? 'מִבְחָן חָדָשׁ' : 'מַתְחִילִים אֶת הַמִּבְחָן' }), h('small', { text: XMT ? 'מֵהַמָּקוֹם שֶׁעָצַרְנוּ' : all + ' שְׁאֵלוֹת, בְּלִי שָׁעוֹן' })),
+        has ? h('span', { class: 'ggo', 'aria-hidden': 'true' }, icon('next', 'm')) : h('span', { class: 'gprize', 'aria-hidden': 'true' }, icon('gift', 'm'), h('span', { class: 'gct', html: A.trollSVG(goldSpec(), { size: 44 }) }))));
+    });
+  }
+  // ---------- the test ----------
+  function examTrialNew() {
+    var avoid = []; L.EXAM.PARTS.forEach(function (p) { p.slots.forEach(function (s) { s.forEach(function (x) { if (x[0] !== 'word' && p.sub === 'math') avoid = avoid.concat(state.recent[x[0]] || []); }); }); }); // Hebrew and English have few exercises in a house: what was seen lately may come again
+    return { parts: L.examNew(Math.random, avoid).map(function (p) { return { id: p.id, sub: p.sub, name: p.name, ico: p.ico, items: p.items, ans: p.items.map(function () { return null; }) }; }), p: 0, i: 0, phase: 'cover' };
+  }
+  function examCover(all) {
+    return ['בַּמִּבְחָן ' + all + ' שְׁאֵלוֹת: חֶשְׁבּוֹן, עִבְרִית וְאַנְגְּלִית.', 'עוֹנִים לְבַד וּבְשֶׁקֶט, כְּמוֹ בַּכִּתָּה. כְּדַאי לְהָכִין דַּף וְעִפָּרוֹן.', 'אֵין שָׁעוֹן. לֹא מְמַהֲרִים, וּבוֹדְקִים כָּל תְּשׁוּבָה.',
+      'בְּתוֹךְ כָּל חֵלֶק אֶפְשָׁר לְדַלֵּג עַל שְׁאֵלָה וְלַחֲזֹר אֵלֶיהָ.', 'אֶת הַתְּשׁוּבוֹת הַנְּכוֹנוֹת רוֹאִים רַק בַּסּוֹף.', L.examNeed(all) + ' תְּשׁוּבוֹת נְכוֹנוֹת אוֹ יוֹתֵר, וּטְרוֹל הַזָּהָב מִצְטָרֵף לַכְּפָר!'];
+  }
+  function examTrial() {
+    if (!XMT) XMT = examTrialNew();
+    var T = XMT, all = 0; T.parts.forEach(function (P) { all += P.items.length; });
+    tv.round = null; setMusic('play');
+    show(function (el) {
+      el.classList.add('gft', 'gtest', 'xtest');
+      el.appendChild(topBar(true, examMap));
+      var body = h('div', { class: 'gtbody' }); el.appendChild(body);
+      var book = null;
+      function part() { return T.parts[T.p]; }
+      function cover() {
+        var lines = examCover(all);
+        body.textContent = ''; body.className = 'gtbody gcov';
+        var card = h('div', { class: 'gcard gins gcover' }, h('div', { class: 'gch' }, h('span', { class: 'gfpic' }, gimg('test')), h('b', { text: 'הַמִּבְחָן הַגָּדוֹל' }), sayBtn(function () { return giftSayAll(lines); }, 'icon gsay')));
+        lines.forEach(function (s) { card.appendChild(h('p', { class: 'gil', text: s })); });
+        body.appendChild(card);
+        body.appendChild(h('div', { class: 'row gnav' }, h('button', { class: 'btn gnext', on: { click: function () { sfx.tap(); T.phase = 'q'; T.i = 0; draw(); } } }, 'מַתְחִילִים', icon('next', 'm'))));
+      }
+      function ques() {
+        var P = part(), n = P.items.length;
+        if (!body.classList.contains('gqs') || body.getAttribute('data-p') !== String(T.p)) {
+          body.textContent = ''; body.className = 'gtbody gqs'; body.setAttribute('data-p', T.p);
+          book = examBook({ mode: 'trial', onPick: function (v) { P.ans[T.i] = v; dots(); } });
+          body.appendChild(h('div', { class: 'gthd' }, h('div', { class: 'gthead' }, h('span', { class: 'gfpic' }, ximg(P.ico)), h('b', { text: 'חֵלֶק ' + (T.p + 1) + ' מִתּוֹךְ ' + T.parts.length + ' · ' + P.name })), h('div', { class: 'gdots', 'aria-hidden': 'true' })));
+          body.appendChild(book.el);
+          body.appendChild(h('div', { class: 'row gnav gtnav' },
+            h('button', { class: 'btn b2 gprev', on: { click: function () { sfx.tap(); if (T.i > 0) { T.i--; ques(); } } } }, icon('prev', 'm'), 'הַקּוֹדֵם'),
+            h('button', { class: 'btn gnext', on: { click: function () { sfx.tap(); if (T.i < part().items.length - 1) { T.i++; ques(); } else endPart(); } } }, h('span', { class: 'gnt' }), icon('next', 'm'))));
+        }
+        book.show(P.items[T.i], P.ans[T.i]);
+        body.querySelector('.gprev').style.visibility = T.i ? 'visible' : 'hidden';
+        body.querySelector('.gnt').textContent = T.i < n - 1 ? 'הַבָּא' : 'סִיּוּם הַחֵלֶק';
+        dots(); hush();
+      }
+      function dots() { // where the child is in the part: a dot for each question, full when it has an answer. No tick, no cross
+        var d = body.querySelector('.gdots'), P = part(); if (!d) return; d.textContent = '';
+        P.items.forEach(function (x, k) { d.appendChild(h('i', { class: (P.ans[k] != null ? 'has' : '') + (k === T.i ? ' cur' : ''), text: String(k + 1) })); });
+      }
+      function endPart() {
+        var P = part(), miss = [], lastP = T.p >= T.parts.length - 1;
+        P.ans.forEach(function (a, k) { if (a == null) miss.push(k); });
+        var go = function () { if (lastP) examFinish(); else { T.p++; T.i = 0; draw(); } };
+        if (miss.length) giftOvl(miss.length === 1 ? 'נִשְׁאֲרָה שְׁאֵלָה אַחַת בְּלִי תְּשׁוּבָה.' : 'נִשְׁאֲרוּ ' + miss.length + ' שְׁאֵלוֹת בְּלִי תְּשׁוּבָה.', 'עָדִיף לְסַמֵּן תְּשׁוּבָה מֵאֲשֶׁר לְהַשְׁאִיר רֵיק.',
+          [['לַחֲזֹר לַשְּׁאֵלוֹת', 'gback', function () { T.i = miss[0]; ques(); }], [lastP ? 'לְסַיֵּם אֶת הַמִּבְחָן' : 'לַחֵלֶק הַבָּא', 'b2 gyes', go]]);
+        else giftOvl(lastP ? 'זֶה הַחֵלֶק הָאַחֲרוֹן.' : 'הַחֵלֶק הֻשְׁלַם.', lastP ? 'אֶפְשָׁר לִבְדֹּק שׁוּב אֶת הַתְּשׁוּבוֹת, אוֹ לְסַיֵּם.' : 'אֶפְשָׁר לִבְדֹּק שׁוּב אֶת הַתְּשׁוּבוֹת, אוֹ לְהַמְשִׁיךְ. אַחֲרֵי שֶׁמַּמְשִׁיכִים אִי אֶפְשָׁר לַחֲזֹר לַחֵלֶק הַזֶּה.',
+          [['לִבְדֹּק שׁוּב', 'b2 gback', function () {}], [lastP ? 'לְסַיֵּם אֶת הַמִּבְחָן' : 'לַחֵלֶק הַבָּא', 'gyes', go]]);
+      }
+      function draw() { if (T.phase === 'cover') cover(); else ques(); }
+      // layout checks: a part, a question, some answers, the question at the end of a part
+      if (sandbox && /s=xtrial/.test(hash)) {
+        var gp = /[#&]gp=(\d)/.exec(hash), gq = /[#&]gq=(\d+)/.exec(hash);
+        T.phase = /xcover=1/.test(hash) ? 'cover' : 'q';
+        if (gp) T.p = Math.min(T.parts.length - 1, +gp[1]); if (gq) T.i = Math.min(part().items.length - 1, +gq[1]);
+        if (/gans=1/.test(hash)) part().ans = part().items.map(function (it, k) { return k % 3 === 2 ? null : k % it.options.length; });
+      }
+      draw();
+      if (sandbox && /gend=1/.test(hash)) endPart();
+      // layout stress (tests/exam-fit.html): many exercises of every place a slot may come from, one after the other on this page, each one checked
+      if (sandbox && /s=xstress/.test(hash) && T.stress) {
+        var bad = [], k = 0, P0 = part(), uniq = {};
+        document.head.appendChild(h('style', { text: '*{animation:none!important;transition:none!important}' })); // the sizes are read at once: nothing may still be growing into place
+        setTimeout(function next() {
+          for (var n = 0; n < 10 && k < T.stress.length; n++, k++) (function (q) {
+            P0.items = [q]; P0.ans = [k % 3 ? k % q.options.length : null]; T.i = 0; ques();
+            giftFit(function (w) { var id = w + ' @' + q.topic + ':' + q.level + (q.word ? ':' + q.word : ''); uniq[id] = (uniq[id] || 0) + 1; if (uniq[id] === 1) bad.push(id + ' ' + String(q.text).slice(0, 24) + ' [' + q.options.join('/').slice(0, 40) + ']'); });
+          })(T.stress[k]);
+          if (k < T.stress.length) setTimeout(next, 20); else document.title = bad.length ? 'XSTRESS FAIL ' + bad.length + ' of ' + k + ': ' + bad.slice(0, 30).join(' | ') : 'XSTRESS OK ' + k;
+        }, 400);
+      }
+      // self-play (#auto&xtrial=1): one move at a time through the real buttons. xpass=1: enough right answers for the gold troll
+      tv.xtrial = { T: T, want: function (pi, i) { var k = pi * 10 + i; return /xpass=1/.test(hash) ? (k % 7 === 3 ? 'wrong' : 'right') : k % 5 === 3 ? null : k % 4 === 1 ? 'wrong' : 'right'; }, step: function () {
+        var o = document.querySelector('.govl .gyes'); if (o) { o.click(); return; }
+        var nx = cur.querySelector('.gnext'); if (!nx) return;
+        if (T.phase === 'q') { var P = part(), it = P.items[T.i], want = tv.xtrial.want(T.p, T.i), ri = it.options.indexOf(it.answer);
+          if (P.ans[T.i] == null && want) cur.querySelectorAll('.gopt')[want === 'right' ? ri : (ri + 1) % it.options.length].click();
+        }
+        nx.click();
+      } };
+    });
+  }
+  // the end of a test: what was right in every part, the coins, and the gold troll when enough was right
+  function examFinish() {
+    var T = XMT; if (!T) { examMap(); return; }
+    var res = { parts: T.parts.map(function (P) { var ok = P.items.map(function (it, k) { return L.examRight(it, P.ans[k]); }); return { id: P.id, name: P.name, ico: P.ico, items: P.items, ans: P.ans, ok: ok, right: ok.filter(function (x) { return x; }).length }; }) }, right = 0, all = 0;
+    res.parts.forEach(function (p) { right += p.right; all += p.items.length; p.items.forEach(function (q) { if (state.recent[q.topic]) state.recent[q.topic] = state.recent[q.topic].concat([q.key]).slice(-10); }); });
+    res.right = right; res.all = all; res.need = L.examNeed(all); res.pass = right >= res.need; res.coins = 10 + 2 * right; res.gold = res.pass && !L.hasGold(state);
+    state.coins += res.coins; state.xp += all; state.rounds++; state = L.updateStreak(state, L.todayStr());
+    if (res.pass) state = L.giveGold(state);
+    res.gfrow = growBuddy();
+    save(); XMT = null; XML = res; tv.xres = { right: right, all: all, need: res.need, pass: res.pass, gold: res.gold, coins: res.coins };
+    if (res.gold) giftGold(function () { examSummary(res); }, 'זֶה הַפְּרָס עַל הַצְלָחָה בַּמִּבְחָן הַגָּדוֹל: ' + right + ' תְּשׁוּבוֹת נְכוֹנוֹת מִתּוֹךְ ' + all + '!', examMap); else examSummary(res);
+  }
+  function examWrong(res) { var w = []; res.parts.forEach(function (p, pi) { p.ok.forEach(function (o, k) { if (!o) w.push([pi, k]); }); }); return w; }
+  function examSummary(res) {
+    res = res || XML; if (!res) { examMap(); return; }
+    var wrong = examWrong(res), lack = res.need - res.right;
+    setMusic('home');
+    show(function (el) {
+      el.classList.add('gft', 'gsum', 'xsum');
+      el.appendChild(topBar(true, examMap));
+      var bs = L.hasGold(state) ? goldSpec() : noPet(buddySpec());
+      el.appendChild(h('div', { class: 'ghead' }, h('span', { class: 'gtroll', 'aria-hidden': 'true', html: A.trollSVG(bs, { mood: res.pass ? 'happy' : 'curious' }) }),
+        h('div', { class: 'gheadt' }, h('h2', { class: 'h2', text: res.right + ' מִתּוֹךְ ' + res.all + ' · צִיּוּן ' + Math.round(100 * res.right / res.all) }),
+          h('div', { class: 'cbub gbub', text: !wrong.length ? 'כָּל הַתְּשׁוּבוֹת נְכוֹנוֹת! עֲבוֹדָה מְרֻכֶּזֶת, עַד הַסּוֹף.' : res.pass ? 'הַצְלָחָה גְּדוֹלָה בַּמִּבְחָן! בּוֹדְקִים יַחַד אֶת הַטָּעֻיּוֹת, וְהֵן לֹא יַחְזְרוּ.'
+            : lack === 1 ? 'חֲסֵרָה רַק תְּשׁוּבָה נְכוֹנָה אַחַת לִטְרוֹל הַזָּהָב. בּוֹדְקִים אֶת הַטָּעֻיּוֹת וּמְנַסִּים שׁוּב!' : 'חֲסֵרוֹת עוֹד ' + lack + ' תְּשׁוּבוֹת נְכוֹנוֹת לִטְרוֹל הַזָּהָב. בּוֹדְקִים אֶת הַטָּעֻיּוֹת וּמְנַסִּים שׁוּב!' }))));
+      var tab = h('div', { class: 'gcard gres' });
+      res.parts.forEach(function (p) {
+        var dots = h('span', { class: 'grd', 'aria-hidden': 'true' }); p.ok.forEach(function (o) { dots.appendChild(h('i', { class: o ? 'ok' : '' })); });
+        tab.appendChild(h('div', { class: 'gfrow' }, h('span', { class: 'gfpic' }, ximg(p.ico)), h('b', { class: 'grn', text: p.name }), dots, h('span', { class: 'grs', text: p.right + ' מִתּוֹךְ ' + p.items.length })));
+      });
+      el.appendChild(tab);
+      el.appendChild(h('div', { class: 'banner gcoins', text: '+' + res.coins + ' 🪙' }));
+      el.appendChild(h('div', { class: 'row gnav' },
+        wrong.length ? h('button', { class: 'btn gnext grevb', on: { click: function () { sfx.tap(); examReview(res, 0); } } }, 'לִרְאוֹת אֶת הַטָּעֻיּוֹת', icon('next', 'm')) : null,
+        h('button', { class: 'btn ' + (wrong.length ? 'b2' : 'nxt gnext') + ' gdone', on: { click: function () { sfx.tap(); examMap(); } } }, 'סִיּוּם')));
+      tv.xsum = { wrong: wrong.length };
+    });
+  }
+  // the mistakes of the test, one at a time: what was marked, the right answer, and the explanation of the exercise
+  function examReview(res, at) {
+    res = res || XML; if (!res) { examMap(); return; }
+    var wrong = examWrong(res);
+    if (!wrong.length) { examSummary(res); return; }
+    at = Math.max(0, Math.min(wrong.length - 1, at || 0));
+    show(function (el) {
+      el.classList.add('gft', 'grev', 'xrev');
+      el.appendChild(topBar(true, function () { examSummary(res); }));
+      var w = wrong[at], P = res.parts[w[0]], q = P.items[w[1]], a = P.ans[w[1]], book = examBook({ mode: 'review' });
+      el.appendChild(h('div', { class: 'gthd' }, h('div', { class: 'gthead' }, h('span', { class: 'gfpic' }, ximg(P.ico)), h('b', { text: 'טָעוּת ' + (at + 1) + ' מִתּוֹךְ ' + wrong.length + ' · ' + P.name })),
+        h('div', { class: 'gwas', text: a == null ? 'לֹא סֻמְּנָה תְּשׁוּבָה. הַתְּשׁוּבָה הַנְּכוֹנָה מֻקֶּפֶת בְּיָרֹק.' : 'סֻמְּנָה ' + GF.LET[a] + '. הַתְּשׁוּבָה הַנְּכוֹנָה מֻקֶּפֶת בְּיָרֹק.' })));
+      el.appendChild(book.el);
+      book.show(q, null); book.mark(q.options.indexOf(q.answer)); if (a != null) book.was(a);
+      el.appendChild(h('div', { class: 'row gnav gtnav' },
+        h('button', { class: 'btn b2 gprev', 'aria-label': 'הַקּוֹדֵם', on: { click: function () { sfx.tap(); if (at) examReview(res, at - 1); else examSummary(res); } } }, icon('prev', 'm')),
+        h('button', { class: 'btn b3 ghow', on: { click: function () { sfx.tap(); openExplain(q); } } }, icon('hint', 'm'), 'אֵיךְ פּוֹתְרִים?'),
+        h('button', { class: 'btn gnext' + (at === wrong.length - 1 ? ' nxt' : ''), on: { click: function () { sfx.tap(); if (at < wrong.length - 1) examReview(res, at + 1); else examMap(); } } }, at === wrong.length - 1 ? 'סִיּוּם' : 'הַבָּא', icon('next', 'm'))));
+    });
+  }
+  function examDemoRes(pass) { // a finished test for the layout checks: some right, some wrong, some without an answer
+    var T = examTrialNew(), right = 0, all = 0;
+    var parts = T.parts.map(function (P, pi) {
+      var ans = P.items.map(function (it, k) { var w = (pi * 3 + k) % 4, ri = it.options.indexOf(it.answer); return pass ? (k === 1 && pi % 2 ? (ri + 1) % it.options.length : ri) : w === 1 ? (ri + 1) % it.options.length : w === 3 && k % 2 ? null : ri; });
+      var ok = P.items.map(function (it, k) { return L.examRight(it, ans[k]); }); right += ok.filter(function (x) { return x; }).length; all += ok.length;
+      return { id: P.id, name: P.name, ico: P.ico, items: P.items, ans: ans, ok: ok, right: ok.filter(function (x) { return x; }).length }; });
+    return { coins: 10 + 2 * right, gold: false, parts: parts, right: right, all: all, need: L.examNeed(all), pass: right >= L.examNeed(all) };
+  }
+  function examDemo(scr) { // the screens of the tile for the layout checks (see the list at the top of this task)
+    var gq = +((/[#&]gq=(\d+)/.exec(hash) || [])[1] || 0), pass = /xpass=1/.test(hash);
+    if (scr === 'xstress') {
+      var list = [], per = +((/[#&]per=(\d+)/.exec(hash) || [])[1] || 8);
+      L.EXAM.PARTS.forEach(function (p) { p.slots.forEach(function (s) { s.forEach(function (x) { for (var n = 0, t = 0; n < per && t < per * 6; t++) { var q = x[0] === 'word' ? L.examWord(x[1], Math.random) : L.makeQuestion(x[0], x[1], Math.random); if (q.fmt === 'order' || q.fmt === 'pairs') continue; q.part = p.id; list.push(q); n++; } }); }); });
+      XMT = examTrialNew(); XMT.phase = 'q'; XMT.stress = list; examTrial(); return;
+    }
+    if (scr === 'xmap') examMap();
+    else if (scr === 'xtrial') examTrial();
+    else if (scr === 'xgold') { state = L.giveGold(state); giftGold(examMap, 'זֶה הַפְּרָס עַל הַצְלָחָה בַּמִּבְחָן הַגָּדוֹל: 24 תְּשׁוּבוֹת נְכוֹנוֹת מִתּוֹךְ 27!', examMap); }
+    else if (scr === 'xsum') { if (pass) state = L.giveGold(state); examSummary(examDemoRes(pass)); }
+    else examReview(examDemoRes(false), gq);
+  }
+  // self-play of a whole test through its real buttons (tests/all.js): #auto&g=4&xtrial=1 (too few right answers: no gold troll) and
+  // #auto&g=4&xtrial=1&xpass=1 (enough: the gold troll arrives). Then the summary, every mistake of the review with its explanation, and the tile
+  function examAuto() {
+    window.onerror = function (m) { document.title = 'ERR ' + m; };
+    var n = 0, seen = { rev: 0 }, coins0 = state.coins, had = L.hasGold(state), want = 0, all = 0;
+    examMap(); cur.querySelector('.gtrialb').click();
+    if (!XMT || !tv.xtrial) { document.title = 'ERR the test did not open'; return; }
+    XMT.parts.forEach(function (P, pi) { P.items.forEach(function (it, i) { all++; if (tv.xtrial.want(pi, i) === 'right') want++; }); });
+    var iv = setInterval(function () {
+      function fail(m) { document.title = 'ERR exam: ' + m; clearInterval(iv); }
+      if (++n > 900) return fail('stuck at ' + cur.className);
+      if (/^ERR/.test(document.title)) { clearInterval(iv); return; }
+      var ex = document.querySelector('.ovl:not(.govl) .next'); if (ex) { seen.steps = (seen.steps || 0) + 1; ex.click(); return; }
+      if (cur.classList.contains('gtest')) { if (cur.querySelector('.gopt.ok,.gopt.out,.gopt.was')) return fail('feedback during the test'); tv.xtrial.step(); return; }
+      if (cur.classList.contains('ggold')) { seen.gold = L.hasGold(state) && !!cur.querySelector('.ggpic svg.troll.gold'); cur.querySelector('.gnext').click(); return; }
+      if (cur.classList.contains('gsum')) {
+        if (seen.sum == null) { seen.sum = tv.xsum.wrong; seen.rows = cur.querySelectorAll('.gfrow').length; if (cur.querySelector('.grevb')) { cur.querySelector('.grevb').click(); return; } }
+        cur.querySelector('.gdone').click(); return;
+      }
+      if (cur.classList.contains('grev')) { if (!cur.getAttribute('data-how')) { cur.setAttribute('data-how', 1); seen.rev++; if (!cur.querySelector('.gopt.ok')) return fail('the review does not show the right answer'); cur.querySelector('.ghow').click(); return; } cur.querySelector('.gnext').click(); return; }
+      if (cur.classList.contains('gmap') && seen.sum != null) {
+        clearInterval(iv);
+        var r = tv.xres || {}, pass = want >= L.examNeed(all);
+        if (r.right !== want || r.all !== all) return fail('counted ' + r.right + ' of ' + r.all + ', played ' + want + ' of ' + all);
+        if (seen.sum !== all - want || seen.rev !== all - want || seen.rows !== L.EXAM.PARTS.length) return fail('summary ' + seen.sum + ', review ' + seen.rev + ', rows ' + seen.rows);
+        if (r.pass !== pass) return fail('pass ' + r.pass);
+        if (L.hasGold(state) !== (had || pass) || (pass && !had && !seen.gold) || (!pass && seen.gold)) return fail('the gold troll: has ' + L.hasGold(state) + ', seen ' + !!seen.gold + ', pass ' + pass);
+        if (state.coins !== coins0 + 10 + 2 * want) return fail('coins');
+        if (XMT) return fail('the test is still open');
+        document.title = 'DONE ' + JSON.stringify({ xtrial: 1, right: r.right, all: r.all, pass: pass, gold: !!seen.gold, coins: state.coins - coins0, review: seen.rev, steps: seen.steps || 0 });
+      }
+    }, 50);
+  }
+  // EXAM-UI-END
   load(); buildBg();
   var hg = +((/[#&]g=(\d)/.exec(hash) || [])[1] || 0);
   if (hg) { var ns0 = L.newState(hg); ns0.owned = state.owned; ns0.buddy = state.buddy; state = ns0; }
@@ -12103,6 +12530,7 @@ var TrollModels = (function () {
   var hjn = sandbox ? (/[#&]jnew=(\w+)/.exec(hash) || [])[1] : '';
   if (hjn) { var hjs = jSeen(), hjk = jKeys(); (hjn === 'b' ? hjk.filter(function (k) { return k.charAt(0) === 'b'; }).slice(0, 1) : hjk.slice(0, +hjn || 1)).forEach(function (k) { delete hjs[k]; }); }
   if (sandbox && /[#&]ladder=1/.test(hash) && L.TOPICS.indexOf(topicOf(ht)) >= 0) badgeLadder(ht); // layout check: the houses of the tile of &t= carry badges of many looks
+  if (/auto/.test(hash) && /xtrial=1/.test(hash)) examAuto(); else // task "exam4": a whole test of grade 4
   if (/auto/.test(hash) && /gtrial=1/.test(hash)) giftAuto(); else // task "gifted": a whole trial test
   if (/auto/.test(hash)) { // self-test: plays one round through the real click handlers
     window.onerror = function (m) { document.title = 'ERR ' + m; };
@@ -12152,6 +12580,7 @@ var TrollModels = (function () {
   else if (scr === 'journal') journal((/[#&]pg=(\w+)/.exec(hash) || [])[1], /[#&]t=/.test(hash) ? ht : null);
   else if (scr === 'cloud') cloud(/noroom=1/.test(hash) ? noRoom([8, 1]) : '', /cj=1/.test(hash) ? 'code' : ''); // &noroom=1: the longest message of the screen
   else if (scr === 'onboard') { var hob = (/[#&]ob=(\w+)/.exec(hash) || [])[1] || 'mail'; onboard(hob === 'remind' ? 'remind' : 'first', hob); } // task "onboard": layout checks of the invitation to the account
+  else if (/^x(map|trial|sum|rev|gold|stress)$/.test(scr || '')) examDemo(scr); // task "exam4"
   else if (/^g(map|intro|trial|sum|rev|gold)$/.test(scr || '')) giftDemo(scr); // task "gifted"
   else if (scr === 'badges') badgeDemo();
   else if (scr === 'region') { region(ht); if (/par=1/.test(hash)) cur.querySelector('.parb').click(); }

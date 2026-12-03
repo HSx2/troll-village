@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>running</title>
+<!-- Task "exam4": the page of an exercise of the status test of grade 4, under many random exercises of every place a slot may come from
+     (index.html#demo&g=4&s=xstress), at phone, low-landscape and laptop sizes. The exercises of a test are drawn at random, so the usual
+     layout check (fit.html) sees only a few of them. Result in document.title: EXAMFIT OK ... | EXAMFIT FAIL ...
+     exam-fit.html#360x640 -> only that size; &per=20 -> that many exercises of every source (default 8) -->
+<style>body{margin:8px;font:13px sans-serif;background:#333;color:#fff}iframe{border:2px solid #000;margin:4px;background:#fff}</style>
+<div id="frames"></div><pre id="out"></pre>
+<script>
+var SIZES = [[360, 640], [390, 800], [800, 380], [1366, 650]];
+var only = /(\d+)x(\d+)/.exec(location.hash), per = (/per=(\d+)/.exec(location.hash) || [])[1] || 8;
+if (only) SIZES = [[+only[1], +only[2]]];
+var res = [], i = 0;
+function next() {
+  if (i >= SIZES.length) { var bad = res.filter(function (r) { return !/^XSTRESS OK/.test(r[1]); }); document.title = (bad.length ? 'EXAMFIT FAIL ' + bad.map(function (r) { return r[0] + ' ' + r[1]; }).join(' || ') : 'EXAMFIT OK ' + res.map(function (r) { return r[0] + ' ' + r[1].replace('XSTRESS OK ', ''); }).join(', ')); document.getElementById('out').textContent = document.title; return; }
+  var sz = SIZES[i++], f = document.createElement('iframe'), n = 0;
+  f.width = sz[0]; f.height = sz[1]; f.src = '../index.html#demo&g=4&s=xstress&per=' + per;
+  document.getElementById('frames').appendChild(f);
+  var iv = setInterval(function () {
+    var t = ''; try { t = f.contentDocument.title; } catch (e) {}
+    if (/^XSTRESS/.test(t) || /^ERR/.test(t) || ++n > 600) { clearInterval(iv); res.push([sz.join('x'), /^XSTRESS|^ERR/.test(t) ? t : 'no answer']); f.remove(); next(); }
+  }, 100);
+}
+next();
+</script>
