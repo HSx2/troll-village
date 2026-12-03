@@ -2914,6 +2914,7 @@ body.toy .ground .node.done{background:var(--success);color:#fff}body.toy .groun
 .xopts .gtx.xop{line-height:1.2;text-align:center;padding:2px 0}.xopts .gtx.xop svg{display:block;margin:0 auto;max-width:100%;width:auto;height:auto;max-height:clamp(44px,10vh,72px)}
 .xopts .gtx.xop .em{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere;font-size:clamp(30px,6.4vmin,38px);line-height:1.2;font-weight:800}.xopts .gtx.xop .em img{width:1.15em;height:1.15em;vertical-align:middle}
 .m-review .xopts .gopt{min-height:44px}
+.xtest .gtnav .gprev{padding:0 14px}.xtest .gtnav .xpad{flex:0 0 auto;padding:0 12px;font-size:var(--t-body,16px)}
 /* the summary: six rows, five dots in a row */
 .xsum .grd{grid-template-columns:repeat(6,11px)}.xsum .grd i{width:11px;height:11px}
 .xsum .gres{padding:6px 12px;gap:0}.xsum .gfrow{min-height:35px}.xsum .gfrow .gfpic{width:28px;height:28px}
@@ -11018,8 +11019,8 @@ var TrollModels = (function () {
     return PADS[pd.kind](pd).sum(padKeep.v);
   }
   function padLabel(q) { var pd = L.padKind(q); return pd ? PADS[pd.kind](pd).label : ''; }
-  function openPad(q, done) {
-    var pd = L.padKind(q); if (!pd) return;
+  function openPad(q, done, exam) { // exam (task "exam4"): paper for every exercise (squared paper when the exercise has no sheet of its own), and no sentence of advice on it
+    var pd = L.padKind(q) || (exam ? { kind: 'free', op: null, nums: [], rem: false, key: q.key + '|' + q.text } : null); if (!pd) return;
     closeExplain();
     var at = padAt(q);
     if (!padKeep || padKeep.key !== pd.key || padKeep.at !== at || padKeep.kind !== pd.kind) padKeep = { key: pd.key, at: at, kind: pd.kind, v: {}, sel: null, undo: null };
@@ -11119,7 +11120,7 @@ var TrollModels = (function () {
     ('1234567890' + (free ? '+−×:=().' : '')).split('').forEach(function (d) { key(d, function () { type(d); }, /\d/.test(d) ? '' : 'sg'); });
     function pkIcon(b, name, t) { b.textContent = ''; b.appendChild(icon(name)); b.appendChild(h('span', { class: 'pkt', text: t })); }
     pkIcon(key('⌫', back, 'del', 'מְחִיקָה'), 'backspace', '⌫'); clr = key('🧽', clear, 'clr', 'נִקּוּי הַדַּף'); undoKey();
-    var tip = h('div', { class: 'padtip', text: lay.tip }), backB = h('button', { class: 'padback', on: { click: close } }, icon('check', 'm'), h('span', { text: 'חֲזָרָה לַתַּרְגִּיל' }));
+    var tip = h('div', { class: 'padtip', text: exam ? '' : lay.tip }), backB = h('button', { class: 'padback', on: { click: close } }, icon('check', 'm'), h('span', { text: 'חֲזָרָה לַתַּרְגִּיל' }));
     var cap = free ? h('div', { class: 'padcap', dir: q.rtl ? 'rtl' : 'ltr', html: (q.pic ? q.pic + ' ' : '') + frx(q.text) }) : null;
     var card = h('div', { class: 'padc', 'data-fit': '1', 'data-kind': pd.kind },
       h('div', { class: 'padh' }, h('b', { text: lay.title }), h('button', { class: 'padx', text: '✕', 'aria-label': 'סְגִירָה', on: { click: close } })),
@@ -12268,12 +12269,16 @@ var TrollModels = (function () {
           body.appendChild(h('div', { class: 'gthd' }, h('div', { class: 'gthead' }, h('span', { class: 'gfpic' }, ximg(P.ico)), h('b', { text: 'חֵלֶק ' + (T.p + 1) + ' מִתּוֹךְ ' + T.parts.length + ' · ' + P.name })), h('div', { class: 'gdots', 'aria-hidden': 'true' })));
           body.appendChild(book.el);
           body.appendChild(h('div', { class: 'row gnav gtnav' },
-            h('button', { class: 'btn b2 gprev', on: { click: function () { sfx.tap(); if (T.i > 0) { T.i--; ques(); } } } }, icon('prev', 'm'), 'הַקּוֹדֵם'),
+            h('button', { class: 'btn b2 gprev', 'aria-label': 'הַקּוֹדֵם', on: { click: function () { sfx.tap(); if (T.i > 0) { T.i--; ques(); } } } }, icon('prev', 'm')),
+            // paper for the calculation, in every exercise of arithmetic: the sheet of the game (columns, long division, squared paper). It checks nothing and advises nothing
+            h('button', { class: 'btn b3 xpad', on: { click: function () { sfx.tap(); openPad(part().items[T.i], null, true); } } }, icon('sheet', 'm'), h('span', { class: 'xpt' })),
             h('button', { class: 'btn gnext', on: { click: function () { sfx.tap(); if (T.i < part().items.length - 1) { T.i++; ques(); } else endPart(); } } }, h('span', { class: 'gnt' }), icon('next', 'm'))));
         }
         book.show(P.items[T.i], P.ans[T.i]);
         body.querySelector('.gprev').style.visibility = T.i ? 'visible' : 'hidden';
         body.querySelector('.gnt').textContent = T.i < n - 1 ? 'הַבָּא' : 'סִיּוּם הַחֵלֶק';
+        var pb = body.querySelector('.xpad'), plab = padLabel(P.items[T.i]).trim();
+        pb.style.display = P.sub === 'math' ? '' : 'none'; pb.querySelector('.xpt').textContent = /מְאֻנָּךְ/.test(plab) ? 'בִּמְאֻנָּךְ' : 'דַּף חִשּׁוּב'; pb.setAttribute('aria-label', /מְאֻנָּךְ/.test(plab) ? 'חִשּׁוּב בִּמְאֻנָּךְ' : 'דַּף חִשּׁוּב');
         dots(); hush();
       }
       function dots() { // where the child is in the part: a dot for each question, full when it has an answer. No tick, no cross
@@ -12299,6 +12304,7 @@ var TrollModels = (function () {
       }
       draw();
       if (sandbox && /gend=1/.test(hash)) endPart();
+      if (sandbox && /xpad=1/.test(hash) && T.phase === 'q') later(function () { var b = cur.querySelector('.xpad'); if (b && b.style.display !== 'none') b.click(); }, 300); // layout check: the sheet of this exercise, open
       // layout stress (tests/exam-fit.html): many exercises of every place a slot may come from, one after the other on this page, each one checked
       if (sandbox && /s=xstress/.test(hash) && T.stress) {
         var bad = [], k = 0, P0 = part(), uniq = {};
@@ -12314,7 +12320,10 @@ var TrollModels = (function () {
       // self-play (#auto&xtrial=1): one move at a time through the real buttons. xpass=1: enough right answers for the gold troll
       tv.xtrial = { T: T, want: function (pi, i) { var k = pi * 10 + i; return /xpass=1/.test(hash) ? (k % 7 === 3 ? 'wrong' : 'right') : k % 5 === 3 ? null : k % 4 === 1 ? 'wrong' : 'right'; }, step: function () {
         var o = document.querySelector('.govl .gyes'); if (o) { o.click(); return; }
+        var pc = document.querySelector('.padc'); if (pc) { if (pc.querySelector('.padtip').textContent) document.title = 'ERR exam: advice on the sheet'; if (!pc.querySelector('.pc')) document.title = 'ERR exam: a sheet without cells'; pc.querySelector('.pc').click(); pc.querySelector('.pk').click(); pc.querySelector('.padback').click(); return; }
         var nx = cur.querySelector('.gnext'); if (!nx) return;
+        var pb = cur.querySelector('.xpad'), pid = T.p + '_' + T.i; tv.xtrial.pads = tv.xtrial.pads || {};
+        if (T.phase === 'q' && pb && pb.style.display !== 'none' && !tv.xtrial.pads[pid]) { tv.xtrial.pads[pid] = 1; pb.click(); if (!document.querySelector('.padc')) document.title = 'ERR exam: the sheet did not open at ' + pid; return; }
         if (T.phase === 'q') { var P = part(), it = P.items[T.i], want = tv.xtrial.want(T.p, T.i), ri = it.options.indexOf(it.answer);
           if (P.ans[T.i] == null && want) cur.querySelectorAll('.gopt')[want === 'right' ? ri : (ri + 1) % it.options.length].click();
         }
@@ -12408,13 +12417,13 @@ var TrollModels = (function () {
     var n = 0, seen = { rev: 0 }, coins0 = state.coins, had = L.hasGold(state), want = 0, all = 0;
     examMap(); cur.querySelector('.gtrialb').click();
     if (!XMT || !tv.xtrial) { document.title = 'ERR the test did not open'; return; }
-    XMT.parts.forEach(function (P, pi) { P.items.forEach(function (it, i) { all++; if (tv.xtrial.want(pi, i) === 'right') want++; }); });
+    seen.math = 0; XMT.parts.forEach(function (P, pi) { P.items.forEach(function (it, i) { all++; if (P.sub === 'math') seen.math++; if (tv.xtrial.want(pi, i) === 'right') want++; }); });
     var iv = setInterval(function () {
       function fail(m) { document.title = 'ERR exam: ' + m; clearInterval(iv); }
       if (++n > 900) return fail('stuck at ' + cur.className);
       if (/^ERR/.test(document.title)) { clearInterval(iv); return; }
       var ex = document.querySelector('.ovl:not(.govl) .next'); if (ex) { seen.steps = (seen.steps || 0) + 1; ex.click(); return; }
-      if (cur.classList.contains('gtest')) { if (cur.querySelector('.gopt.ok,.gopt.out,.gopt.was')) return fail('feedback during the test'); tv.xtrial.step(); return; }
+      if (cur.classList.contains('gtest')) { if (cur.querySelector('.gopt.ok,.gopt.out,.gopt.was')) return fail('feedback during the test'); tv.xtrial.step(); seen.pads = Object.keys(tv.xtrial.pads || {}).length; return; }
       if (cur.classList.contains('ggold')) { seen.gold = L.hasGold(state) && !!cur.querySelector('.ggpic svg.troll.gold'); cur.querySelector('.gnext').click(); return; }
       if (cur.classList.contains('gsum')) {
         if (seen.sum == null) { seen.sum = tv.xsum.wrong; seen.rows = cur.querySelectorAll('.gfrow').length; if (cur.querySelector('.grevb')) { cur.querySelector('.grevb').click(); return; } }
@@ -12430,7 +12439,8 @@ var TrollModels = (function () {
         if (L.hasGold(state) !== (had || pass) || (pass && !had && !seen.gold) || (!pass && seen.gold)) return fail('the gold troll: has ' + L.hasGold(state) + ', seen ' + !!seen.gold + ', pass ' + pass);
         if (state.coins !== coins0 + 10 + 2 * want) return fail('coins');
         if (XMT) return fail('the test is still open');
-        document.title = 'DONE ' + JSON.stringify({ xtrial: 1, right: r.right, all: r.all, pass: pass, gold: !!seen.gold, coins: state.coins - coins0, review: seen.rev, steps: seen.steps || 0 });
+        if (seen.pads !== seen.math) return fail('sheets opened: ' + seen.pads + ' of ' + seen.math + ' arithmetic exercises');
+        document.title = 'DONE ' + JSON.stringify({ xtrial: 1, right: r.right, all: r.all, pass: pass, gold: !!seen.gold, coins: state.coins - coins0, review: seen.rev, steps: seen.steps || 0, sheets: seen.pads });
       }
     }, 50);
   }
