@@ -2940,9 +2940,19 @@ body.toy .ground .node.done{background:var(--success);color:#fff}body.toy .groun
 @media (max-height:520px) and (min-width:700px){
   .xmap .gparts{grid-template-columns:repeat(4,1fr)}
   .xbook.longopts .xopts{grid-template-columns:1fr 1fr}.xbook.n3.longopts .xopts{grid-template-columns:repeat(3,1fr)}
-  .xbook.haspic.vlong .xopts{grid-template-columns:1fr}
+  .xbook.haspic.longopts .xq{grid-template-columns:1fr;gap:4px}.xbook.haspic.longopts .xopts{grid-template-columns:1fr 1fr}.xbook.haspic.longopts .xpic svg{max-height:clamp(56px,21vh,110px)}.xbook.haspic.longopts .xemo{font-size:34px} /* long answers under a picture: the picture is small and above, the answers take the whole width in two columns */
   .xtest .gqt{font-size:15px;line-height:1.25}
 }
+.xmap button.xgift{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:inherit;cursor:pointer;min-height:48px;align-items:center}.xmap button.xgift .gpmain{flex:1 1 auto}
+.xbook.picopts .gtx .em{font-size:clamp(13px,3.7vmin,30px)!important} /* rows of five small pictures (English of grade 2) fit half a phone */
+/* task "final": the topics of the next grade, opened by the summary test, wear gold */
+.goldmap .h2{color:#8a5a00}
+.goldmap .rmsg{background:linear-gradient(180deg,#fff4c9,#ffd75e);color:#4a3200;box-shadow:inset 0 0 0 2px #d9a516}
+body.toy .goldmap .mnode .mcard,body.toy .mnode.goldg .mcard{background:linear-gradient(180deg,#fff1b0,#f6c21c);box-shadow:0 0 0 2px #c9971a,0 3px 0 #9a6f00,0 5px 12px rgba(120,80,0,.25)}
+body.toy .goldmap .mnode .mcard .mlab,body.toy .mnode.goldg .mcard .mlab{background:none;color:#4a3200}
+body.toy .goldmap .mnode.far .mcard{background:linear-gradient(180deg,#fff8dc,#f3dc8a);box-shadow:0 0 0 2px #dcc06a}
+body.toy .goldmap .mnode.rec .mcard{box-shadow:0 0 0 3px #fff,0 0 0 5px #c9971a,0 5px 12px rgba(120,80,0,.3)}
+.goldmap .mnode .mic,.mnode.goldg .mic{filter:drop-shadow(0 0 5px rgba(255,196,30,.95)) drop-shadow(0 0 1px #b8860b)}
 /* EXAM-CSS-END */
 /* task "animals": nine categories in the cart (the glasses moved into the accessories): one row of nine, or on a phone five and four that fill their rows */
 .ctabs{grid-template-columns:repeat(9,minmax(0,1fr))}
@@ -4019,16 +4029,31 @@ var TrollLogic = (function () {
   // the square, area and perimeter; division is kept from grade 3), and from word problems that exist only here. It is not a topic: no map,
   // no round and no race sees it, and nothing new is saved. The prize is the gold troll, when EXAM.PASS of the answers are right.
   // A slot is one exercise of the test: a list of the places it may come from, [topic, level] or ['word', kind].
-  var EXAM = { GRADES: [4], PASS: 0.8, PARTS: [
-    { id: 'num', sub: 'math', ico: 'toy/1f522', name: 'מִסְפָּרִים, חִבּוּר וְחִסּוּר', slots: [[['g4big', 1]], [['g4big', 1]], [['g4big', 2]], [['g4big', 3]], [['g4big', 4]], [['g4big', 5], ['g4big', 6]]] },
-    { id: 'mul', sub: 'math', ico: 'toy/1f9f1', name: 'כֶּפֶל, חִלּוּק וּשְׁבָרִים', slots: [[['g4mul', 1]], [['g4mul', 2]], [['g4mul', 2]], [['g4div', 1], ['g4div', 3]], [['g4frac', 1], ['g4frac', 2], ['g4frac', 3]], [['g4frac', 5], ['g4frac', 7]]] },
-    { id: 'geo', sub: 'math', ico: 'toy/1f4d0', name: 'גֵּאוֹמֶטְרְיָה', slots: [[['geo4poly', 1], ['geo4poly', 3]], [['geo4poly', 2], ['geo4poly', 4]], [['geo4area', 1]], [['geo4area', 2], ['geo4area', 3]]] },
+  // Task "final": the test became the summary test of a grade ("מִבְחָן מְסַכֵּם כִּתָּה ד'"): the material of the whole year, for grades 2 and 4.
+  // Passing it once (state.exam = { y: the school year, g: the grade }) opens the topics of the next grade (challengeOpen), makes the rounds
+  // of the own grade harder (createHouseRound) and brings the gold troll. On the first of September the school year changes: the pass no
+  // longer counts, and the topics of the next grade close again (their stars stay).
+  var EXAM = { GRADES: [2, 4], PASS: 0.8, BY: { 2: [
+    { id: 'add', sub: 'math', ico: 'toy/270f', name: 'חִבּוּר וְחִסּוּר', slots: [[['g2add', 1], ['g2add', 2]], [['g2add', 3]], [['g2add', 4]], [['g2sub', 1], ['g2sub', 2]], [['g2sub', 3]], [['g2sub', 4]]] },
+    { id: 'mul', sub: 'math', ico: 'toy/1f9f1', name: 'כֶּפֶל וְחִלּוּק', slots: [[['g2mul', 1], ['g2mul', 2]], [['g2mul', 3]], [['g2mul', 4]], [['g2div', 1], ['g2div', 2]], [['g2div', 3]]] },
+    { id: 'num', sub: 'math', ico: 'toy/1f522', name: 'מִסְפָּרִים', slots: [[['g2num', 1], ['g2num', 2]], [['g2num', 3]], [['g2miss', 1], ['g2miss', 2]], [['g2miss', 3]]] },
+    { id: 'geo', sub: 'math', ico: 'toy/1f4d0', name: 'גֵּאוֹמֶטְרְיָה', slots: [[['geo2poly', 1], ['geo2poly', 2], ['geo2poly', 3], ['geo2poly', 4], ['geo2poly', 5]], [['geo2ruler', 1], ['geo2ruler', 2], ['geo2ruler', 3], ['geo2ruler', 4], ['geo2ruler', 5], ['geo2ruler', 6]], [['geo2solid', 1], ['geo2solid', 2], ['geo2solid', 3], ['geo2solid', 4], ['geo2solid', 5]], [['geo2clock', 1], ['geo2clock', 2], ['geo2clock', 3], ['geo2clock', 4]]] },
+    { id: 'heb', sub: 'heb', ico: 'toy/1f4d6', name: 'עִבְרִית', slots: [[['heb2words', 1]], [['heb2words', 2]], [['heb2words', 3]], [['heb2root', 1], ['heb2root', 2], ['heb2root', 3]], [['heb2spell', 1], ['heb2spell', 2], ['heb2spell', 3]], [['heb2sent', 1], ['heb2sent', 2], ['heb2sent', 3]]] },
+    { id: 'eng', sub: 'eng', ico: 'toy/1f524', name: 'אַנְגְּלִית', slots: [[['eng2words', 1], ['eng2words', 2]], [['eng2words', 3], ['eng2words', 4]], [['eng2words', 5], ['eng2words', 6]], [['eng2talk', 1]], [['eng2talk', 2]]] }
+  ], 4: [
+    { id: 'num', sub: 'math', ico: 'toy/1f522', name: 'מִסְפָּרִים וּפְעֻלּוֹת', slots: [[['g4big', 1]], [['g4big', 2], ['g4big', 3]], [['g4big', 4], ['g4big', 5], ['g4big', 6]], [['g4exp', 1], ['g4exp', 2], ['g4exp', 3]], [['g4ord', 1], ['g4ord', 2]], [['g4ord', 3]]] },
+    { id: 'mul', sub: 'math', ico: 'toy/1f9f1', name: 'כֶּפֶל, חִלּוּק וּשְׁבָרִים', slots: [[['g4mul', 1], ['g4mul', 2]], [['g4mul', 3]], [['g4div', 1], ['g4div', 2], ['g4div', 3]], [['g4frac', 1], ['g4frac', 2], ['g4frac', 3]], [['g4frac', 4], ['g4frac', 5], ['g4frac', 6]], [['g4frac', 7], ['g4frac', 8]]] },
+    { id: 'geo', sub: 'math', ico: 'toy/1f4d0', name: 'גֵּאוֹמֶטְרְיָה', slots: [[['geo4poly', 1], ['geo4poly', 2], ['geo4poly', 3], ['geo4poly', 4], ['geo4poly', 5]], [['geo4area', 1], ['geo4area', 2], ['geo4area', 3], ['geo4area', 4], ['geo4area', 5]], [['geo4box', 1], ['geo4box', 2], ['geo4box', 3], ['geo4box', 4], ['geo4box', 5]], [['geo4sym', 1], ['geo4sym', 2], ['geo4sym', 3], ['geo4sym', 4]]] },
     { id: 'word', sub: 'math', ico: 'toy/1f4ac', name: 'שְׁאֵלוֹת מִלּוּלִיּוֹת', slots: [[['word', 'add'], ['word', 'cmp']], [['word', 'mul']], [['word', 'two']], [['word', 'rem']]] },
-    { id: 'hread', sub: 'heb', ico: 'toy/1f4d6', name: 'עִבְרִית: קְרִיאָה וּמִלִּים', slots: [[['heb4read', 1]], [['heb4read', 1]], [['heb4read', 2]], [['heb4words', 1]], [['heb4words', 2]], [['heb4words', 3]]] },
-    { id: 'hlang', sub: 'heb', ico: 'toy/270f', name: 'עִבְרִית: לָשׁוֹן', slots: [[['heb4root', 1]], [['heb4root', 2]], [['heb4sent', 1], ['heb4sent', 2]], [['heb4spell', 1], ['heb4spell', 2]]] },
-    { id: 'eabc', sub: 'eng', ico: 'toy/1f524', name: 'אַנְגְּלִית: אוֹתִיּוֹת וּצְלִילִים', slots: [[['eng4abc', 1]], [['eng4abc', 2]], [['eng4abc', 3]], [['eng4read', 1]]] },
-    { id: 'eword', sub: 'eng', ico: 'toy/1f4da', name: 'אַנְגְּלִית: מִלִּים וּמִשְׁפָּטִים', slots: [[['eng4words', 1]], [['eng4words', 2]], [['eng4words', 3]], [['eng4words', 4]], [['eng4talk', 1]], [['eng4talk', 2]]] }
-  ] };
+    { id: 'hread', sub: 'heb', ico: 'toy/1f4d6', name: 'עִבְרִית: קְרִיאָה וּמִלִּים', slots: [[['heb4read', 1]], [['heb4read', 2]], [['heb4read', 1], ['heb4read', 2]], [['heb4words', 1], ['heb4words', 2]], [['heb4words', 3]], [['heb4words', 4]]] },
+    { id: 'hlang', sub: 'heb', ico: 'toy/270f', name: 'עִבְרִית: לָשׁוֹן', slots: [[['heb4root', 1], ['heb4root', 2]], [['heb4root', 3], ['heb4root', 4]], [['heb4sent', 1], ['heb4sent', 2], ['heb4sent', 3]], [['heb4spell', 1], ['heb4spell', 2]]] },
+    { id: 'eabc', sub: 'eng', ico: 'toy/1f524', name: 'אַנְגְּלִית: אוֹתִיּוֹת וּצְלִילִים', slots: [[['eng4abc', 1], ['eng4abc', 2]], [['eng4abc', 3], ['eng4abc', 4]], [['eng4read', 1], ['eng4read', 2]], [['eng4read', 3], ['eng4read', 4]]] },
+    { id: 'eword', sub: 'eng', ico: 'toy/1f4da', name: 'אַנְגְּלִית: מִלִּים וּמִשְׁפָּטִים', slots: [[['eng4words', 1], ['eng4words', 2]], [['eng4words', 3], ['eng4words', 4]], [['eng4words', 5], ['eng4words', 6]], [['eng4talk', 1]], [['eng4talk', 2]], [['eng4talk', 4]]] }
+  ] } };
+  function examParts(grade) { return EXAM.BY[grade] || []; }
+  function schoolYear(day) { var m = /^(\d{4})-(\d\d)/.exec(day || todayStr()); return m ? +m[1] - (+m[2] >= 9 ? 0 : 1) : 0; } // the year in which the school year began
+  function examPassed(state, today) { var e = state && state.exam; return !!e && e.g === state.grade && e.y === schoolYear(today); }
+  function examPass(state, today) { var s = giveGold(state); s = s === state ? Object.assign({}, state) : s; s.exam = { y: schoolYear(today), g: state.grade }; return s; } // pure
   function examWord(kind, r) { // a word problem of the test: one step in big numbers, two steps, or what the remainder means
     var a, b, c, ans, text, steps, extra = [], E = function (s) { return { t: 'expr', s: s }; };
     if (kind === 'add') {
@@ -4075,14 +4100,14 @@ var TrollLogic = (function () {
     q.topic = 'exam4'; q.level = 1; q.g = 4; q.enr = false; q.ex = q.exPre; q.fmt = 'choice'; q.word = kind; q.key = text;
     return q;
   }
-  function examOn(state) { return EXAM.GRADES.indexOf(state && state.grade) >= 0 && EXAM.PARTS.every(function (p) { return p.slots.every(function (s) { return s.every(function (x) { return x[0] === 'word' || !!BY_ID[x[0]]; }); }); }); }
+  function examOn(state) { return EXAM.GRADES.indexOf(state && state.grade) >= 0 && examParts(state.grade).every(function (p) { return p.slots.every(function (s) { return s.every(function (x) { return x[0] === 'word' || !!BY_ID[x[0]]; }); }); }); }
   // A new test: the parts in order, every slot filled. No exercise twice, no two exercises of a part with the same wording when the house has
   // another one, and none of the keys in avoid (what the child saw lately) when there is a choice.
-  function examNew(rng, avoid) {
+  function examNew(rng, avoid, grade) {
     rng = rng || Math.random;
     var seen = {}; (avoid || []).forEach(function (k) { seen[k] = true; });
     var shape = function (q) { return q.pack && !q.svg ? q.key : (q.svg ? 'p' : '') + plain(q.text).replace(/\d+/g, '#'); }; // an exercise of a pack is told apart by its own key: many of them share one question
-    return EXAM.PARTS.map(function (p) {
+    return examParts(grade || 4).map(function (p) {
       var shapes = {}, items = p.slots.map(function (slot) {
         var q, tries = 0;
         do { var x = pick(rng, slot); q = x[0] === 'word' ? examWord(x[1], rng) : makeQuestion(x[0], x[1], rng); tries++; } while (tries < 60 && (q.fmt === 'order' || q.fmt === 'pairs' || !q.options || q.options.length < 2 || (tries < 40 && seen[q.key]) || (tries < 20 && shapes[shape(q)])));
@@ -5001,10 +5026,10 @@ var TrollLogic = (function () {
   // The plan of one round for an ability: about 40% easy (one step under the ability), 40% medium (at it), one or two hard (one step
   // over it). The whole round is moved by a small random amount (JITTER), and the first two rounds of a house are a step / half a step
   // easier. Order: from easy to medium; the hard ones stand in the second half, never first.
-  function planRound(ability, count, rng, size) {
+  function planRound(ability, count, rng, size, lift) {
     size = size || ROUND_SIZE;
     var ease = count <= 0 ? 1 : count === 1 ? 0.5 : 0, jit = (rng() * 2 - 1) * JITTER;
-    var base = Math.max(0, Math.min(AB_MAX, (Number(ability) || 0) - ease)) + jit;
+    var base = Math.max(0, Math.min(AB_MAX, (Number(ability) || 0) - ease)) + jit + (lift || 0); // lift: a player who passed the summary test of the grade
     var nh = size >= 8 && rng() < 0.5 ? 2 : 1, ne = Math.round(size * 0.4), nm = size - ne - nh, slots = [], rest = [], i, half = Math.ceil(size / 2), at = [];
     for (i = 0; i < ne; i++) rest.push({ k: 'e', x: base - 1 });
     for (i = 0; i < nm; i++) rest.push({ k: 'm', x: base });
@@ -5019,7 +5044,8 @@ var TrollLogic = (function () {
   function createHouseRound(state, topicId, level, rng, avoid) {
     rng = rng || Math.random;
     var t = BY_ID[topicId]; level = clampLevel(topicId, level);
-    var count = houseCount(state, topicId, level), plan = planRound(abilityOf(state, topicId), count, rng), seen = {}, inPool = {}, pool = [], qs = [], nPrev = 0, nNext = 0, usedF = {};
+    var up = t.g === state.grade && examPassed(state) ? 1 : 0; // the summary test was passed: every round of the own grade is one step harder
+    var count = houseCount(state, topicId, level), plan = planRound(abilityOf(state, topicId), count, rng, 0, up), seen = {}, inPool = {}, pool = [], qs = [], nPrev = 0, nNext = 0, usedF = {};
     var mem = itemMap(state, topicId).map, missed = 0, k0;
     for (k0 in mem) if (itemShift(mem[k0][0], mem[k0][1], 0) >= 1) missed++;
     (avoid || []).forEach(function (k) { seen[k] = true; });
@@ -5042,7 +5068,7 @@ var TrollLogic = (function () {
       if (bk && mem[bk] && itemShift(mem[bk][0], mem[bk][1], 0) >= 1) { add(bq); found++; }
     }
     if (level > 1) draw(level - 1, 3, 'prev');
-    if (level < t.levels.length && count > 0) draw(level + 1, 3, 'next');
+    if (level < t.levels.length && (count > 0 || up)) draw(level + 1, up ? 8 : 3, 'next');
     function more() { return makeQuestion(topicId, level, rng); }
     plan.slots.forEach(function (sl) {
       var best, bestV, tried = 0;
@@ -5050,8 +5076,8 @@ var TrollLogic = (function () {
         best = null; bestV = 1e9;
         pool.forEach(function (c) {
           if (c.used) return;
-          if (c.from === 'prev' && (nPrev >= 2 || sl.k === 'h')) return;
-          if (c.from === 'next' && (nNext >= 2 || sl.k !== 'h')) return;
+          if (c.from === 'prev' && (up || nPrev >= 2 || sl.k === 'h')) return; // after the summary test: nothing from the house before
+          if (c.from === 'next' && (up ? nNext >= 4 || sl.k === 'e' : nNext >= 2 || sl.k !== 'h')) return; // and up to four from the house ahead, also in the middle places
           if (c.back && sl.k !== 'h') return; // what was missed comes back gently: only where a hard exercise stands anyway
           c.kinds.forEach(function (k) {
             if (c.bad && c.bad[k]) return;
@@ -5061,6 +5087,7 @@ var TrollLogic = (function () {
             // the same format again and again costs a little;
             // a well-known item is taken less often; a missed one is taken first
             var v = Math.abs(d - sl.x) + rng() * 0.2 + (k !== 'choice' ? 0.15 * (usedF[k] || 0) : 0) + (c.known ? 0.3 : 0);
+            if (up && c.from === 'next') v -= 1;
             if (c.back) v = rng() * 0.2 - 1;
             if (v < bestV) { bestV = v; best = { c: c, k: k, d: d }; }
           });
@@ -5347,6 +5374,7 @@ var TrollLogic = (function () {
   // (or when the player already has stars there, from before the gate existed).
   function challengeFor(state, sub) { return TOPICS.filter(function (t) { return t.g === state.grade + 1 && inSub(t, sub); }).map(function (t) { return t.id; }); }
   function challengeOpen(state, sub) {
+    if (examOn(state)) return examPassed(state); // a grade with a summary test: only the test opens the next grade, and only for its school year
     return topicsFor(state, sub).some(function (id) { return bossDone(state, id, state.grade); }) || challengeFor(state, sub).some(function (id) { return topicStars(state, id) > 0; });
   }
   // The one step the home screen offers: { sub, topic, level, stage } (a stage of a house; bridge: true when it is an earlier
@@ -5464,6 +5492,8 @@ var TrollLogic = (function () {
     fitGrade(s);
     var la = obj(o.last); // optional: the house whose stage was started last (see nextStep)
     if (typeof la.t === 'string' && BY_ID[la.t]) s.last = { t: la.t, l: int(la.l, 1, BY_ID[la.t].levels.length, 1) };
+    var xm = obj(o.exam); // optional: the summary test that was passed (see examPassed)
+    if (int(xm.y, 2000, 3000, 0) && int(xm.g, 1, 4, 0)) s.exam = { y: int(xm.y, 2000, 3000, 0), g: int(xm.g, 1, 4, 0) };
     s.streak = int(o.streak, 0, 100000, 0);
     s.stars = int(o.stars, 0, 1e9, 0);
     s.rounds = int(o.rounds, 0, 1e9, 0);
@@ -5782,7 +5812,7 @@ var TrollLogic = (function () {
   return {
     SUBS: SUBS, KIT: KIT,
     GIFT: GIFT, GIFT_IDS: GIFT_IDS, GIFT_GRADES: GIFT_GRADES, GOLD_ID: GOLD_ID, GOLD_BODY: GOLD_BODY, giftQ: giftQ, giftOn: giftOn, hasGold: hasGold, giveGold: giveGold,
-    EXAM: EXAM, examOn: examOn, examNew: examNew, examRight: examRight, examNeed: examNeed, examWord: examWord,
+    EXAM: EXAM, examParts: examParts, schoolYear: schoolYear, examPassed: examPassed, examPass: examPass, examOn: examOn, examNew: examNew, examRight: examRight, examNeed: examNeed, examWord: examWord,
     MALE: MALE, forBoy: forBoy,
     RACE: RACE, racePoints: racePoints, raceRank: raceRank, raceDone: raceDone,
     ITEMS: ITEMS, ITEM: ITEM, EMOJI_SLOTS: EMOJI_SLOTS, PET3: PET3, PET_MAX: PET_MAX, forSale: forSale, petsOf: petsOf, petsAdd: petsAdd, petPut: petPut, petDrop: petDrop, buy: buy, priceOf: priceOf, fxOf: fxOf, setFx: setFx, goalOf: goalOf, setGoal: setGoal, roundReward: roundReward,
@@ -7824,7 +7854,8 @@ var TrollModels = (function () {
           if (!one && x === csub) b.setAttribute('aria-current', 'true');
           sbar.appendChild(b);
         });
-        if (!one && L.giftOn(state)) { sbar.appendChild(giftTile(csub === 'gift')); sbar.className = 'csubs gsubs n' + (subs.length + 1); } // task "gifted": the tile of the stage-A practice, beside the subjects
+        if (!one && L.examOn(state)) { sbar.appendChild(examTile()); sbar.className = 'csubs gsubs n' + (subs.length + 1); } // task "final": the tile of the summary test; in grade 2 it stands where the tile of the task "gifted" stood (that practice is reached from the screen of the test)
+        else if (!one && L.giftOn(state)) { sbar.appendChild(giftTile(csub === 'gift')); sbar.className = 'csubs gsubs n' + (subs.length + 1); } // task "gifted": the tile of the stage-A practice, beside the subjects
         else if (!one && L.examOn(state)) { sbar.appendChild(examTile()); sbar.className = 'csubs gsubs n' + (subs.length + 1); } // task "exam4": the tile of the test of grade 4
         jour.insertBefore(sbar, jour.firstChild);
       } else if (nb) more('map', 'הַמַּפָּה', 'כָּל הַמַּפָּה', 'b2 mapb', function () { subjects(); });
@@ -8962,7 +8993,7 @@ var TrollModels = (function () {
     if (curSub === 'gift') { if (!ch && L.giftOn(state)) { giftMap(); return; } curSub = 'math'; } // task "gifted"
     setMusic('home');
     show(function (el) {
-      el.classList.add('map', 'rmap');
+      el.classList.add('map', 'rmap'); if (ch) el.classList.add('goldmap'); // the topics of the next grade wear gold: harder, and earned
       el.appendChild(topBar(true, ch ? function () { topics(); } : !TOY && subsHere().length > 1 ? subjects : home)); // the subjects stand on the camp itself now: back returns to where the child came from
       el.appendChild(h('h2', { class: 'h2', text: ch ? 'אֶתְגָּר: חֹמֶר שֶׁל כִּתָּה ' + GRADE_HE[state.grade + 1] : 'לְאָן נְטַיֵּל הַיּוֹם?' }));
       var sj = SUBJ[curSub] || SUBJ.math, msg = h('div', { class: 'banner rmsg', text: sj[1] + ' · כִּתָּה ' + GRADE_HE[state.grade + (ch ? 1 : 0)] });
@@ -9002,9 +9033,9 @@ var TrollModels = (function () {
       });
       if (!ch) {
         node('mixn', MIX.id, ART.mix, MIX.world, null, false, function (b) { sfx.pop(); walkTo(b, function () { startRound('mix'); }); });
-        node('gate' + (gopen ? ' open' : ' far'), GATE.id, ART.gate, GATE.world, gopen ? null : { lock: true }, gopen, function (b) {
+        node('gate' + (gopen ? ' open' : ' far') + (L.examOn(state) ? ' goldg' : ''), GATE.id, ART.gate, GATE.world, gopen ? null : { lock: true }, gopen, function (b) {
           if (gopen) { sfx.pop(); walkTo(b, function () { topics(true); }); return; }
-          sfx.wrong(); restart(b, 'shake'); say(GATE.world + ': נִפְתָּח אַחֲרֵי שֶׁחוֹצִים גֶּשֶׁר אֶחָד'); walkTo(b, null);
+          sfx.wrong(); restart(b, 'shake'); say(GATE.world + (L.examOn(state) ? ': נִפְתָּח אַחֲרֵי שֶׁעוֹבְרִים אֶת הַמִּבְחָן הַמְּסַכֵּם' : ': נִפְתָּח אַחֲרֵי שֶׁחוֹצִים גֶּשֶׁר אֶחָד')); walkTo(b, null);
         });
       }
       var mw = mapWrap(box, null);
@@ -9023,10 +9054,11 @@ var TrollModels = (function () {
   function region(topicId) {
     if (isGift(topicId)) { giftMap(); return; } // task "gifted": the four parts have one screen
     var t = topicOf(topicId);
+    if (t.g > state.grade && !L.challengeOpen(state, t.sub || 'math')) { curSub = t.sub || 'math'; topics(); return; } // the next grade is shut (the summary test was not passed this school year)
     curSub = t.sub || 'math';
     setMusic('home');
     show(function (el) {
-      el.classList.add('map', 'rmap');
+      el.classList.add('map', 'rmap'); if (t.g > state.grade) el.classList.add('goldmap');
       el.appendChild(topBar(true, function () { topics(t.g !== state.grade); }));
       el.appendChild(h('h2', { class: 'h2', text: t.world }));
       var msg = h('div', { class: 'banner rmsg', text: state.intro[t.id] ? 'בַּחֲרִי בַּיִת בַּמַּפָּה' : 'הִגַּעְתְּ אֶל ' + t.world + '! הַקִּישִׁי עַל בַּיִת כְּדֵי לְשַׂחֵק' });
@@ -12031,13 +12063,13 @@ var TrollModels = (function () {
     save(); GFT = null; GFL = res; tv.gres = { right: right, all: all, gold: res.gold, coins: res.coins };
     if (res.gold) giftGold(function () { giftSummary(res); }); else giftSummary(res);
   }
-  function giftGold(then, text, back) {
+  function giftGold(then, text, back, title) {
     setMusic('home');
     show(function (el) {
       el.classList.add('gft', 'ggold');
       el.appendChild(topBar(true, back || giftMap));
       var pic = h('div', { class: 'ggpic', html: A.trollSVG(goldSpec(), { mood: sandbox && !/auto/.test(hash) ? 'wave' : 'cheer' }) });
-      el.appendChild(h('div', { class: 'ggbox' }, h('div', { class: 'ggrays', 'aria-hidden': 'true' }), pic, h('h2', { class: 'h2', text: 'טְרוֹל הַזָּהָב הִצְטָרֵף לַמַּחֲנֶה!' }),
+      el.appendChild(h('div', { class: 'ggbox' }, h('div', { class: 'ggrays', 'aria-hidden': 'true' }), pic, h('h2', { class: 'h2', text: title || 'טְרוֹל הַזָּהָב הִצְטָרֵף לַמַּחֲנֶה!' }),
         h('div', { class: 'cbub', text: text || 'זֶה הַפְּרָס עַל מִבְחַן נִסָּיוֹן שָׁלֵם, מֵהַהַתְחָלָה וְעַד הַסּוֹף.' }),
         h('div', { class: 'row gnav' }, h('button', { class: 'btn b2 gdress', on: { click: function () { sfx.tap(); dress({ id: L.GOLD_ID }); } } }, icon('dress', 'm'), 'לְהַלְבִּישׁ'),
           h('button', { class: 'btn gnext', on: { click: function () { sfx.tap(); then(); } } }, 'לַתּוֹצָאוֹת', icon('next', 'm')))));
@@ -12159,10 +12191,10 @@ var TrollModels = (function () {
   // Nothing else is saved: a test lives only in the memory of the page. No clock anywhere, nothing measures time.
   // Layout checks: #demo&g=4&s=xmap | xtrial&xcover=1 | xtrial&gp=4&gq=1 | xtrial&gp=1&gq=4&gans=1 | xtrial&gp=2&gend=1 | xsum | xsum&xpass=1 | xgold | xrev&gq=2
   var XMT = null, XML = null, X_LAB = { yes: 'נָכוֹן', no: 'לֹא נָכוֹן' }, X_BOX = '<span class="box">?</span>';
-  function examAll() { return L.EXAM.PARTS.reduce(function (s, p) { return s + p.slots.length; }, 0); }
+  function examAll() { return L.examParts(state.grade).reduce(function (s, p) { return s + p.slots.length; }, 0); }
   function ximg(src) { return h('img', { src: 'assets/' + src + '.png', alt: '', draggable: 'false' }); }
   function examTile() { // on the strip of the camp, beside the subjects: the scroll of the test and the gold troll on it
-    return h('button', { class: 'csb gcsb', 'data-sub': 'exam', 'aria-label': 'הַמִּבְחָן הַגָּדוֹל', on: { click: function () { sfx.pop(); examMap(); } } },
+    return h('button', { class: 'csb gcsb', 'data-sub': 'exam', 'aria-label': 'מִבְחָן מְסַכֵּם כִּתָּה ' + GRADE_HE[state.grade], on: { click: function () { sfx.pop(); examMap(); } } },
       h('span', { class: 'sbp' }, gimg('test'), h('span', { class: 'gct', 'aria-hidden': 'true', html: A.trollSVG(goldSpec(), { size: 40 }) })), h('span', { class: 'cl', text: 'מִבְחָן' }));
   }
   // ---------- the page of ONE exercise of the test: the question, its drawing, and the answers with the Hebrew letters (a tap circles a letter).
@@ -12219,29 +12251,32 @@ var TrollModels = (function () {
     show(function (el) {
       el.classList.add('gft', 'gmap', 'xmap');
       el.appendChild(topBar(true, home));
-      var has = L.hasGold(state), all = examAll(), need = L.examNeed(all);
-      var msg = h('div', { class: 'cbub gbub', text: has ? 'אֲנִי כְּבָר בַּכְּפָר! אֶפְשָׁר לְהִבָּחֵן שׁוּב: בְּכָל פַּעַם הַשְּׁאֵלוֹת חֲדָשׁוֹת.' : 'אֲנִי טְרוֹל הַזָּהָב! ' + need + ' תְּשׁוּבוֹת נְכוֹנוֹת מִתּוֹךְ ' + all + ', וַאֲנִי מִצְטָרֵף לַכְּפָר.' });
-      var gt = h('button', { class: 'gtroll', 'aria-label': 'טְרוֹל הַזָּהָב', html: A.trollSVG(goldSpec(), { mood: has ? 'happy' : 'wave' }) });
+      var has = L.examPassed(state), gold = L.hasGold(state), all = examAll(), need = L.examNeed(all);
+      var msg = h('div', { class: 'cbub gbub', text: has ? 'הַמִּבְחָן עָבַר בְּהַצְלָחָה, וְ' + 'נוֹשְׂאֵי הַזָּהָב שֶׁל כִּתָּה ' + GRADE_HE[state.grade + 1] + ' פְּתוּחִים! אֶפְשָׁר לְהִבָּחֵן שׁוּב: בְּכָל פַּעַם הַשְּׁאֵלוֹת חֲדָשׁוֹת.'
+        : gold ? need + ' תְּשׁוּבוֹת נְכוֹנוֹת מִתּוֹךְ ' + all + ' פּוֹתְחוֹת אֶת ' + 'נוֹשְׂאֵי הַזָּהָב שֶׁל כִּתָּה ' + GRADE_HE[state.grade + 1] + '.'
+        : 'אֲנִי טְרוֹל הַזָּהָב! ' + need + ' תְּשׁוּבוֹת נְכוֹנוֹת מִתּוֹךְ ' + all + ', וַאֲנִי מִצְטָרֵף לַכְּפָר וּפוֹתֵחַ אֶת ' + 'נוֹשְׂאֵי הַזָּהָב שֶׁל כִּתָּה ' + GRADE_HE[state.grade + 1] + '.' });
+      var gt = h('button', { class: 'gtroll', 'aria-label': 'טְרוֹל הַזָּהָב', html: A.trollSVG(goldSpec(), { mood: gold ? 'happy' : 'wave' }) });
       gt.addEventListener('click', function () { sfx.giggle(); trollAct(gt, 'hop'); if (document.body.classList.contains('cansay')) speak(msg.textContent); });
-      el.appendChild(h('div', { class: 'ghead' }, gt, h('div', { class: 'gheadt' }, h('h2', { class: 'h2', text: 'הַמִּבְחָן הַגָּדוֹל' }), h('div', { class: 'gsub', text: "חֶשְׁבּוֹן, עִבְרִית וְאַנְגְּלִית · כִּתָּה ד'" }), msg)));
+      el.appendChild(h('div', { class: 'ghead' }, gt, h('div', { class: 'gheadt' }, h('h2', { class: 'h2', text: 'מִבְחָן מְסַכֵּם כִּתָּה ' + GRADE_HE[state.grade] }), h('div', { class: 'gsub', text: 'כָּל הַחֹמֶר שֶׁל הַשָּׁנָה' }), msg)));
       var list = h('div', { class: 'gparts' });
-      L.EXAM.PARTS.forEach(function (p, n) {
+      L.examParts(state.grade).forEach(function (p, n) {
         list.appendChild(h('div', { class: 'gpart p' + n % 4 }, h('div', { class: 'gpmain' }, h('span', { class: 'gfpic' }, ximg(p.ico)), h('span', { class: 'gpt' }, h('b', { text: p.name }), h('small', { text: p.slots.length + ' שְׁאֵלוֹת' })))));
       });
       el.appendChild(list);
       el.appendChild(h('button', { class: 'gtrialb' + (has ? '' : ' prize'), 'data-part': 'trial', 'aria-label': 'הַמִּבְחָן', on: { click: function () { sfx.pop(); examTrial(); } } },
         h('span', { class: 'gfpic' }, gimg('test')), h('span', { class: 'gpt' }, h('b', { text: XMT ? 'מַמְשִׁיכִים אֶת הַמִּבְחָן' : has ? 'מִבְחָן חָדָשׁ' : 'מַתְחִילִים אֶת הַמִּבְחָן' }), h('small', { text: XMT ? 'מֵהַמָּקוֹם שֶׁעָצַרְנוּ' : all + ' שְׁאֵלוֹת, בְּלִי שָׁעוֹן' })),
         has ? h('span', { class: 'ggo', 'aria-hidden': 'true' }, icon('next', 'm')) : h('span', { class: 'gprize', 'aria-hidden': 'true' }, icon('gift', 'm'), h('span', { class: 'gct', html: A.trollSVG(goldSpec(), { size: 44 }) }))));
+      if (L.giftOn(state)) list.appendChild(h('button', { class: 'gpart p3 xgift', on: { click: function () { sfx.pop(); curSub = 'gift'; giftMap(); } } }, h('div', { class: 'gpmain' }, h('span', { class: 'gfpic' }, gimg('cap')), h('span', { class: 'gpt' }, h('b', { text: 'תַּרְגּוּל חֲשִׁיבָה' }), h('small', { text: 'מְחוֹנָנִים' }))))); // the practice of the task "gifted" keeps a door here
     });
   }
   // ---------- the test ----------
   function examTrialNew() {
-    var avoid = []; L.EXAM.PARTS.forEach(function (p) { p.slots.forEach(function (s) { s.forEach(function (x) { if (x[0] !== 'word' && p.sub === 'math') avoid = avoid.concat(state.recent[x[0]] || []); }); }); }); // Hebrew and English have few exercises in a house: what was seen lately may come again
-    return { parts: L.examNew(Math.random, avoid).map(function (p) { return { id: p.id, sub: p.sub, name: p.name, ico: p.ico, items: p.items, ans: p.items.map(function () { return null; }) }; }), p: 0, i: 0, phase: 'cover' };
+    var avoid = []; L.examParts(state.grade).forEach(function (p) { p.slots.forEach(function (s) { s.forEach(function (x) { if (x[0] !== 'word' && p.sub === 'math') avoid = avoid.concat(state.recent[x[0]] || []); }); }); }); // Hebrew and English have few exercises in a house: what was seen lately may come again
+    return { parts: L.examNew(Math.random, avoid, state.grade).map(function (p) { return { id: p.id, sub: p.sub, name: p.name, ico: p.ico, items: p.items, ans: p.items.map(function () { return null; }) }; }), p: 0, i: 0, phase: 'cover' };
   }
   function examCover(all) {
-    return ['בַּמִּבְחָן ' + all + ' שְׁאֵלוֹת: חֶשְׁבּוֹן, עִבְרִית וְאַנְגְּלִית.', 'עוֹנִים לְבַד וּבְשֶׁקֶט, כְּמוֹ בַּכִּתָּה. כְּדַאי לְהָכִין דַּף וְעִפָּרוֹן.', 'אֵין שָׁעוֹן. לֹא מְמַהֲרִים, וּבוֹדְקִים כָּל תְּשׁוּבָה.',
-      'בְּתוֹךְ כָּל חֵלֶק אֶפְשָׁר לְדַלֵּג עַל שְׁאֵלָה וְלַחֲזֹר אֵלֶיהָ.', 'אֶת הַתְּשׁוּבוֹת הַנְּכוֹנוֹת רוֹאִים רַק בַּסּוֹף.', L.examNeed(all) + ' תְּשׁוּבוֹת נְכוֹנוֹת אוֹ יוֹתֵר, וּטְרוֹל הַזָּהָב מִצְטָרֵף לַכְּפָר!'];
+    return ['בַּמִּבְחָן ' + all + ' שְׁאֵלוֹת עַל כָּל הַחֹמֶר שֶׁל כִּתָּה ' + GRADE_HE[state.grade] + '.', 'עוֹנִים לְבַד וּבְשֶׁקֶט, כְּמוֹ בַּכִּתָּה. כְּדַאי לְהָכִין דַּף וְעִפָּרוֹן.', 'אֵין שָׁעוֹן. לֹא מְמַהֲרִים, וּבוֹדְקִים כָּל תְּשׁוּבָה.',
+      'בְּתוֹךְ כָּל חֵלֶק אֶפְשָׁר לְדַלֵּג עַל שְׁאֵלָה וְלַחֲזֹר אֵלֶיהָ.', 'אֶת הַתְּשׁוּבוֹת הַנְּכוֹנוֹת רוֹאִים רַק בַּסּוֹף.', L.examNeed(all) + ' תְּשׁוּבוֹת נְכוֹנוֹת אוֹ יוֹתֵר פּוֹתְחוֹת אֶת ' + 'נוֹשְׂאֵי הַזָּהָב שֶׁל כִּתָּה ' + GRADE_HE[state.grade + 1] + (L.hasGold(state) ? '.' : ', וּטְרוֹל הַזָּהָב מִצְטָרֵף לַכְּפָר!')];
   }
   function examTrial() {
     if (!XMT) XMT = examTrialNew();
@@ -12256,7 +12291,7 @@ var TrollModels = (function () {
       function cover() {
         var lines = examCover(all);
         body.textContent = ''; body.className = 'gtbody gcov';
-        var card = h('div', { class: 'gcard gins gcover' }, h('div', { class: 'gch' }, h('span', { class: 'gfpic' }, gimg('test')), h('b', { text: 'הַמִּבְחָן הַגָּדוֹל' }), sayBtn(function () { return giftSayAll(lines); }, 'icon gsay')));
+        var card = h('div', { class: 'gcard gins gcover' }, h('div', { class: 'gch' }, h('span', { class: 'gfpic' }, gimg('test')), h('b', { text: 'מִבְחָן מְסַכֵּם כִּתָּה ' + GRADE_HE[state.grade] }), sayBtn(function () { return giftSayAll(lines); }, 'icon gsay')));
         lines.forEach(function (s) { card.appendChild(h('p', { class: 'gil', text: s })); });
         body.appendChild(card);
         body.appendChild(h('div', { class: 'row gnav' }, h('button', { class: 'btn gnext', on: { click: function () { sfx.tap(); T.phase = 'q'; T.i = 0; draw(); } } }, 'מַתְחִילִים', icon('next', 'm'))));
@@ -12336,12 +12371,12 @@ var TrollModels = (function () {
     var T = XMT; if (!T) { examMap(); return; }
     var res = { parts: T.parts.map(function (P) { var ok = P.items.map(function (it, k) { return L.examRight(it, P.ans[k]); }); return { id: P.id, name: P.name, ico: P.ico, items: P.items, ans: P.ans, ok: ok, right: ok.filter(function (x) { return x; }).length }; }) }, right = 0, all = 0;
     res.parts.forEach(function (p) { right += p.right; all += p.items.length; p.items.forEach(function (q) { if (state.recent[q.topic]) state.recent[q.topic] = state.recent[q.topic].concat([q.key]).slice(-10); }); });
-    res.right = right; res.all = all; res.need = L.examNeed(all); res.pass = right >= res.need; res.coins = 10 + 2 * right; res.gold = res.pass && !L.hasGold(state);
+    res.right = right; res.all = all; res.need = L.examNeed(all); res.pass = right >= res.need; res.coins = 10 + 2 * right; res.gold = res.pass && !L.hasGold(state); res.open = res.pass && !L.examPassed(state);
     state.coins += res.coins; state.xp += all; state.rounds++; state = L.updateStreak(state, L.todayStr());
-    if (res.pass) state = L.giveGold(state);
+    if (res.pass) state = L.examPass(state);
     res.gfrow = growBuddy();
-    save(); XMT = null; XML = res; tv.xres = { right: right, all: all, need: res.need, pass: res.pass, gold: res.gold, coins: res.coins };
-    if (res.gold) giftGold(function () { examSummary(res); }, 'זֶה הַפְּרָס עַל הַצְלָחָה בַּמִּבְחָן הַגָּדוֹל: ' + right + ' תְּשׁוּבוֹת נְכוֹנוֹת מִתּוֹךְ ' + all + '!', examMap); else examSummary(res);
+    save(); XMT = null; XML = res; tv.xres = { right: right, all: all, need: res.need, pass: res.pass, gold: res.gold, open: res.open, coins: res.coins };
+    if (res.open) giftGold(function () { examSummary(res); }, (res.gold ? 'זֶה הַפְּרָס עַל הַצְלָחָה בַּמִּבְחָן הַמְּסַכֵּם: ' : 'הַצְלָחָה בַּמִּבְחָן הַמְּסַכֵּם: ') + right + ' תְּשׁוּבוֹת נְכוֹנוֹת מִתּוֹךְ ' + all + '! ' + 'נוֹשְׂאֵי הַזָּהָב שֶׁל כִּתָּה ' + GRADE_HE[state.grade + 1] + ' נִפְתְּחוּ.', examMap, res.gold ? '' : 'נוֹשְׂאֵי הַזָּהָב נִפְתְּחוּ!'); else examSummary(res);
   }
   function examWrong(res) { var w = []; res.parts.forEach(function (p, pi) { p.ok.forEach(function (o, k) { if (!o) w.push([pi, k]); }); }); return w; }
   function examSummary(res) {
@@ -12355,7 +12390,7 @@ var TrollModels = (function () {
       el.appendChild(h('div', { class: 'ghead' }, h('span', { class: 'gtroll', 'aria-hidden': 'true', html: A.trollSVG(bs, { mood: res.pass ? 'happy' : 'curious' }) }),
         h('div', { class: 'gheadt' }, h('h2', { class: 'h2', text: res.right + ' מִתּוֹךְ ' + res.all + ' · צִיּוּן ' + Math.round(100 * res.right / res.all) }),
           h('div', { class: 'cbub gbub', text: !wrong.length ? 'כָּל הַתְּשׁוּבוֹת נְכוֹנוֹת! עֲבוֹדָה מְרֻכֶּזֶת, עַד הַסּוֹף.' : res.pass ? 'הַצְלָחָה גְּדוֹלָה בַּמִּבְחָן! בּוֹדְקִים יַחַד אֶת הַטָּעֻיּוֹת, וְהֵן לֹא יַחְזְרוּ.'
-            : lack === 1 ? 'חֲסֵרָה רַק תְּשׁוּבָה נְכוֹנָה אַחַת לִטְרוֹל הַזָּהָב. בּוֹדְקִים אֶת הַטָּעֻיּוֹת וּמְנַסִּים שׁוּב!' : 'חֲסֵרוֹת עוֹד ' + lack + ' תְּשׁוּבוֹת נְכוֹנוֹת לִטְרוֹל הַזָּהָב. בּוֹדְקִים אֶת הַטָּעֻיּוֹת וּמְנַסִּים שׁוּב!' }))));
+            : lack === 1 ? 'חֲסֵרָה רַק תְּשׁוּבָה נְכוֹנָה אַחַת כְּדֵי לַעֲבֹר אֶת הַמִּבְחָן. בּוֹדְקִים אֶת הַטָּעֻיּוֹת וּמְנַסִּים שׁוּב!' : 'חֲסֵרוֹת עוֹד ' + lack + ' תְּשׁוּבוֹת נְכוֹנוֹת כְּדֵי לַעֲבֹר אֶת הַמִּבְחָן. בּוֹדְקִים אֶת הַטָּעֻיּוֹת וּמְנַסִּים שׁוּב!' }))));
       var tab = h('div', { class: 'gcard gres' });
       res.parts.forEach(function (p) {
         var dots = h('span', { class: 'grd', 'aria-hidden': 'true' }); p.ok.forEach(function (o) { dots.appendChild(h('i', { class: o ? 'ok' : '' })); });
@@ -12401,20 +12436,20 @@ var TrollModels = (function () {
     var gq = +((/[#&]gq=(\d+)/.exec(hash) || [])[1] || 0), pass = /xpass=1/.test(hash);
     if (scr === 'xstress') {
       var list = [], per = +((/[#&]per=(\d+)/.exec(hash) || [])[1] || 8);
-      L.EXAM.PARTS.forEach(function (p) { p.slots.forEach(function (s) { s.forEach(function (x) { for (var n = 0, t = 0; n < per && t < per * 6; t++) { var q = x[0] === 'word' ? L.examWord(x[1], Math.random) : L.makeQuestion(x[0], x[1], Math.random); if (q.fmt === 'order' || q.fmt === 'pairs') continue; q.part = p.id; list.push(q); n++; } }); }); });
+      L.examParts(state.grade).forEach(function (p) { p.slots.forEach(function (s) { s.forEach(function (x) { for (var n = 0, t = 0; n < per && t < per * 6; t++) { var q = x[0] === 'word' ? L.examWord(x[1], Math.random) : L.makeQuestion(x[0], x[1], Math.random); if (q.fmt === 'order' || q.fmt === 'pairs') continue; q.part = p.id; list.push(q); n++; } }); }); });
       XMT = examTrialNew(); XMT.phase = 'q'; XMT.stress = list; examTrial(); return;
     }
     if (scr === 'xmap') examMap();
     else if (scr === 'xtrial') examTrial();
-    else if (scr === 'xgold') { state = L.giveGold(state); giftGold(examMap, 'זֶה הַפְּרָס עַל הַצְלָחָה בַּמִּבְחָן הַגָּדוֹל: 24 תְּשׁוּבוֹת נְכוֹנוֹת מִתּוֹךְ 27!', examMap); }
-    else if (scr === 'xsum') { if (pass) state = L.giveGold(state); examSummary(examDemoRes(pass)); }
+    else if (scr === 'xgold') { var hadG = L.hasGold(state); state = L.examPass(state); giftGold(examMap, (hadG ? 'הַצְלָחָה בַּמִּבְחָן הַמְּסַכֵּם: ' : 'זֶה הַפְּרָס עַל הַצְלָחָה בַּמִּבְחָן הַמְּסַכֵּם: ') + '36 תְּשׁוּבוֹת נְכוֹנוֹת מִתּוֹךְ 40! ' + 'נוֹשְׂאֵי הַזָּהָב שֶׁל כִּתָּה ' + GRADE_HE[state.grade + 1] + ' נִפְתְּחוּ.', examMap, hadG ? 'נוֹשְׂאֵי הַזָּהָב נִפְתְּחוּ!' : ''); }
+    else if (scr === 'xsum') { if (pass) state = L.examPass(state); examSummary(examDemoRes(pass)); }
     else examReview(examDemoRes(false), gq);
   }
   // self-play of a whole test through its real buttons (tests/all.js): #auto&g=4&xtrial=1 (too few right answers: no gold troll) and
   // #auto&g=4&xtrial=1&xpass=1 (enough: the gold troll arrives). Then the summary, every mistake of the review with its explanation, and the tile
   function examAuto() {
     window.onerror = function (m) { document.title = 'ERR ' + m; };
-    var n = 0, seen = { rev: 0 }, coins0 = state.coins, had = L.hasGold(state), want = 0, all = 0;
+    var n = 0, seen = { rev: 0 }, coins0 = state.coins, had = L.hasGold(state), hadP = L.examPassed(state), shut = !L.challengeOpen(state, 'math'), want = 0, all = 0;
     examMap(); cur.querySelector('.gtrialb').click();
     if (!XMT || !tv.xtrial) { document.title = 'ERR the test did not open'; return; }
     seen.math = 0; XMT.parts.forEach(function (P, pi) { P.items.forEach(function (it, i) { all++; if (P.sub === 'math') seen.math++; if (tv.xtrial.want(pi, i) === 'right') want++; }); });
@@ -12434,9 +12469,10 @@ var TrollModels = (function () {
         clearInterval(iv);
         var r = tv.xres || {}, pass = want >= L.examNeed(all);
         if (r.right !== want || r.all !== all) return fail('counted ' + r.right + ' of ' + r.all + ', played ' + want + ' of ' + all);
-        if (seen.sum !== all - want || seen.rev !== all - want || seen.rows !== L.EXAM.PARTS.length) return fail('summary ' + seen.sum + ', review ' + seen.rev + ', rows ' + seen.rows);
+        if (seen.sum !== all - want || seen.rev !== all - want || seen.rows !== L.examParts(state.grade).length) return fail('summary ' + seen.sum + ', review ' + seen.rev + ', rows ' + seen.rows);
         if (r.pass !== pass) return fail('pass ' + r.pass);
-        if (L.hasGold(state) !== (had || pass) || (pass && !had && !seen.gold) || (!pass && seen.gold)) return fail('the gold troll: has ' + L.hasGold(state) + ', seen ' + !!seen.gold + ', pass ' + pass);
+        if (!shut || L.examPassed(state) !== (hadP || pass) || L.challengeOpen(state, 'math') !== (hadP || pass)) return fail('the pass: ' + L.examPassed(state) + ', the next grade open: ' + L.challengeOpen(state, 'math') + ', was shut: ' + shut);
+        if (L.hasGold(state) !== (had || pass) || (pass && !hadP && !seen.gold) || (!pass && seen.gold)) return fail('the gold troll: has ' + L.hasGold(state) + ', seen ' + !!seen.gold + ', pass ' + pass);
         if (state.coins !== coins0 + 10 + 2 * want) return fail('coins');
         if (XMT) return fail('the test is still open');
         if (seen.pads !== seen.math) return fail('sheets opened: ' + seen.pads + ' of ' + seen.math + ' arithmetic exercises');
@@ -12452,6 +12488,7 @@ var TrollModels = (function () {
   if (sandbox && /many=1/.test(hash)) { state.owned = []; for (var hm = 0; hm < 30; hm++) state.owned.push(5 + 37 * hm); state.stars = 240; } // layout check: a veteran with 30 trolls
   if (sandbox && /[#&]nt=\d/.test(hash)) state.owned = state.owned.slice(0, Math.max(1, +/[#&]nt=(\d+)/.exec(hash)[1])); // layout check: the first N trolls only (task "flowfix home")
   if (sandbox) vilDemo(); // task "village": &vn=N trolls at mixed levels, &grow=N the end screen that follows raises the companion to level N
+  if (sandbox && /[#&]xpassed=1/.test(hash)) state = L.examPass(state); // task "final": layout check after the summary test was passed
   if (sandbox && /[#&]gold=1/.test(hash)) state = L.giveGold(state); // task "gifted": layout check with the gold troll in the collection
   if (sandbox) { // layout checks of the cart: &coins=N, &own=id.id (items owned), &fx=id.id (equipped move / celebration), &goal=id (the savings goal), &wear=id.id (on the companion)
     var hq = function (k) { return ((new RegExp('[#&]' + k + '=([\\w.]+)').exec(hash) || [])[1] || '').split('.').filter(function (x) { return L.ITEM[x]; }); };
