@@ -79,6 +79,10 @@ for (const g of [2, 4]) {
   assert(L.examPassed(L.examPass(L.giveGold(s), '2026-12-05'), '2026-12-05'), 'a player who has the gold troll already');
   for (const bad of [{ y: 'x', g }, { y: 2026 }, 7, null, [2026, g]]) assert(!L.loadState(JSON.stringify(Object.assign({}, s, { exam: bad }))).exam, 'a broken record is dropped');
 }
+// the test of grade 4 before the summary test gave the gold troll and kept no record: in the school year 2026 that troll is the pass. Not in grade 2 (its gold troll came from another practice)
+{ const old = g => L.loadState(JSON.stringify(L.giveGold(L.newState(g))));
+  if (L.schoolYear() === 2026) assert(L.examPassed(old(4)) && L.challengeOpen(old(4), 'math'), 'grade 4 with the gold troll of the old test: the gold topics are open');
+  assert(!old(2).exam, 'grade 2: the gold troll alone is not a pass'); assert(!L.loadState(JSON.stringify(L.newState(4))).exam, 'no gold troll: no pass'); }
 // the gate of the next grade: in a grade with a test only the test opens it (not a bridge mission, not stars that are there already)
 { const RealDate = Date; const at = d => { ctx.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [d + 'T12:00:00'])); } static now() { return new RealDate(d + 'T12:00:00').getTime(); } }; };
   for (const g of [2, 4]) {

@@ -105,7 +105,7 @@
     rect: { p: [[-1.2, -0.65], [1.2, -0.65], [1.2, 0.65], [-1.2, 0.65]], R: 1 },
     sq: { p: [[-0.85, -0.85], [0.85, -0.85], [0.85, 0.85], [-0.85, 0.85]], R: 1 },
     sqT: { p: [[0, -1.1], [1.1, 0], [0, 1.1], [-1.1, 0]], R: 1 },
-    rectT: { p: [[-0.72, -1.0], [1.18, 0.1], [0.72, 1.0], [-1.18, -0.1]], R: 1 },
+    rectT: { p: [[-0.72, -1.0], [1.18, 0.1], [0.663, 0.993], [-1.237, -0.107]], R: 1 },
     para: { p: [[-1.2, 0.6], [0.6, 0.6], [1.2, -0.6], [-0.6, -0.6]], R: 0 },
     rhomb: { p: [[-1.25, 0], [0, -0.65], [1.25, 0], [0, 0.65]], R: 0 },
     kite: { p: [[0, -0.9], [0.7, -0.2], [0, 1.1], [-0.7, -0.2]], R: 0 },
@@ -166,7 +166,7 @@
     { id: 'io', p: [[0, 0], [140, 0], [70, -35]], eq: [1, 2], rt: -1, s: 1, a: 2 },
     { id: 'sa', p: [[0, 0], [90, 0], [36.7, -59.6]], eq: [], rt: -1, s: 2, a: 0 },
     { id: 'sr', p: [[0, 0], [120, 0], [0, -70]], eq: [], rt: 0, s: 2, a: 1 },
-    { id: 'so', p: [[0, 0], [80, 0], [130, -60]], eq: [], rt: -1, s: 2, a: 2 }
+    { id: 'so', p: [[0, 0], [70, 0], [130, -60]], eq: [], rt: -1, s: 2, a: 2 }
   ];
   var SN = ['שְׁוֵה־צְלָעוֹת', 'שְׁוֵה־שׁוֹקַיִם', 'שׁוֹנֵה־צְלָעוֹת'], AN = ['חַד־זָוִיּוֹת', 'יְשַׁר־זָוִית', 'קְהֵה־זָוִית'];
   var SSAY = ['שָׁלוֹשׁ הַצְּלָעוֹת שָׁווֹת', 'יֵשׁ שְׁתֵּי צְלָעוֹת שָׁווֹת', 'אֵין צְלָעוֹת שָׁווֹת'], ASAY = ['כָּל הַזָּוִיּוֹת חַדּוֹת', 'יֵשׁ זָוִית יְשָׁרָה', 'יֵשׁ זָוִית קֵהָה, גְּדוֹלָה מִזָּוִית יְשָׁרָה'];
@@ -330,7 +330,8 @@
     var u = Math.min(270 / (A[1] + B[1] + 2), 100 / Math.max(A[0], B[0]), 22), x0 = (300 - (A[1] + B[1] + 2) * u) / 2, yb = 150, xb = x0 + (A[1] + 2) * u;
     return S(300, 160, gridRect(x0, yb - A[0] * u, A[1], A[0], u, c1, true) + gridRect(xb, yb - B[0] * u, B[1], B[0], u, c2, true) + txt(x0 + A[1] * u / 2, yb - A[0] * u - 14, 'א', 18) + txt(xb + B[1] * u / 2, yb - B[0] * u - 14, 'ב', 18));
   }
-  function smallRect(R, col) { var u = Math.min(90 / R[1], 56 / R[0], 13); return S(96, 64, gridRect((96 - R[1] * u) / 2, (64 - R[0] * u) / 2, R[1], R[0], u, col, true)); }
+  function smallRectU(R) { return Math.min(90 / R[1], 56 / R[0], 13); }
+  function smallRect(R, col, u) { u = u || smallRectU(R); return S(96, 64, gridRect((96 - R[1] * u) / 2, (64 - R[0] * u) / 2, R[1], R[0], u, col, true)); }
   function h25(r, K) {
     var t = K.ri(r, 0, 9), col = K.pick(r, COL), i;
     if (t <= 3) { // a shape made of two rectangles
@@ -345,19 +346,23 @@
     if (t <= 6) { // two rectangles: equal area but another perimeter, or the other way round
       var byS = r() < 0.5, pair = K.sample(r, K.pick(r, byS ? SAME_S : SAME_P), 2), askS = r() < 0.5, A = pair[0], B = pair[1];
       function ar(R) { return R[0] * R[1]; } function pe(R) { return 2 * (R[0] + R[1]); }
+      function calc(R) { return askS ? 'שֶׁטַח ' + M(R[1] + ' × ' + R[0] + ' = ' + ar(R)) + '.' : 'הֶקֵּף ' + M(R[1] + ' + ' + R[0] + ' + ' + R[1] + ' + ' + R[0] + ' = ' + pe(R)) + '.'; } // the calculation is shown: equal perimeters of different rectangles surprise
       var va = askS ? ar(A) : pe(A), vb = askS ? ar(B) : pe(B), word = askS ? 'שֶׁטַח' : 'הֶקֵּף', O = ['לְמַלְבֵּן א', 'לְמַלְבֵּן ב', 'הוּא שָׁוֶה בִּשְׁנֵיהֶם'];
       return Q(r, K, { text: 'לְאֵיזֶה מַלְבֵּן יֵשׁ ' + word + ' גָּדוֹל יוֹתֵר?', svg: twoRects(A, B, COL[2], COL[3]), answer: va > vb ? O[0] : vb > va ? O[1] : O[2], options: O, keep: true, key: 'cmp' + A + B + askS, tip: 'שֶׁטַח: סוֹפְרִים מִשְׁבְּצוֹת. הֶקֵּף: הוֹלְכִים מִסָּבִיב.',
-        ex: [{ say: 'מַלְבֵּן א: שֶׁטַח ' + ar(A) + ', הֶקֵּף ' + pe(A) + '.', svg: twoRects(A, B, COL[2], COL[3]) }, { say: 'מַלְבֵּן ב: שֶׁטַח ' + ar(B) + ', הֶקֵּף ' + pe(B) + '.' }, { say: byS ? 'אוֹתוֹ שֶׁטַח, אֲבָל הֶקֵּף אַחֵר!' : 'אוֹתוֹ הֶקֵּף, אֲבָל שֶׁטַח אַחֵר!' }] });
+        ex: [{ say: 'מַלְבֵּן א: ' + calc(A), svg: twoRects(A, B, COL[2], COL[3]) }, { say: 'מַלְבֵּן ב: ' + calc(B) },
+          { say: va === vb ? (askS ? 'הַשֶּׁטַח' : 'הַהֶקֵּף') + ' שָׁוֶה בִּשְׁנֵיהֶם: ' + va + '. ' + (askS ? 'רַק הַהֶקֵּף שׁוֹנֶה.' : 'רַק הַשֶּׁטַח שׁוֹנֶה.') : 'לְמַלְבֵּן ' + (va > vb ? 'א' : 'ב') + ' יֵשׁ ' + word + ' גָּדוֹל יוֹתֵר: ' + Math.max(va, vb) + ' גָּדוֹל מִ-' + Math.min(va, vb) + '.' }] });
     }
     // the same perimeter (or area) for all: who has the biggest area (perimeter)?
     var same = t <= 8 ? 'p' : 's', set = K.pick(r, (same === 'p' ? SAME_P : SAME_S).filter(function (x) { return x.length >= 3; })), three = K.sample(r, set, 3), big = r() < 0.6, keys = ['a', 'b', 'c'], o = {}, best = 0;
     function val(R) { return same === 'p' ? R[0] * R[1] : 2 * (R[0] + R[1]); }
     for (i = 1; i < 3; i++) if (big ? val(three[i]) > val(three[best]) : val(three[i]) < val(three[best])) best = i;
-    keys.forEach(function (k, j) { o[k] = smallRect(three[j], COL[j + 1]); });
+    var su = Math.min.apply(null, three.map(smallRectU)); // one scale for the three pictures, so equal squares look equal
+    keys.forEach(function (k, j) { o[k] = smallRect(three[j], COL[j + 1], su); });
     var P0 = 2 * (three[0][0] + three[0][1]), S0 = three[0][0] * three[0][1];
     return Q(r, K, { text: same === 'p' ? 'לְכָל הַמַּלְבְּנִים הֶקֵּף ' + P0 + '. לְמִי הַשֶּׁטַח הַ' + (big ? 'גָּדוֹל' : 'קָּטָן') + ' בְּיוֹתֵר?' : 'לְכָל הַמַּלְבְּנִים שֶׁטַח ' + S0 + '. לְמִי הַהֶקֵּף הַ' + (big ? 'גָּדוֹל' : 'קָּטָן') + ' בְּיוֹתֵר?',
       answer: keys[best], options: keys, keep: true, optHtml: o, tip: same === 'p' ? 'סוֹפְרִים אֶת הַמִּשְׁבְּצוֹת בְּכָל מַלְבֵּן.' : 'הוֹלְכִים מִסָּבִיב לְכָל מַלְבֵּן וְסוֹפְרִים.',
-      ex: [{ say: (same === 'p' ? 'הַשְּׁטָחִים: ' : 'הַהֶקֵּפִים: ') + three.map(function (R) { return M(R[0] + ' × ' + R[1]) + ' ← ' + val(R); }).join(', ') + '.', svg: smallRect(three[best], COL[4]).replace('width="96" height="64"', 'width="240" height="160"') },
+      ex: [{ say: same === 'p' ? 'הַהֶקֵּף שֶׁל כָּל מַלְבֵּן הוּא ' + P0 + ': ' + three.map(function (R) { return M(R[1] + ' + ' + R[0] + ' + ' + R[1] + ' + ' + R[0]); }).join(', ') + '.' : 'הַשֶּׁטַח שֶׁל כָּל מַלְבֵּן הוּא ' + S0 + ': ' + three.map(function (R) { return M(R[1] + ' × ' + R[0]); }).join(', ') + '.' },
+        { say: (same === 'p' ? 'הַשְּׁטָחִים: ' : 'הַהֶקֵּפִים: ') + three.map(function (R) { return M((same === 'p' ? R[1] + ' × ' + R[0] : R[1] + ' + ' + R[0] + ' + ' + R[1] + ' + ' + R[0]) + ' = ' + val(R)); }).join(', ') + '.', svg: smallRect(three[best], COL[4]).replace('width="96" height="64"', 'width="240" height="160"') },
         { say: same === 'p' ? (big ? 'כְּשֶׁהַהֶקֵּף שָׁוֶה, הַמַּלְבֵּן שֶׁהֲכִי דּוֹמֶה לְרִבּוּעַ הוּא בַּעַל הַשֶּׁטַח הַגָּדוֹל בְּיוֹתֵר.' : 'כְּשֶׁהַהֶקֵּף שָׁוֶה, הַמַּלְבֵּן הָאָרֹךְ וְהַצַּר הוּא בַּעַל הַשֶּׁטַח הַקָּטָן בְּיוֹתֵר.') : (big ? 'כְּשֶׁהַשֶּׁטַח שָׁוֶה, לַמַּלְבֵּן הָאָרֹךְ וְהַצַּר יֵשׁ הַהֶקֵּף הַגָּדוֹל בְּיוֹתֵר.' : 'כְּשֶׁהַשֶּׁטַח שָׁוֶה, לַמַּלְבֵּן שֶׁהֲכִי דּוֹמֶה לְרִבּוּעַ יֵשׁ הַהֶקֵּף הַקָּטָן בְּיוֹתֵר.') }] });
   }
   TILES.push({

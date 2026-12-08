@@ -3230,11 +3230,11 @@ var TrollLogic = (function () {
       } },
       { g: 3, name: 'חִלּוּק עֲשָׂרוֹת וּמֵאוֹת', f: function (r) {
         var b = ri(r, 2, 9), q = ri(r, 2, 9), m = r() < 0.6 ? 10 : 100, c = b * q * m;
-        return expr(r, fmt(c) + ' : ' + b, q * m, { extra: [q * m / 10, q * m * 10, q * m + m], tip: 'מְחַלְּקִים בְּלִי הָאֲפָסִים, וְאָז מַחְזִירִים אֶת הָאֲפָסִים' });
+        return expr(r, fmt(c) + ' : ' + b, q * m, { extra: [q * m / 10, q * m * 10, q * m + m], tip: fmt(c) + ' הֵם ' + b * q + (m === 10 ? ' עֲשָׂרוֹת' : ' מֵאוֹת') + '. מְחַלְּקִים ' + ltr(b * q + ' : ' + b) + ', וְאָז מַחְזִירִים ' + (m === 10 ? 'אֶת הָאֶפֶס' : 'אֶת הָאֲפָסִים') });
       } },
       { g: 3, name: 'חִלּוּק מֵעֵבֶר לְלוּחַ הַכֶּפֶל', f: function (r) {
         var b = ri(r, 2, 8), q = ri(r, 11, Math.floor(99 / b)), c = b * q;
-        return expr(r, c + ' : ' + b, q, { extra: [q + 1, q - 1, q + 10], tip: 'מְפָרְקִים: ' + ltr(c + ' = ' + b * 10 + ' + ' + (c - b * 10)) + ' וּמְחַלְּקִים כָּל חֵלֶק בְּ-' + b });
+        return expr(r, c + ' : ' + b, q, { extra: [q + 1, q - 1, q + 10], tip: 'מְפָרְקִים: ' + ltr(c + ' = ' + b * 10 * Math.floor(q / 10) + ' + ' + (c - b * 10 * Math.floor(q / 10))) + ' וּמְחַלְּקִים כָּל חֵלֶק בְּ-' + b });
       } }
     ] },
     { id: 'num', name: 'מִסְפָּרִים וְעֵרֶךְ הַמָּקוֹם', world: 'מִגְדַּל הַמִּסְפָּרִים', icon: '🏰', levels: [
@@ -3397,7 +3397,7 @@ var TrollLogic = (function () {
     return exOf('coins', [
       S(a + ' הֵם ' + coinsOf(x) + ' שֶׁל 10', C(0)),
       S((op === '+' ? 'מוֹסִיפִים ' : 'מוֹרִידִים ') + b + ', שֶׁהֵם ' + coinsOf(y) + ' שֶׁל 10', C(1)),
-      S(x + (op === '+' ? ' + ' : ' − ') + y + ' = ' + (op === '+' ? x + y : x - y) + ', אָז יֵשׁ ' + (op === '+' ? x + y : x - y) + ' עֲשָׂרוֹת. אֵיזֶה מִסְפָּר זֶה?', C(1))
+      S(x + (op === '+' ? ' + ' : ' − ') + y + ' = ' + (op === '+' ? x + y : x - y) + ', אָז יֵשׁ ' + (op === '−' && x - y === 1 ? 'עֲשֶׂרֶת אַחַת' : (op === '+' ? x + y : x - y) + ' עֲשָׂרוֹת') + '. אֵיזֶה מִסְפָּר זֶה?', C(1))
     ]);
   }
   function exNear(pts, at, ask) {
@@ -3482,7 +3482,7 @@ var TrollLogic = (function () {
       { g: 1, name: 'מַשְׁלִימִים לְ-10', f: function (r) {
         var a = ri(r, 1, 9), F = function (st) { return { t: 'frame', a: a, b: 10, op: '?', st: st }; };
         if (r() < 0.33) return Q(r, '10 − □ = ' + a, 10 - a, { tip: 'כַּמָּה צָרִיךְ לְהוֹרִיד מִ-10 כְּדֵי שֶׁיִּשָּׁאֲרוּ ' + a + '?', ex: exOf('frame', [
-          S('לוּחַ הָ-10 הָיָה מָלֵא. רוֹצִים שֶׁיִּשָּׁאֲרוּ בּוֹ ' + discs(a), F(0)),
+          S('לוּחַ הָ-10 הָיָה מָלֵא. ' + (a === 1 ? 'רוֹצִים שֶׁתִּשָּׁאֵר בּוֹ ' : 'רוֹצִים שֶׁיִּשָּׁאֲרוּ בּוֹ ') + discs(a), F(0)),
           S('כַּמָּה דִּסְקִיּוֹת הוֹרִידוּ? סוֹפְרִים אֶת הַמְּקוֹמוֹת הָרֵיקִים', F(1))]) });
         return Q(r, r() < 0.5 ? a + ' + □ = 10' : '□ + ' + a + ' = 10', 10 - a, { tip: 'כַּמָּה חָסֵר כְּדֵי לְמַלֵּא אֶת לוּחַ הָ-10?', ex: exOf('frame', [
           S('שָׂמִים ' + discs(a) + ' בְּלוּחַ הָ-10', F(0)),
@@ -3683,7 +3683,7 @@ var TrollLogic = (function () {
           if (d === 2) d = 3;
           k = ri(r, 1, d - 1);
           var M = { t: 'fb', bars: [{ den: d, num: d }, { den: d, num: k }] };
-          return Q(r, 'בַּשֶּׁבֶר ' + ltr(fr(d + k, d)) + ' יֵשׁ שָׁלֵם אֶחָד וְעוֹד כַּמָּה ' + FR_PL[d] + '?', k, { rtl: true, extra: [d, d + k, k + 1], tip: d + ' ' + FR_PL[d] + ' הֵם שָׁלֵם אֶחָד',
+          return Q(r, 'בַּשֶּׁבֶר ' + ltr(fr(d + k, d)) + ' יֵשׁ שָׁלֵם אֶחָד וְעוֹד כַּמָּה ' + FR_PL[d] + '?', k, { rtl: true, extra: [d, d + k, k + 1], tip: d + ' ' + FR_PL[d] + (d === 3 || d === 4 ? ' הֵם' : ' הֵן') + ' שָׁלֵם אֶחָד',
             ex: exOf('fb', [S('צוֹבְעִים ' + (d + k) + ' חֲלָקִים. כָּל ' + d + ' חֲלָקִים הֵם שָׁלֵם אֶחָד', M), S('שָׁלֵם אֶחָד מָלֵא. כַּמָּה חֲלָקִים צְבוּעִים בַּשָּׁלֵם הַשֵּׁנִי?', M)]) });
         }
         if (d === 2) d = 4;
@@ -3845,7 +3845,7 @@ var TrollLogic = (function () {
       } },
       { g: 5, name: 'שֶׁבֶר פָּשׁוּט וְשֶׁבֶר עֶשְׂרוֹנִי', f: function (r) {
         var p = pick(r, TO_DEC), n = p[0], d = p[1], to = 100 % d === 0 && 10 % d !== 0 ? 100 : 10, k = to / d, val = n * 100 / d;
-        var ex = exOf('todec', [S('מַרְחִיבִים לִמְכַנֶּה ' + to + ': כּוֹפְלִים אֶת הַמּוֹנֶה וְאֶת הַמְּכַנֶּה בְּ-' + k, { t: 'expr', s: fr(n, d) + ' = ' + fr(n * k, to) }),
+        var ex = exOf('todec', [S(k === 1 ? 'הַמְּכַנֶּה כְּבָר ' + to : 'מַרְחִיבִים לִמְכַנֶּה ' + to + ': כּוֹפְלִים אֶת הַמּוֹנֶה וְאֶת הַמְּכַנֶּה בְּ-' + k, { t: 'expr', s: fr(n, d) + ' = ' + fr(n * k, to) }),
           S(n * k + (to === 10 ? ' עֲשִׂירִיּוֹת' : ' מֵאִיּוֹת') + '. אֵיךְ כּוֹתְבִים אֶת זֶה כְּשֶׁבֶר עֶשְׂרוֹנִי?', { t: 'expr', s: fr(n * k, to) + ' = ?' })]);
         if (r() < 0.5) return expr(r, fr(n, d), D(val), { options: decOpts(val, [n * 100 + d, n * 10 + d, val * 10 <= 990 && val * 10 !== val ? val * 10 : 0, val % 10 === 0 ? val / 10 : 0, d * 10]), tip: 'מַרְחִיבִים לִמְכַנֶּה 10 אוֹ 100', ex: ex });
         return Q(r, D(val) + ' = □/' + to, n * k, { extra: [n, n * k * 10, d, n * k + 1], tip: to === 10 ? 'הַסִּפְרָה הָרִאשׁוֹנָה אַחֲרֵי הַנְּקֻדָּה הִיא עֲשִׂירִיּוֹת' : 'שְׁתֵּי סְפָרוֹת אַחֲרֵי הַנְּקֻדָּה הֵן מֵאִיּוֹת',
@@ -4063,7 +4063,7 @@ var TrollLogic = (function () {
       extra = [a - b, ans + 100];
     } else if (kind === 'cmp') {
       a = ri(r, 31, 89) * 100 + ri(r, 1, 9) * 10; b = a - ri(r, 6, 25) * 50 - 20; ans = a - b;
-      text = 'בָּאִצְטַדְיוֹן הַגָּדוֹל יֵשׁ ' + fmt(a) + ' מְקוֹמוֹת יְשִׁיבָה, וּבָאִצְטַדְיוֹן הַקָּטָן יֵשׁ ' + fmt(b) + ' מְקוֹמוֹת יְשִׁיבָה. בְּכַמָּה מְקוֹמוֹת יֵשׁ בָּאִצְטַדְיוֹן הַגָּדוֹל יוֹתֵר?';
+      text = 'בָּאִצְטַדְיוֹן הַגָּדוֹל יֵשׁ ' + fmt(a) + ' מְקוֹמוֹת יְשִׁיבָה, וּבָאִצְטַדְיוֹן הַקָּטָן יֵשׁ ' + fmt(b) + ' מְקוֹמוֹת יְשִׁיבָה. בְּכַמָּה מְקוֹמוֹת יְשִׁיבָה יֵשׁ בָּאִצְטַדְיוֹן הַגָּדוֹל יוֹתֵר מֵאֲשֶׁר בָּאִצְטַדְיוֹן הַקָּטָן?';
       steps = [S('שׁוֹאֲלִים "בְּכַמָּה יוֹתֵר": מְחַסְּרִים אֶת הַמִּסְפָּר הַקָּטָן מֵהַמִּסְפָּר הַגָּדוֹל.', E(fmt(a) + ' − ' + fmt(b) + ' = ?')), S('כּוֹתְבִים בִּמְאֻנָּךְ וּמְחַסְּרִים: ' + fmt(a) + ' − ' + fmt(b) + ' = ' + fmt(ans), E(fmt(a) + ' − ' + fmt(b) + ' = ' + fmt(ans)))];
       extra = [a + b, ans + 100];
     } else if (kind === 'mul') {
@@ -4183,8 +4183,8 @@ var TrollLogic = (function () {
     for (i = 0; i < tens; i++) { cur += dir * 10; cells.push(cur); }
     for (i = 0; i < u; i++) { cur += dir; cells.push(cur); }
     st = [S('מוֹצְאִים אֶת ' + a + ' בְּלוּחַ הַמֵּאָה', { t: 'board', cells: cells, n: 1, hide: true })];
-    if (tens) st.push(S((dir > 0 ? 'יוֹרְדִים ' : 'עוֹלִים ') + tens + ' שׁוּרוֹת, כִּי כָּל שׁוּרָה הִיא 10' + (u ? '' : '. לְאָן הִגַּעְנוּ?'), { t: 'board', cells: cells, n: 1 + tens, hide: true }));
-    if (u) st.push(S((dir > 0 ? 'זָזִים יָמִינָה ' : 'זָזִים שְׂמֹאלָה ') + u + ' צְעָדִים. לְאָן הִגַּעְנוּ?', { t: 'board', cells: cells, n: cells.length, hide: true }));
+    if (tens) st.push(S((dir > 0 ? 'יוֹרְדִים ' : 'עוֹלִים ') + (tens === 1 ? 'שׁוּרָה אַחַת' : tens + ' שׁוּרוֹת') + ', כִּי כָּל שׁוּרָה הִיא 10' + (u ? '' : '. לְאָן הִגַּעְנוּ?'), { t: 'board', cells: cells, n: 1 + tens, hide: true }));
+    if (u) st.push(S((dir > 0 ? 'זָזִים יָמִינָה ' : 'זָזִים שְׂמֹאלָה ') + (u === 1 ? 'צַעַד אֶחָד' : u + ' צְעָדִים') + '. לְאָן הִגַּעְנוּ?', { t: 'board', cells: cells, n: cells.length, hide: true }));
     return { kind: 'board', steps: st };
   }
   // Tens / units table with ten-rods and unit cubes, including regrouping.
@@ -4197,8 +4197,8 @@ var TrollLogic = (function () {
       st.push(S('עַכְשָׁו סוֹפְרִים אֶת כָּל מוֹטוֹת הָעֶשֶׂר וְאֶת הַיְּחִידוֹת. כַּמָּה יָצָא?', M(3)));
     } else {
       st.push(S('בּוֹנִים אֶת ' + a + ' מִמּוֹטוֹת שֶׁל עֶשֶׂר וּמִיְּחִידוֹת', M(0)));
-      if (ua < ub) st.push(S('צָרִיךְ לְהוֹרִיד ' + ub + ' יְחִידוֹת, אֲבָל יֵשׁ רַק ' + ua + '. פּוֹרְטִים מוֹט אֶחָד לְ-10 יְחִידוֹת', M(1)));
-      st.push(S('מוֹרִידִים ' + ub + ' יְחִידוֹת' + (tb ? ' וְ-' + tb + ' מוֹטוֹת שֶׁל עֶשֶׂר' : '') + '. מָה נִשְׁאַר?', M(2)));
+      if (ua < ub) st.push(S('צָרִיךְ לְהוֹרִיד ' + (ub === 1 ? 'יְחִידָה אַחַת' : ub + ' יְחִידוֹת') + ', אֲבָל יֵשׁ רַק ' + ua + '. פּוֹרְטִים מוֹט אֶחָד לְ-10 יְחִידוֹת', M(1)));
+      st.push(S('מוֹרִידִים ' + (ub === 1 ? 'יְחִידָה אַחַת' : ub + ' יְחִידוֹת') + (tb === 1 ? ' וּמוֹט אֶחָד שֶׁל עֶשֶׂר' : tb ? ' וְ-' + tb + ' מוֹטוֹת שֶׁל עֶשֶׂר' : '') + '. מָה נִשְׁאַר?', M(2)));
     }
     return { kind: 'pv', steps: st };
   }
@@ -4242,9 +4242,10 @@ var TrollLogic = (function () {
     return { kind: 'vert', steps: st };
   }
   // Base-ten blocks: thousands, hundreds, tens, units.
+  var PLACE_ONE = ['יְחִידָה אַחַת', 'עֲשֶׂרֶת אַחַת', 'מֵאָה אַחַת', 'אֶלֶף אֶחָד', 'עֲשֶׂרֶת אֲלָפִים', 'מֵאָה אֶלֶף', 'מִילְיוֹן אֶחָד']; // one of a place: not "1 tens"
   function exPlace(n) {
     var d = String(n).split('').map(Number), parts = [], L = d.length;
-    d.forEach(function (x, i) { if (x) parts.push(x + ' ' + PLACE_SAY[L - 1 - i]); });
+    d.forEach(function (x, i) { if (x) parts.push(x === 1 ? PLACE_ONE[L - 1 - i] : x + ' ' + PLACE_SAY[L - 1 - i]); });
     return { kind: 'blocks', steps: [
       S('בּוֹנִים אֶת הַמִּסְפָּר: ' + parts.join(', '), { t: 'blocks', n: n }),
       S('כָּל סִפְרָה בַּמָּקוֹם שֶׁלָּהּ. אֵיזֶה מִסְפָּר יָצָא?', { t: 'ptab', n: n, hi: -1, hide: true })
@@ -4265,7 +4266,7 @@ var TrollLogic = (function () {
     if (a >= 20 && b >= 10) {
       var borrow = a % 10 < b % 10;
       if (borrow && a % 2) return exPv(a, b, '−');
-      if (!borrow && a % 2) return exBoard(a, b, -1);
+      if (!borrow && a % 2 && a % 10 !== b % 10) return exBoard(a, b, -1); // equal units would end on a whole ten, which stands at the end of the row above: no "steps to the left" lead there
     }
     return exLine(a, b, -1);
   }
@@ -4302,7 +4303,7 @@ var TrollLogic = (function () {
       rows = Math.max(a, b); cols = Math.min(a, b);
       return { kind: 'split', steps: [
         S(rows + ' שׁוּרוֹת, בְּכָל שׁוּרָה ' + cols, { t: 'arr', r: rows, c: cols, split: 0, count: 0 }),
-        S('מְפַצְּלִים אֶת הַמַּעֲרָךְ: 5 שׁוּרוֹת וְעוֹד ' + (rows - 5) + ' שׁוּרוֹת', { t: 'arr', r: rows, c: cols, split: 5, count: 0 }),
+        S('מְפַצְּלִים אֶת הַמַּעֲרָךְ: 5 שׁוּרוֹת וְעוֹד ' + (rows - 5 === 1 ? 'שׁוּרָה אַחַת' : (rows - 5) + ' שׁוּרוֹת'), { t: 'arr', r: rows, c: cols, split: 5, count: 0 }),
         S('5 × ' + cols + ' = ' + 5 * cols + ' וְגַם ' + (rows - 5) + ' × ' + cols + ' = ' + (rows - 5) * cols, { t: 'arr', r: rows, c: cols, split: 5, count: 0 }),
         S(5 * cols + ' + ' + (rows - 5) * cols + '. כַּמָּה יָצָא?', { t: 'arr', r: rows, c: cols, split: 5, count: 0 })
       ] };
@@ -4341,11 +4342,11 @@ var TrollLogic = (function () {
         S(q / m + ' ' + PLACE_SAY[z] + '. מָה כּוֹתְבִים בַּמְּקוֹמוֹת הָרֵיקִים, וְאֵיזֶה מִסְפָּר יָצָא?', { t: 'shift', n: q / m, k: z, st: 1 })
       ] };
     }
-    var first = b * 10, rest = c - first;
+    var tens = Math.max(1, Math.floor(q / 10)) * 10, first = b * tens, rest = c - first; // the biggest whole tens of the quotient first: 96 : 2 is 80 + 16
     return { kind: 'splitdiv', steps: [
       S('מְפָרְקִים אֶת ' + c + ' לִשְׁנֵי חֲלָקִים שֶׁקַּל לְחַלֵּק: ' + first + ' + ' + rest, { t: 'area', parts: [first, rest], b: b, n: 0, div: true }),
-      S(first + ' : ' + b + ' = 10 וְגַם ' + rest + ' : ' + b + ' = ' + rest / b, { t: 'area', parts: [first, rest], b: b, n: 2, div: true }),
-      S('10 + ' + rest / b + '. כַּמָּה יָצָא?', { t: 'area', parts: [first, rest], b: b, n: 2, div: true })
+      S(first + ' : ' + b + ' = ' + tens + ' וְגַם ' + rest + ' : ' + b + ' = ' + rest / b, { t: 'area', parts: [first, rest], b: b, n: 2, div: true }),
+      S(tens + ' + ' + rest / b + '. כַּמָּה יָצָא?', { t: 'area', parts: [first, rest], b: b, n: 2, div: true })
     ] };
   }
   function exRem(c, b, wantRem) {
@@ -4391,7 +4392,8 @@ var TrollLogic = (function () {
       var mulFirst = at >= 0;
       if (at < 0) for (i = lo; i <= hi; i++) if (tok[i] === '+' || tok[i] === '−') { at = i; break; }
       var x = +tok[at - 1], y = +tok[at + 1], v = tok[at] === '+' ? x + y : tok[at] === '−' ? x - y : tok[at] === '×' ? x * y : x / y;
-      st.push(S(inPar ? 'קֹדֶם פּוֹתְרִים אֶת מָה שֶׁבְּתוֹךְ הַסּוֹגְרַיִם' : mulFirst ? 'כֶּפֶל וְחִלּוּק קוֹדְמִים לְחִבּוּר וּלְחִסּוּר' : 'פּוֹתְרִים מִשְּׂמֹאל לְיָמִין',
+      var onlyMul = mulFirst && !tok.slice(lo, hi + 1).some(function (t) { return t === '+' || t === '−'; }); // no addition or subtraction is left: the reason is the direction
+      st.push(S(inPar ? 'קֹדֶם פּוֹתְרִים אֶת מָה שֶׁבְּתוֹךְ הַסּוֹגְרַיִם' : onlyMul ? 'כֶּפֶל וְחִלּוּק יַחַד פּוֹתְרִים מִשְּׂמֹאל לְיָמִין' : mulFirst ? 'כֶּפֶל וְחִלּוּק קוֹדְמִים לְחִבּוּר וּלְחִסּוּר' : 'פּוֹתְרִים מִשְּׂמֹאל לְיָמִין',
         { t: 'expr', s: show([at - 1, at + 1]) }));
       tok.splice(at - 1, 3, String(v));
       if (tok[at - 2] === '(' && tok[at] === ')') tok.splice(at - 2, 3, String(v));
@@ -4546,7 +4548,14 @@ var TrollLogic = (function () {
     if (kind === 'lefteq') {
       return clone(q, { fmt: 'lefteq', text: fmt(q.answer) + ' = □ + ' + fmt(s.b), answer: s.a, options: options(s.a, rng), ex: exMissAdd(s.b, q.answer) });
     }
-    if (kind === 'word') { var st = storyOf(s, rng, q.g === 1); return clone(q, { fmt: 'word', text: st[0], pic: st[1], rtl: true, st: { op: s.op, a: s.a, b: s.b, cmp: !!st[2] } }); } // st: what the story tells (for the animation that acts it out)
+    if (kind === 'word') {
+      var st = storyOf(s, rng, q.g === 1), w = clone(q, { fmt: 'word', text: st[0], pic: st[1], rtl: true, st: { op: s.op, a: s.a, b: s.b, cmp: !!st[2] } }); // st: what the story tells (for the animation that acts it out)
+      if (s.op === ':') { // the story shares between b trolls: b equal groups, not groups of b
+        w.ex = exFrac(s.a, s.b, 1);
+        w.hint = { tip: 'מְחַלְּקִים לְ-' + s.b + ' קְבוּצוֹת שָׁווֹת. אֶפְשָׁר לְהֵעָזֵר בְּלוּחַ הַכֶּפֶל שֶׁל ' + s.b, vis: s.a <= 60 ? { t: 'groups', a: s.b, b: q.answer } : null };
+      }
+      return w;
+    }
     if (kind === 'build') return clone(q, { fmt: 'build' });
     if (kind === 'array') return clone(q, { fmt: 'array', a: s.a, b: s.b, answer: 'ok', options: ['ok'] });
     if (kind === 'pairs') {
@@ -4584,11 +4593,15 @@ var TrollLogic = (function () {
     if (buildable) out.push('build');
     return out;
   }
+  // A story with 0 or 1 things reads badly ("there were 1 balloons"): such an addition or subtraction is not told as a story.
+  function noStory(q) { var s = semOf(q); return !!s && (s.op === '+' || s.op === '−') && (s.a < 2 || s.b < 2); }
   function vary(q, stage, rng, more, used) {
     if (q.fmt !== 'choice') return q;
     var cand = formatsFor(q, stage, !!more && !used.pairs);
     if (!cand.length || rng() < (stage === 0 ? 0.35 : 0.45)) return q;
-    var out = toFmt(q, pick(rng, cand), rng, more) || q;
+    var kind = pick(rng, cand);
+    if (kind === 'word' && noStory(q)) { storyOf(semOf(q), rng, q.g === 1); return q; } // stays a plain exercise; the draws of the story are still taken, so the rest of the round is as it was
+    var out = toFmt(q, kind, rng, more) || q;
     if (out.fmt === 'pairs') used.pairs = true;
     return out;
   }
@@ -5089,6 +5102,7 @@ var TrollLogic = (function () {
             var v = Math.abs(d - sl.x) + rng() * 0.2 + (k !== 'choice' ? 0.15 * (usedF[k] || 0) : 0) + (c.known ? 0.3 : 0);
             if (up && c.from === 'next') v -= 1;
             if (c.back) v = rng() * 0.2 - 1;
+            if (k === 'word' && noStory(c.q)) return; // (after the draws above, so that the other choices stay as they were)
             if (v < bestV) { bestV = v; best = { c: c, k: k, d: d }; }
           });
         });
@@ -5529,6 +5543,9 @@ var TrollLogic = (function () {
       });
     }
     if (s.owned.indexOf(o.buddy) >= 0) s.buddy = o.buddy; // the companion troll must be one the player owns
+    // The gold troll of grade 4 came, until 2026-12-05, from the test that the summary test replaced ("הַמִּבְחָן הַגָּדוֹל"), which kept no record of the pass.
+    // A player of grade 4 who holds that troll and has no record passed that test: it counts as the pass of the school year 2026, so the gold topics open.
+    if (!s.exam && s.grade === 4 && s.owned.indexOf(GOLD_ID) >= 0 && schoolYear() === 2026) s.exam = { y: 2026, g: 4 };
     var gw = growClean(o.grow, s.owned); if (gw) s.grow = gw; // optional (task "village", see growAdd): the points of the trolls
     var dr = obj(o.dress);
     Object.keys(dr).forEach(function (k) {

@@ -501,7 +501,8 @@
     if (t === 0) { s = K.shuffle(r, triple(r, K, K.ri(r, 1, 2))); pts = rotP(triPts(s[1], s[2], s[0]), K.ri(r, 0, 11) * 30); return { pts: pts, s: s }; }
     if (t === 1) { do { a = K.ri(r, 2, 12); b = K.ri(r, 2, 9); } while (a === b || a > 3 * b || b > 3 * a); return { pts: rotP([[0, 0], [a, 0], [a, b], [0, b]], K.pick(r, [0, 0, 20, -20])), s: [a, b, a, b] }; }
     if (t === 2) { a = K.ri(r, 4, 8); b = K.ri(r, 2, 5); c = Math.ceil(a / 2) + K.ri(r, 1, 2); var hgt = Math.sqrt(c * c - a * a / 4); return { pts: [[0, 0], [a / 2, -hgt], [a, 0], [a, b], [0, b]], s: [c, c, b, a, b] }; }
-    pts = rpoly(r, 4); var d = [0, 1, 2, 3].map(function (i) { return dist(pts[i], pts[(i + 1) % 4]); }), nums = K.sample(r, [3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 4).sort(function (x, y) { return x - y; });
+    pts = rpoly(r, 4); var d = [0, 1, 2, 3].map(function (i) { return dist(pts[i], pts[(i + 1) % 4]); }), nums;
+    do { nums = K.sample(r, [3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 4).sort(function (x, y) { return x - y; }); } while (nums[3] >= nums[0] + nums[1] + nums[2] - 1); // the longest side is clearly shorter than the other three together
     var rank = [0, 1, 2, 3].sort(function (i, j) { return d[i] - d[j]; }); s = []; rank.forEach(function (idx, pos2) { s[idx] = nums[pos2]; });
     return { pts: pts, s: s };
   }
@@ -660,8 +661,9 @@
   function solidBig(kind, pose, col, hl) { return svg(300, 170, '<g transform="translate(60,4) scale(1.8)">' + solidBody(kind, pose, col, hl) + '</g>'); }
   var SEVEN = ['cube', 'box', 'prism', 'pyr', 'cyl', 'cone', 'ball'], CONF = { cube: ['box'], box: ['cube'], prism: ['pyr'], pyr: ['cone', 'prism'], cyl: ['cone'], cone: ['pyr', 'cyl'], ball: ['cyl'] };
   var SOLCOL = ['#8e5cff', '#3aa0ff', '#ffb300', '#3ec46d'];
+  function notKin(kind) { return function (x) { return x !== kind && !(kind === 'box' && x === 'cube') && !(kind === 'cube' && x === 'box'); }; } // a cube is a box too: the two are never offered against each other
   function h_solidNames(r, K) {
-    var kind = K.pick(r, SEVEN), pose = K.ri(r, 0, POSES[kind] - 1), col = K.pick(r, SOLCOL), others = uniq(CONF[kind].concat(K.shuffle(r, SEVEN)), 3, function (x) { return x !== kind; });
+    var kind = K.pick(r, SEVEN), pose = K.ri(r, 0, POSES[kind] - 1), col = K.pick(r, SOLCOL), others = uniq(CONF[kind].concat(K.shuffle(r, SEVEN)), 3, notKin(kind));
     if (r() < 0.55) return Q(r, K, { text: 'אֵיזֶה גּוּף זֶה?', svg: solidBig(kind, pose, col), answer: SOLNAME[kind], options: [SOLNAME[kind]].concat(others.map(function (k) { return SOLNAME[k]; })),
       tip: SOLFACT[kind], ex: [{ say: 'מִסְתַּכְּלִים עַל הַפֵּאוֹת שֶׁל הַגּוּף: אֵיזוֹ צוּרָה יֵשׁ לָהֶן?', svg: solidBig(kind, pose, col) }, { say: SOLFACT[kind] }] });
     var oh = {}, cols = K.shuffle(r, SOLCOL), kinds = [kind].concat(others), i;
@@ -685,7 +687,7 @@
   ];
   function h_around(r, K) {
     if (r() < 0.55) {
-      var it = K.pick(r, AROUND), kind = it[2], others = uniq(CONF[kind].concat(K.shuffle(r, SEVEN)), 3, function (x) { return x !== kind; });
+      var it = K.pick(r, AROUND), kind = it[2], others = uniq(CONF[kind].concat(K.shuffle(r, SEVEN)), 3, notKin(kind));
       return Q(r, K, { text: it[0] + '. לְאֵיזֶה גּוּף זֶה דּוֹמֶה?', pic: it[1] || undefined, answer: SOLNAME[kind], options: [SOLNAME[kind]].concat(others.map(function (k) { return SOLNAME[k]; })),
         tip: SOLFACT[kind], ex: [{ say: 'הַגּוּף הַדּוֹמֶה: ' + SOLNAME[kind] + '.', svg: solidBig(kind, 0, K.pick(r, SOLCOL)) }, { say: SOLFACT[kind] }], key: it[0] + '|' + others.join() });
     }
@@ -705,7 +707,7 @@
     });
     return svg(300, 172, s);
   }
-  var VSHAPE = [[30, 78], [84, 38], [52, 58], [40, 46], [66, 70]];
+  var VSHAPE = [[30, 78], [84, 38], [52, 58], [66, 46], [40, 70]]; // the wider, the lower: no vessel is both wider and higher than another
   var TF_VOL = [
     ['לָשִׁים כַּדּוּר פְּלַסְטֵלִינָה לְנָחָשׁ אָרֹךְ. הַנֶּפַח גָּדֵל.', 0, 'לֹא הוֹסַפְנוּ וְלֹא הוֹרַדְנוּ חֹמֶר, אָז הַנֶּפַח לֹא הִשְׁתַּנָּה.'],
     ['חוֹצִים גּוּשׁ פְּלַסְטֵלִינָה לִשְׁנַיִם. הַנֶּפַח שֶׁל הַכֹּל נִשְׁאָר שָׁוֶה.', 1, 'לֹא הוֹסַפְנוּ וְלֹא הוֹרַדְנוּ חֹמֶר, אָז הַנֶּפַח לֹא הִשְׁתַּנָּה.'],

@@ -154,7 +154,7 @@ t('grade 2 is locked: its tiles, houses, exercises and explanations do not chang
   for (const id of L.topicsFor(L.newState(2))) { const tl = L.TOPICS.find(x => x.id === id);
     h.update(id + tl.name + tl.world);
     tl.levels.forEach((d, i) => { h.update(d.name); for (let k = 1; k <= 60; k++) { const q = L.makeQuestion(id, i + 1, L.seeded(k)); h.update(JSON.stringify([q.text, q.answer, q.options, q.hint, q.ex, q.fmt])); } }); }
-  assert.strictEqual(h.digest('hex'), 'c62723b547e0327539024e0103bb50e2b2dad5a9');
+  assert.strictEqual(h.digest('hex'), 'bd7ee985dc9cedb55407498340725fdda2ecaf5e');
 });
 t('level is clamped per topic', () => {
   assert.strictEqual(L.makeQuestion('frac', 99, Math.random).level, L.maxLevel('frac'));

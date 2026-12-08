@@ -71,7 +71,7 @@
     ['shirt', '👕', 'חֻלְצָה', 'wear'], ['glasses', '👓', 'מִשְׁקָפַיִם', 'wear']
   ];
   function a1(r, K) {
-    var w = K.pick(r, WORDS), twin = { bird: 'chicken', chicken: 'bird' }[w[0]], o; // a chicken is a bird too: never side by side
+    var w = K.pick(r, WORDS), twin = { bird: 'chicken', chicken: 'bird', car: 'taxi', taxi: 'car' }[w[0]], o; // a chicken is a bird too: never side by side
     var same = WORDS.filter(function (c) { return c[3] === w[3] && c !== w && c[0] !== twin; });
     var tip = 'בְּעִבְרִית: ' + w[2], ex = [big('הַמִּלָּה הִיא:', w[0] + ' ' + w[1]), { say: 'בְּעִבְרִית: ' + w[2] }];
     if (r() < 0.55) {
@@ -242,7 +242,7 @@
     return K.q(r, o);
   }
   function b1(r, K) {
-    if (r() < 0.65) { var t = K.pick(r, B1); return listenQ(K, r, t[0], t[0][K.ri(r, 0, t[1] - 1)], 'מַקְשִׁיבִים לַצְּלִיל שֶׁבְּאֶמְצַע הַמִּלָּה.', 'הַמִּלִּים דּוֹמוֹת. רַק הַחֵלֶק הַצָּבוּעַ שׁוֹנֶה.'); }
+    if (r() < 0.65) { var t = K.pick(r, B1); return listenQ(K, r, t[0], t[0][K.ri(r, 0, t[1] - 1)], 'מַקְשִׁיבִים לַחֵלֶק הַשּׁוֹנֶה בַּמִּלָּה.', 'הַמִּלִּים דּוֹמוֹת. רַק הַחֵלֶק הַצָּבוּעַ שׁוֹנֶה.'); }
     var b = K.pick(r, B1_BUILD); return buildQ(K, r, b[0], b[1]);
   }
 
@@ -262,7 +262,7 @@
       return listenQ(K, r, [p[0], p[1]], w, B2_RULE, B2_RULE);
     }
     if (t < 0.8) {
-      p = K.pick(r, B2_PIC); o = K.opts(r, p[1], B2_PIC.map(function (x) { return x[1]; }), 3);
+      p = K.pick(r, B2_PIC); o = K.opts(r, p[1], B2_PIC.filter(function (x) { return !(p[0] === 'hat' && x[0] === 'cap') && !(p[0] === 'cap' && x[0] === 'hat'); }).map(function (x) { return x[1]; }), 3);
       return K.q(r, { text: p[0], ltr: true, answer: p[1], options: o, optHtml: emMap(o), tip: B2_RULE,
         ex: [{ say: /e$/.test(p[0]) ? B2_RULE : 'אֵין e בְּסוֹף הַמִּלָּה, וְלָכֵן הַתְּנוּעָה קְצָרָה.', svg: wordsSvg([p[0]], [/e$/.test(p[0]) ? [p[0].length - 1, p[0].length] : [0, 0]]) }, big('הַמִּלָּה וְהַתְּמוּנָה:', p[0] + ' ' + p[1])] });
     }
@@ -301,7 +301,7 @@
       return K.q(r, { text: x.w.slice(0, m[0]) + '__' + x.w.slice(m[1]), ltr: true, pic: B3_PIC[x.w], say: x.w, answer: x.team, options: o, optLtr: true, tip: B3_TIP,
         ex: [{ say: B3_TIP, svg: wordsSvg([x.w], [m]) }, big('הַמִּלָּה וְהַתְּמוּנָה:', x.w + ' ' + B3_PIC[x.w])] });
     }
-    o = K.opts(r, B3_PIC[x.w], TPIC.map(function (c) { return B3_PIC[c.w]; }), 3); // read the word, choose the picture
+    o = K.opts(r, B3_PIC[x.w], TPIC.filter(function (c) { return !(x.w === 'cloud' && c.w === 'rain') && !(x.w === 'rain' && c.w === 'cloud'); }).map(function (c) { return B3_PIC[c.w]; }), 3); // read the word, choose the picture
     return K.q(r, { text: x.w, ltr: true, answer: B3_PIC[x.w], options: o, optHtml: emMap(o), tip: B3_TIP,
       ex: [{ say: B3_TIP, svg: wordsSvg([x.w], [teamMark(x.w, x.team)]) }, big('הַמִּלָּה וְהַתְּמוּנָה:', x.w + ' ' + B3_PIC[x.w])] });
   }
@@ -441,7 +441,7 @@
       return gram(K, r, it, it[3] === 's' ? S_TIP : DO_TIP, [{ say: it[3] === 's' ? S_TIP : DO_TIP, svg: tableSvg(rows, it[4]) }], 0.4);
     }
     it = K.pick(r, C3_ORDER);
-    return orderQ(K, r, it[0], it[1], 'בְּאַנְגְּלִית: קֹדֶם מִי, אַחַר כָּךְ הַפֹּעַל.', [{ say: 'הַסֵּדֶר בַּמִּשְׁפָּט. הַפֹּעַל אוֹ מִלַּת הָעֵזֶר בְּוָרֹד.', svg: chipsSvg(it[0].split(' '), it[2]) }, big(RIGHT, it[0])]);
+    return orderQ(K, r, it[0], it[1], /[?]$/.test(it[0]) ? 'בִּשְׁאֵלָה: קֹדֶם Do אוֹ Does, אַחַר כָּךְ מִי, וְאָז הַפֹּעַל.' : 'בְּאַנְגְּלִית: קֹדֶם מִי, אַחַר כָּךְ הַפֹּעַל.', [{ say: 'הַסֵּדֶר בַּמִּשְׁפָּט. הַפֹּעַל אוֹ מִלַּת הָעֵזֶר בְּוָרֹד.', svg: chipsSvg(it[0].split(' '), it[2]) }, big(RIGHT, it[0])]);
   }
 
   // C4: present progressive
@@ -479,7 +479,7 @@
   var WH_TIP = 'מִלַּת הַשְּׁאֵלָה קוֹבַעַת מָה עוֹנִים.';
   function c5(r, K) {
     var t = r(), c = K.pick(r, t < 0.75 ? C5 : C5_BUILD), ex = [big(WH_TIP, c[3]), big('הַשְּׁאֵלָה וְהַתְּשׁוּבָה:', c[0] + ' ' + c[1])], first = c[0].split(' ')[0];
-    if (t < 0.4) return K.q(r, { text: 'מָה הַתְּשׁוּבָה?', say: c[0], sayShow: true, answer: c[1], options: K.opts(r, c[1], C5.filter(function (x) { return x[2] !== c[2]; }).map(function (x) { return x[1]; }), 3), optLtr: true, tip: WH_TIP + ' ' + c[3], ex: ex });
+    if (t < 0.4) return K.q(r, { text: 'מָה הַתְּשׁוּבָה?', say: c[0], sayShow: true, answer: c[1], options: K.opts(r, c[1], C5.filter(function (x) { return x[2] !== c[2] && !(c[2] === 'time' && x[2] === 'num'); }).map(function (x) { return x[1]; }), 3), optLtr: true, tip: WH_TIP + ' ' + c[3], ex: ex });
     if (t < 0.75) return K.q(r, { text: '___' + c[0].slice(first.length) + ' ' + c[1], ltr: true, answer: first, options: [first].concat(c[4]), optLtr: true, tip: WH_TIP + ' ' + c[3], ex: ex });
     return orderQ(K, r, c[0], '', 'שְׁאֵלָה מַתְחִילָה בְּמִלַּת הַשְּׁאֵלָה. ' + c[3], [{ say: 'מִלַּת הַשְּׁאֵלָה, בְּוָרֹד, בָּאָה רִאשׁוֹנָה.', svg: chipsSvg(c[0].split(' '), 0) }].concat(ex), c[0]);
   }

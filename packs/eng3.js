@@ -131,7 +131,8 @@
     groups.forEach(function (g, gi) { g.split(' ').forEach(function (w) { out.push({ w: w.replace(/_/g, ' '), c: gi }); }); });
     return out;
   }
-  var CLASH = [['mom', 'girl'], ['dad', 'boy'], ['book', 'notebook'], ['house', 'school'], ['hen', 'chicken'], ['duck', 'bird'], ['king', 'queen'], ['hot', 'mad']];
+  function fowl(a, b) { var F = ['bird', 'hen', 'duck', 'chicken']; return F.indexOf(a) >= 0 && F.indexOf(b) >= 0; } // a hen and a duck are birds: never one against the other
+  var CLASH = [['mom', 'girl'], ['dad', 'boy'], ['book', 'notebook'], ['house', 'school'], ['hen', 'chicken'], ['duck', 'bird'], ['hen', 'bird'], ['king', 'queen'], ['hot', 'mad']];
   function clash(a, b) { return CLASH.some(function (p) { return (p[0] === a && p[1] === b) || (p[0] === b && p[1] === a); }); }
   var BANK11 = mkBank(['boy girl baby mom dad dog cat', 'red blue green yellow orange black white brown', 'zero one two three four five six seven eight nine ten eleven twelve']);
   var BANK12 = mkBank(['house door bed sofa window chair picture gift umbrella car bus', 'bag book pencil pen notebook computer box school teacher hat ball', 'hand nose mouth eyes ear leg foot']);
@@ -160,7 +161,7 @@
   var PH = [
     ['Hello', 'שָׁלוֹם', 'Goodbye', 'Hello!'],
     ['Good morning', 'בֹּקֶר טוֹב', 'Have a good day!', 'Good morning!'],
-    ['Goodbye', 'לְהִתְרָאוֹת', 'Hello', 'Goodbye!'],
+    ['Goodbye', 'לְהִתְרָאוֹת', 'Good morning', 'Goodbye!'],
     ['Thank you', 'תּוֹדָה', 'You\'re welcome', 'You\'re welcome.'],
     ['You\'re welcome', 'עַל לֹא דָּבָר', 'Thank you', ''],
     ['I\'m sorry', 'סְלִיחָה', 'Thank you', ''],
@@ -198,12 +199,12 @@
     if (p[3]) ex.push({ say: 'וְכָךְ עוֹנִים:', big: p[3], ltr: true });
     else ex.push({ say: 'אוֹמְרִים אֶת זֶה בְּקוֹל, כְּמוֹ בַּכִּתָּה.' });
     if (r() < 0.3) {
-      var truth = r() < 0.5, shown = truth ? p : (r() < 0.6 ? near : K.pick(r, PH.filter(function (x) { return x !== p; })));
+      var truth = r() < 0.5, shown = truth ? p : (r() < 0.6 ? near : K.pick(r, PH.filter(function (x) { return x !== p && !(p[0] === 'Goodbye' && x[0] === 'Hello'); })));
       return K.tf(r, { text: 'הַפֵּרוּשׁ: ' + shown[1], say: p[0], tip: TIP_HEAR, ex: ex, key: 'tf|' + p[0] + '|' + shown[0] }, truth);
     }
     var opts = [p[1]];
     if (r() < 0.7) opts.push(near[1]);
-    opts = opts.concat(others(r, K, PH.map(function (x) { return x[1]; }), 3 - opts.length, opts));
+    opts = opts.concat(others(r, K, PH.map(function (x) { return x[1]; }), 3 - opts.length, opts.concat(p[0] === 'Goodbye' ? ['שָׁלוֹם'] : [])));
     return K.q(r, { text: 'מָה זֶה אוֹמֵר?', say: p[0], answer: p[1], options: opts, tip: TIP_HEAR, ex: ex });
   }
 
@@ -216,7 +217,7 @@
     var t = r(), w, w2, sc, wrong, say, ex, opts, html = {};
     if (t < 0.45) {
       var n = K.ri(r, 1, 6), n2 = n === 1 ? 2 : n === 6 ? 5 : n + (r() < 0.5 ? 1 : -1);
-      w = K.pick(r, COUNTN); w2 = K.pick(r, COUNTN.filter(function (x) { return x !== w; }));
+      w = K.pick(r, COUNTN); w2 = K.pick(r, COUNTN.filter(function (x) { return x !== w && !fowl(x, w); }));
       sc = { t: 'count', e: EMO[w], n: n }; say = countSent(n, w);
       wrong = [{ t: 'count', e: EMO[w], n: n2 }, { t: 'count', e: EMO[w2], n: n }];
       ex = [{ say: 'שָׁמַעְנוּ: ' + say, svg: scene(sc, true) },
@@ -228,13 +229,13 @@
       }
     } else if (t < 0.7) {
       var big = r() < 0.5;
-      w = K.pick(r, COUNTN); w2 = K.pick(r, COUNTN.filter(function (x) { return x !== w; }));
+      w = K.pick(r, COUNTN); w2 = K.pick(r, COUNTN.filter(function (x) { return x !== w && !fowl(x, w); }));
       sc = { t: 'size', e: EMO[w], big: big }; say = 'It\'s a ' + (big ? 'big' : 'small') + ' ' + w + '.';
       wrong = [{ t: 'size', e: EMO[w], big: !big }, { t: 'size', e: EMO[w2], big: big }];
       ex = [{ say: 'שָׁמַעְנוּ: ' + say, svg: scene(sc, true) }, { say: 'big זֶה גָּדוֹל, small זֶה קָטָן.', big: 'big  /  small', ltr: true }];
     } else {
       var prep = r() < 0.5 ? 'in' : 'on';
-      w = K.pick(r, BOXN); w2 = K.pick(r, BOXN.filter(function (x) { return x !== w; }));
+      w = K.pick(r, BOXN); w2 = K.pick(r, BOXN.filter(function (x) { return x !== w && !fowl(x, w); }));
       sc = { t: 'box', e: EMO[w], prep: prep }; say = 'The ' + w + ' is ' + prep + ' the box.';
       wrong = [{ t: 'box', e: EMO[w], prep: prep === 'in' ? 'on' : 'in' }, { t: 'box', e: EMO[w2], prep: prep }];
       ex = [{ say: 'שָׁמַעְנוּ: ' + say, svg: scene(sc, true) }, { say: 'in זֶה בְּתוֹךְ, on זֶה עַל.', big: 'in  /  on', ltr: true }];
@@ -371,7 +372,7 @@
     r: 'rabbit red ring', s: 'sun sofa snake', t: 'tree tiger tomato', u: 'umbrella up', v: 'van violin', w: 'window water watch', y: 'yellow yo-yo', z: 'zebra' };
   var LWK = Object.keys(LW), LWALL = [];
   LWK.forEach(function (k) { LW[k] = LW[k].split(' '); LW[k].forEach(function (w) { LWALL.push(w); }); });
-  var SAMESND = { c: 'kq', k: 'cq', q: 'ck' };
+  var SAMESND = { c: 'kqs', k: 'cq', q: 'ck', s: 'c', j: 'g', g: 'j' };
   function letterSound(r, K) {
     var tip = 'אוֹמְרִים אֶת הַמִּלָּה וּמַקְשִׁיבִים לַצְּלִיל הָרִאשׁוֹן שֶׁלָּהּ.';
     if (r() < 0.6) {
@@ -512,7 +513,7 @@
       });
     }
     if (t < 0.8) {
-      var pw = DIG.filter(function (x) { return x.pic; }), a = K.pick(r, pw), o = [a.w].concat(others(r, K, pw.map(function (x) { return x.w; }), 2, [a.w, a.w === 'dish' ? 'chip' : '']));
+      var pw = DIG.filter(function (x) { return x.pic; }), a = K.pick(r, pw), o = [a.w].concat(others(r, K, pw.map(function (x) { return x.w; }), 2, [a.w, a.w === 'dish' ? 'chip' : '', a.w === 'dish' ? 'lunch' : a.w === 'lunch' ? 'dish' : '']));
       return K.q(r, {
         text: 'אֵיזוֹ תְּמוּנָה מַתְאִימָה לַמִּלָּה?', svg: wordSvg(a.w), answer: a.w, options: o, optHtml: pics(o), tip: tip,
         ex: [{ say: 'שְׁתֵּי הָאוֹתִיּוֹת ' + a.d + ' הֵן צְלִיל אֶחָד.', svg: wordSvg(a.w, [a.w.indexOf(a.d), a.w.indexOf(a.d) + 2]) },
@@ -543,7 +544,7 @@
   // --- 4.5 a written sentence and a picture (no voice: the child reads) ---
   var RX = ['cat', 'dog', 'hen', 'pig', 'bug', 'fox', 'rat', 'pen', 'hat', 'egg', 'nut', 'sock', 'duck'];
   var RANIMAL = ['cat', 'dog', 'hen', 'pig', 'bug', 'fox', 'rat', 'duck'], RBASE = ['bed', 'bus', 'van', 'log'];
-  var RMANY = ['pen', 'hat', 'egg', 'cup', 'nut', 'bug', 'cat', 'dog', 'hen', 'pig', 'sock', 'duck'];
+  var RMANY = ['pen', 'hat', 'cup', 'nut', 'bug', 'cat', 'dog', 'hen', 'pig', 'sock', 'duck'];
   function sentenceRead(r, K) {
     var t = r(), w, w2, sc, wrong, text, ex2, html = {}, opts, canTf = true;
     var tip = 'קוֹרְאִים מִשְּׂמֹאל לְיָמִין, מִלָּה אַחֲרֵי מִלָּה.';
