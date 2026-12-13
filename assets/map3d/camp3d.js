@@ -64,6 +64,175 @@ var TrollCamp3D = (function () {
     a.add(Toy.rod(0.07, d + 0.25, 6), at(m, TR(0, h + 0.02, 0, 0, 1, 1, 1, PI / 2)), LT, NA);
     a.add(Toy.rod(0.03, 0.5, 5), at(m, TR(0, h + 0.3, d / 2 + 0.05)), '#c98a5a', NA); a.add(Toy.tri([[0, 0], [0.42, 0.13], [0, 0.26]], 0.03), at(m, TR(0.02, h + 0.3, d / 2 + 0.05)), '#ffd23f', NA);
   }
+  // ---------- task "houses": the homes that can stand in the place of the tent (Yaniv, 2026-12-13). A ladder of rising value that is read without words:
+  // tent -> a shack of planks -> a wooden house -> a stone house -> a fine stone house -> a castle -> a palace -> a space ship.
+  // The rules every home keeps, so the life of the camp needs no change: the door faces +z and is a REAL opening at x = 0 (1.3 wide, 2.0 high or more, nothing
+  // in it); the inside is hollow and dark, with a floor and a back wall (the troll walks in, sleeps there and peeks out); the footprint is not larger than the
+  // tent's (3.0 wide, 2.3 deep: the obstacle and the ways of the troll are worked out from L.tent); the height is up to 3.8.
+  var HOMES = ['tent', 'hut', 'wood', 'stone', 'stone2', 'castle', 'palace', 'ship'], NA = { noAO: 1 }, DKO = { noAO: 1, g: 0.3 }, GOLD = '#ffc83d', GOLD2 = '#f0a400', GLASS = '#57c1ff';
+  function ext(shape, t, bev) { bev = bev == null ? 0.03 : bev; var g = new THREE.ExtrudeGeometry(shape, { depth: Math.max(0.01, t - bev * 2), bevelEnabled: bev > 0, bevelSize: bev, bevelThickness: bev, bevelSegments: 2, curveSegments: 8 }); g.translate(0, 0, -(t - bev * 2) / 2); return Toy.smooth(g, 50); }
+  // the outline of a wall, w wide, h high at the eaves and rh more at the ridge (0: a flat top), with the opening of a door cut into its foot (dr = [width, height, arched])
+  function wallShape(w, h, rh, dr) {
+    var s = new THREE.Shape(), r; s.moveTo(-w / 2, 0);
+    if (dr) { r = dr[0] / 2; s.lineTo(-r, 0); if (dr[2]) { s.lineTo(-r, dr[1] - r); s.absarc(0, dr[1] - r, r, PI, 0, true); } else { s.lineTo(-r, dr[1]); s.lineTo(r, dr[1]); } s.lineTo(r, 0); }
+    s.lineTo(w / 2, 0); s.lineTo(w / 2, h); if (rh) s.lineTo(0, h + rh); s.lineTo(-w / 2, h); s.closePath(); return s;
+  }
+  // the hollow body: a front wall with the door, a back wall, two side walls, a floor, and a dark lining on everything that is seen through the door
+  function shell(a, m, o) {
+    var w = o.w, d = o.d, h = o.h, rh = o.rh || 0, t = o.t || 0.14, IN = o.dark || '#3a2a3e';
+    a.add(ext(wallShape(w, h, rh, o.door), t), at(m, TR(0, 0, d / 2 - t / 2)), o.wall);
+    a.add(ext(wallShape(w, h, rh, null), t), at(m, TR(0, 0, -d / 2 + t / 2)), o.wall);
+    [-1, 1].forEach(function (s) { a.add(Toy.rbox(t, h, d - t * 2 + 0.04, 0.04), at(m, TR(s * (w / 2 - t / 2), h / 2, 0)), o.wall);
+      a.add(new THREE.BoxGeometry(0.02, h - 0.06, d - t * 2), at(m, TR(s * (w / 2 - t - 0.012), h / 2, 0)), IN, DKO); });
+    a.add(ext(wallShape(w - t * 2, h, rh ? rh * (1 - t * 2 / w) : 0, null), 0.02, 0), at(m, TR(0, 0, -d / 2 + t + 0.012)), IN, DKO);
+    a.add(new THREE.BoxGeometry(w - t * 2, 0.05, d - t), at(m, TR(0, 0.03, 0)), o.floor || '#5a4636', { noAO: 1, g: 0.2 });
+    if (!rh) a.add(new THREE.BoxGeometry(w - t * 2, 0.02, d - t * 2), at(m, TR(0, h - 0.05, 0)), IN, DKO);
+  }
+  // a gable roof of two slabs over a shell (its inside is hollow up to the ridge and lined dark). ov: how far it hangs over the walls. Returns pt(s, u, lift, z):
+  // the matrix of a thing that lies on the slope of side s at the part u of the way from the ridge (0) to the eaves (1)
+  function gable(a, m, o, col, ov, th, dark) {
+    var hw = o.w / 2, dxr = hw + ov, dyr = o.rh * dxr / hw, ph = Math.atan2(dyr, dxr), len = Math.hypot(dxr, dyr), d = o.d + 0.3, top = o.h + o.rh + 0.04;
+    th = th || 0.14;
+    function pt(s, u, lift, z, sx, sy, sz) { return at(m, TR(s * (dxr * u + Math.sin(ph) * (lift || 0)), top - dyr * u + Math.cos(ph) * (lift || 0), z || 0, 0, sx || 1, sy || 1, sz || 1, 0, -s * ph)); }
+    [-1, 1].forEach(function (s) {
+      a.add(Toy.rbox(len + 0.08, th, d, 0.05), pt(s, 0.5, 0), col);
+      a.add(new THREE.BoxGeometry(len - 0.25, 0.02, o.d - 0.3), pt(s, 0.46, -th / 2 - 0.012), dark || '#3a2a3e', DKO);
+    });
+    return { pt: pt, len: len, d: d, top: top, ph: ph };
+  }
+  function rows(a, G, n, col, hgt) { var i; [-1, 1].forEach(function (s) { for (i = 1; i <= n; i++) a.add(new THREE.BoxGeometry(0.07, hgt || 0.05, G.d + 0.03), G.pt(s, i / (n + 0.25), 0.085), col, NA); }); }   // the rows of a tiled roof
+  function ridge(a, m, G, col, r) { a.add(Toy.rod(r || 0.08, G.d + 0.1, 6), at(m, TR(0, G.top + 0.05, 0, 0, 1, 1, 1, PI / 2)), col, NA); }
+  function chimney(a, m, x, y, z, col, cap) { a.add(Toy.rbox(0.34, 0.9, 0.34, 0.06), at(m, TR(x, y, z)), col, NA); a.add(Toy.rbox(0.44, 0.13, 0.44, 0.05), at(m, TR(x, y + 0.48, z)), cap, NA); }
+  function roundWin(a, m, x, y, z, r, frame) { a.add(Toy.rcyl(r + 0.07, 0.08, 0.03, 14), at(m, TR(x, y, z - 0.04, 0, 1, 1, 1, PI / 2)), frame, NA); a.add(Toy.rcyl(r, 0.1, 0.03, 14), at(m, TR(x, y, z - 0.04, 0, 1, 1, 1, PI / 2)), GLASS, NA); }
+  function lamp(a, m, x, y, z) { a.add(Toy.rbox(0.05, 0.05, 0.2, 0.02), at(m, TR(x, y + 0.2, z - 0.06)), '#5a4636', NA); a.add(Toy.rbox(0.16, 0.22, 0.16, 0.05), at(m, TR(x, y, z)), '#ffe27a', { noAO: 1, g: 0.2 }); a.add(Toy.rbox(0.2, 0.05, 0.2, 0.02), at(m, TR(x, y + 0.13, z)), '#5a4636', NA); }
+  function flag(a, m, x, y, z, col, s) { s = s || 1; a.add(Toy.rod(0.025, 0.5 * s, 5), at(m, TR(x, y + 0.25 * s, z)), '#c9ced9', NA); a.add(Toy.tri([[0, 0], [0.4 * s, 0.11 * s], [0, 0.22 * s]], 0.03), at(m, TR(x + 0.02, y + 0.27 * s, z)), col, NA); a.add(Toy.sph(0.045 * s, 6, 5), at(m, TR(x, y + 0.53 * s, z)), GOLD, NA); }
+  function cone(a, m, x, y, z, r, hh, col) { a.add(Toy.lathe([[0, 0], [r, 0], [r + 0.03, 0.05], [r * 0.9, 0.14], [r * 0.5, hh * 0.56], [r * 0.12, hh * 0.95], [0, hh]], 14), at(m, TR(x, y, z)), col, NA); }
+  function dome(a, m, x, y, z, r, col) { a.add(Toy.lathe([[0, 0], [r * 0.82, 0], [r * 0.98, r * 0.3], [r, r * 0.62], [r * 0.78, r * 1.12], [r * 0.34, r * 1.5], [r * 0.08, r * 1.82], [0, r * 1.9]], 16), at(m, TR(x, y, z)), col, { noAO: 1 }); a.add(Toy.sph(r * 0.16, 8, 6), at(m, TR(x, y + r * 1.98, z)), GOLD, NA); a.add(Toy.rod(r * 0.04, r * 0.3, 5), at(m, TR(x, y + r * 2.2, z)), GOLD, NA); }
+  function pb(w, h, d) { return Toy.smooth(new THREE.BoxGeometry(w, h, d), 100); }                         // a small stone: a plain box (12 triangles) whose normals are rounded, so it is lit like a pebble
+  function battle(a, m, x0, x1, y, z, n, col) { for (var i = 0; i < n; i++) a.add(pb(0.22, 0.24, 0.2), at(m, TR(x0 + (x1 - x0) * i / (n - 1), y, z)), col, NA); }
+
+  // 1. the shack: crooked planks of three browns, a patched roof with a sheet of tin, a bent stove pipe. Poor, and cosy
+  function hut(a, m) {
+    var o = { w: 2.3, d: 1.95, h: 1.72, rh: 0.92, wall: '#b9825a', door: [1.2, 1.98, 0], dark: '#33241c', floor: '#5a4030' }, B = ['#a8704a', '#c9966b', '#9a6642'], i, fz = o.d / 2;
+    shell(a, m, o);
+    for (i = 0; i < 4; i++) [-1, 1].forEach(function (s) { if (i > 1) return; a.add(Toy.rbox(0.24, 1.5 + (i ? 0.25 : 0.05), 0.05, 0.02), at(m, TR(s * (0.73 + i * 0.27), 0.78 + (i ? 0.1 : 0), fz + 0.02, 0, 1, 1, 1, 0, s * (i ? 0.03 : -0.02))), B[(i + (s > 0 ? 1 : 0)) % 3]); });   // planks beside the door, each a little crooked
+    [-1, 1].forEach(function (s) { for (i = 0; i < 5; i++) a.add(Toy.rbox(0.05, 1.62, 0.34, 0.02), at(m, TR(s * (o.w / 2 + 0.02), 0.84, -0.72 + i * 0.37)), B[i % 3]); });                                  // planks of the side walls
+    a.add(Toy.rbox(0.11, 2.02, 0.09, 0.03), at(m, TR(-0.66, 1.0, fz + 0.04)), '#5f3a26'); a.add(Toy.rbox(0.11, 2.02, 0.09, 0.03), at(m, TR(0.66, 1.0, fz + 0.04)), '#5f3a26');
+    a.add(Toy.rbox(1.5, 0.12, 0.1, 0.03), at(m, TR(0, 2.06, fz + 0.04, 0, 1, 1, 1, 0, 0.03)), '#5f3a26', NA);                                                                                                 // the beam over the door
+    a.add(Toy.rbox(0.5, 0.1, 0.05, 0.02), at(m, TR(0, 2.34, fz + 0.03, 0, 1, 1, 1, 0, -0.5)), '#c9966b', NA);                                                                                               // a board nailed over a crack
+    var G = gable(a, m, o, '#a08674', 0.2, 0.12, '#33241c');
+    [[-1, 0.3, 0.3, '#c2a58e'], [-1, 0.72, -0.5, '#6b5546'], [1, 0.55, 0.45, '#a9cbe0'], [1, 0.25, -0.55, '#c2a58e'], [1, 0.84, -0.3, '#6b5546']].forEach(function (p) { a.add(Toy.rbox(0.5, 0.04, 0.62, 0.02), G.pt(p[0], p[1], 0.075, p[2]), p[3], NA); });   // patches; the pale one is tin
+    a.add(Toy.rod(0.07, G.d + 0.06, 6), at(m, TR(0, G.top + 0.03, 0, 0, 1, 1, 1, PI / 2 + 0.02)), '#75604f', NA);
+    a.add(Toy.rcyl(0.09, 0.62, 0.02, 8), at(m, TR(0.62, 2.3, -0.45)), '#8a94a3', NA); a.add(Toy.rcyl(0.09, 0.3, 0.02, 8), at(m, TR(0.62, 2.9, -0.45, 0, 1, 1, 1, 0, -0.6)), '#8a94a3', NA); a.add(Toy.rcyl(0.14, 0.06, 0.02, 8), at(m, TR(0.8, 3.14, -0.45, 0, 1, 1, 1, 0, -0.6)), '#6f7886', NA);
+  }
+  // 2. the wooden house: honey logs, a red tiled roof, a stone chimney, a round window, flower boxes, a lamp
+  function wood(a, m) {
+    var o = { w: 2.45, d: 2.0, h: 1.8, rh: 1.02, wall: '#e9ad62', door: [1.3, 2.0, 0], dark: '#3a2a22', floor: '#7a5236' }, i, fz = o.d / 2;
+    shell(a, m, o);
+    for (i = 0; i < 5; i++) [-1, 1].forEach(function (s) { a.add(Toy.rod(0.17, 0.3, 6), at(m, TR(s * 0.94, 0.19 + i * 0.37, fz + 0.01, 0, 1, 1, 1, 0, PI / 2)), i % 2 ? '#e09a4c' : '#f0b870');                    // logs beside the door
+      a.add(Toy.rod(0.17, o.d - 0.2, 6), at(m, TR(s * (o.w / 2 - 0.02), 0.19 + i * 0.37, 0, 0, 1, 1, 1, PI / 2)), i % 2 ? '#e09a4c' : '#f0b870'); });
+    a.add(Toy.rbox(0.14, 2.1, 0.12, 0.04), at(m, TR(-0.72, 1.05, fz + 0.05)), '#fff0d2'); a.add(Toy.rbox(0.14, 2.1, 0.12, 0.04), at(m, TR(0.72, 1.05, fz + 0.05)), '#fff0d2'); a.add(Toy.rbox(1.62, 0.15, 0.13, 0.04), at(m, TR(0, 2.1, fz + 0.05)), '#fff0d2', NA);
+    roundWin(a, m, 0, 2.47, fz + 0.1, 0.17, '#fff0d2');
+    [-1, 1].forEach(function (s) { a.add(Toy.rbox(0.42, 0.14, 0.16, 0.04), at(m, TR(s * 1.0, 0.1, fz + 0.2)), '#a05a3c'); [-0.12, 0, 0.12].forEach(function (dx, k) { a.add(Toy.sph(0.075, 7, 5), at(m, TR(s * 1.0 + dx, 0.22, fz + 0.2)), ['#ff7ab8', '#ffd23f', '#ff5a5f'][k], NA); }); });
+    lamp(a, m, 0.98, 1.72, fz + 0.16);
+    var G = gable(a, m, o, '#f5423c', 0.24, 0.15); rows(a, G, 4, '#d6322d'); ridge(a, m, G, '#ff7a70');
+    chimney(a, m, 0.68, 2.72, -0.42, '#d9d4e6', '#b9b2d0');
+  }
+  // the stones of a wall: a few blocks that stand a little out of it, in two tones
+  function blocks(a, m, list, z, c1, c2) { list.forEach(function (b, k) { a.add(pb(b[2], b[3], 0.07), at(m, TR(b[0], b[1], z)), k % 2 ? c1 : c2); }); }
+  function archTrim(a, m, r, dh, z, col, key) {                                                             // the stones round an arched door, with a keystone
+    var i, n = 8, cy = dh - r; for (i = 0; i <= n; i++) { var an = PI * i / n, rr = r + 0.13; a.add(pb(0.25, 0.24, 0.12), at(m, TR(Math.cos(an) * rr, cy + Math.sin(an) * rr, z, 0, 1, 1, 1, 0, an - PI / 2)), i === 4 && key ? key : col, NA); }
+    [-1, 1].forEach(function (s) { for (i = 0; i < 3; i++) a.add(pb(0.25, cy / 3 - 0.02, 0.12), at(m, TR(s * (r + 0.13), cy / 6 + i * cy / 3, z)), col); });
+  }
+  // 3. the stone house: pale stones, an arched door of cut stone, a blue slate roof
+  function stone(a, m) {
+    var o = { w: 2.5, d: 2.0, h: 1.9, rh: 1.05, wall: '#f1ecf8', door: [1.3, 2.05, 1], dark: '#2f2a40', floor: '#6c6680' }, fz = o.d / 2;
+    shell(a, m, o);
+    blocks(a, m, [[-1.05, 0.2, 0.34, 0.24], [1.02, 0.55, 0.36, 0.24], [-1.0, 1.0, 0.3, 0.22], [1.06, 1.35, 0.3, 0.22], [-1.04, 1.6, 0.34, 0.22], [0.5, 2.5, 0.34, 0.2], [-0.55, 2.42, 0.3, 0.2]], fz + 0.02, '#c5bfdb', '#eceaf4');
+    [-1, 1].forEach(function (s) { for (var i = 0; i < 4; i++) a.add(pb(0.07, 0.24, 0.4), at(m, TR(s * (o.w / 2 + 0.01), 0.3 + i * 0.42, -0.6 + ((i * 7) % 4) * 0.36)), i % 2 ? '#c5bfdb' : '#eceaf4'); });
+    archTrim(a, m, 0.65, 2.05, fz + 0.05, '#b9b2d0', '#eceaf4');
+    roundWin(a, m, 0, 2.62, fz + 0.1, 0.15, '#ffffff');
+    var G = gable(a, m, o, '#3d8bff', 0.24, 0.16); rows(a, G, 5, '#2b6fe0'); ridge(a, m, G, '#7fb6ff');
+    chimney(a, m, -0.7, 2.78, -0.4, '#c5bfdb', '#9a93b8'); lamp(a, m, -1.0, 1.9, fz + 0.16);
+  }
+  // 4. the fine stone house: white stone with golden corner stones, columns and a golden keystone, a purple roof with a golden ridge and balls, a round window in gold
+  function stone2(a, m) {
+    var o = { w: 2.5, d: 2.0, h: 2.0, rh: 1.08, wall: '#fbf3e4', door: [1.3, 2.08, 1], dark: '#33284a', floor: '#5d4470' }, fz = o.d / 2, i;
+    shell(a, m, o);
+    [-1, 1].forEach(function (s) { for (i = 0; i < 5; i++) a.add(pb(0.26, 0.3, 0.26), at(m, TR(s * (o.w / 2 - 0.06), 0.2 + i * 0.4, fz - 0.06)), i % 2 ? '#ffd98a' : '#f4b942');                    // corner stones
+      a.add(Toy.rcyl(0.11, 1.78, 0.03, 10), at(m, TR(s * 0.86, 0.1, fz + 0.14)), '#ffffff'); a.add(Toy.rbox(0.32, 0.12, 0.32, 0.04), at(m, TR(s * 0.86, 0.06, fz + 0.14)), GOLD); a.add(Toy.rbox(0.32, 0.12, 0.32, 0.04), at(m, TR(s * 0.86, 1.92, fz + 0.14)), GOLD, NA);   // columns
+      a.add(Toy.rbox(0.07, 0.6, 0.36, 0.03), at(m, TR(s * (o.w / 2 + 0.01), 1.15, 0.25)), '#ffffff', NA); a.add(Toy.rbox(0.08, 0.44, 0.24, 0.03), at(m, TR(s * (o.w / 2 + 0.02), 1.15, 0.25)), GLASS, NA); });   // side windows
+    archTrim(a, m, 0.65, 2.08, fz + 0.05, '#ffffff', GOLD);
+    a.add(Toy.rbox(o.w + 0.1, 0.12, 0.14, 0.04), at(m, TR(0, 2.06, fz + 0.12)), GOLD, NA);                                                                                                                    // a golden band over the columns
+    roundWin(a, m, 0, 2.66, fz + 0.1, 0.2, GOLD); a.add(Toy.rbox(0.04, 0.4, 0.04, 0.01), at(m, TR(0, 2.66, fz + 0.12)), GOLD, NA); a.add(Toy.rbox(0.4, 0.04, 0.04, 0.01), at(m, TR(0, 2.66, fz + 0.12)), GOLD, NA);
+    var G = gable(a, m, o, '#8f5bff', 0.24, 0.17, '#33284a'); rows(a, G, 5, '#7641ee'); ridge(a, m, G, GOLD, 0.09);
+    [-1, 1].forEach(function (s) { a.add(Toy.sph(0.13, 8, 6), at(m, TR(0, G.top + 0.16, s * (G.d / 2 + 0.02))), GOLD, NA); a.add(Toy.rbox(G.len + 0.1, 0.06, 0.1, 0.02), G.pt(s, 0.5, 0.11, G.d / 2 - 0.03), GOLD, NA); });   // balls on the ridge, a golden edge on the front of the roof
+    chimney(a, m, 0.72, 2.92, -0.42, '#fbf3e4', GOLD); lamp(a, m, -1.07, 1.5, fz + 0.3); lamp(a, m, 1.07, 1.5, fz + 0.3);
+    flag(a, m, 0, G.top + 0.2, -0.2, '#ff4fa3', 1.1);
+  }
+  // 5. the castle: a wall with battlements and an arched gate, two round towers with blue roofs and flags in front, a high keep behind
+  function castle(a, m) {
+    var S = '#f4f2fb', S2 = '#dcd7ec', B = '#4f8dff', o = { w: 2.1, d: 1.9, h: 2.45, wall: S, door: [1.3, 2.05, 1], dark: '#2b2740', floor: '#5d5873' }, fz = o.d / 2, i;
+    shell(a, m, o);
+    a.add(Toy.rbox(o.w + 0.16, 0.16, o.d + 0.16, 0.05), at(m, TR(0, o.h + 0.02, 0)), S2, NA);
+    battle(a, m, -0.4, 0.4, o.h + 0.2, fz, 3, S); battle(a, m, -0.9, 0.9, o.h + 0.2, -fz, 5, S);
+    archTrim(a, m, 0.65, 2.05, fz + 0.05, S2, GOLD);
+    blocks(a, m, [[-0.2, 2.3, 0.3, 0.16], [0.3, 2.28, 0.26, 0.16]], fz + 0.02, S2, '#f8f6ff');
+    [-1, 1].forEach(function (s) {                                                                                                                                                                             // the front towers
+      var x = s * 1.08, z = fz - 0.1;
+      a.add(Toy.rcyl(0.4, 2.6, 0.06, 16), at(m, TR(x, 0, z)), S); a.add(Toy.rcyl(0.47, 0.2, 0.05, 16), at(m, TR(x, 2.47, z)), S2, NA);
+      for (i = 0; i < 6; i++) a.add(pb(0.16, 0.2, 0.16), at(m, TR(x + Math.cos(i * PI / 3) * 0.4, 2.75, z + Math.sin(i * PI / 3) * 0.4, -i * PI / 3)), S, NA);
+      cone(a, m, x, 2.69, z, 0.36, 0.72, B); flag(a, m, x, 3.36, z, s > 0 ? '#ffd23f' : '#ff4fa3', 0.7);
+      a.add(Toy.rbox(0.14, 0.34, 0.08, 0.05), at(m, TR(x, 1.75, z + 0.38)), '#3a3560', NA); a.add(Toy.rbox(0.14, 0.34, 0.08, 0.05), at(m, TR(x, 0.9, z + 0.38)), '#3a3560', NA);
+      a.add(Toy.rcyl(0.44, 0.16, 0.05, 16), at(m, TR(x, 0, z)), S2);
+    });
+    a.add(Toy.rbox(0.9, 1.0, 0.8, 0.06), at(m, TR(0, o.h + 0.5, -0.4)), '#f8f6ff', NA); battle(a, m, -0.34, 0.34, o.h + 1.1, 0.0, 3, S); battle(a, m, -0.34, 0.34, o.h + 1.1, -0.78, 3, S);                     // the keep
+    a.add(Toy.rbox(0.2, 0.34, 0.06, 0.08), at(m, TR(0, o.h + 0.55, 0.01)), GLASS, NA);
+    lamp(a, m, -0.52, 2.2, fz + 0.2); lamp(a, m, 0.52, 2.2, fz + 0.2);
+  }
+  // 6. the palace: white marble and gold, a great golden dome, two slim towers with golden domes, columns, a red carpet, jewels
+  function palace(a, m) {
+    var W = '#ffffff', RUBY = '#ff3d6e', TEAL = '#36d6c8', o = { w: 2.3, d: 1.9, h: 2.3, wall: W, door: [1.3, 2.1, 1], dark: '#3a1f4a', floor: '#b0224a' }, fz = o.d / 2, i;
+    shell(a, m, o);
+    a.add(Toy.rbox(o.w + 0.2, 0.18, o.d + 0.2, 0.06), at(m, TR(0, o.h + 0.03, 0)), GOLD, NA);
+    [-1, 1].forEach(function (s) { a.add(Toy.rbox(0.16, 0.16, o.d + 0.1, 0.04), at(m, TR(s * (o.w / 2), 0.08, 0)), GOLD); a.add(Toy.rbox(0.07, 0.7, 0.34, 0.03), at(m, TR(s * (o.w / 2 + 0.01), 1.25, -0.2)), GOLD, NA); a.add(Toy.rbox(0.09, 0.54, 0.22, 0.03), at(m, TR(s * (o.w / 2 + 0.02), 1.25, -0.2)), GLASS, NA); });
+    archTrim(a, m, 0.65, 2.1, fz + 0.05, GOLD, RUBY);
+    a.add(Toy.rcyl(0.68, 0.28, 0.05, 18), at(m, TR(0, o.h + 0.1, -0.1)), W, NA); a.add(Toy.rcyl(0.71, 0.08, 0.03, 18), at(m, TR(0, o.h + 0.3, -0.1)), GOLD, NA); dome(a, m, 0, o.h + 0.36, -0.1, 0.56, GOLD);
+    for (i = 0; i < 8; i++) a.add(Toy.sph(0.065, 6, 5), at(m, TR(Math.cos(i * PI / 4 + 0.4) * 0.69, o.h + 0.22, -0.1 + Math.sin(i * PI / 4 + 0.4) * 0.69)), i % 2 ? RUBY : TEAL, NA);                             // jewels round the dome
+    [-1, 1].forEach(function (s) {
+      var x = s * 1.14, z = fz - 0.12;
+      a.add(Toy.rcyl(0.3, 2.9, 0.05, 14), at(m, TR(x, 0, z)), W); a.add(Toy.rcyl(0.35, 0.14, 0.04, 14), at(m, TR(x, 0, z)), GOLD); a.add(Toy.rcyl(0.36, 0.16, 0.04, 14), at(m, TR(x, 2.82, z)), GOLD, NA);
+      a.add(Toy.rcyl(0.325, 0.09, 0.03, 14), at(m, TR(x, 1.5, z)), GOLD, NA); a.add(Toy.rcyl(0.325, 0.09, 0.03, 14), at(m, TR(x, 0.75, z)), GOLD, NA); a.add(Toy.rcyl(0.325, 0.09, 0.03, 14), at(m, TR(x, 2.25, z)), GOLD, NA); dome(a, m, x, 2.96, z, 0.3, TEAL);
+      a.add(Toy.rbox(0.16, 0.36, 0.08, 0.07), at(m, TR(x, 1.9, z + 0.28)), GLASS, NA); a.add(Toy.rbox(0.16, 0.36, 0.08, 0.07), at(m, TR(x, 1.14, z + 0.28)), GLASS, NA);
+      a.add(Toy.rcyl(0.085, 2.0, 0.03, 8), at(m, TR(s * 0.82, 0.1, fz + 0.12)), GOLD); a.add(Toy.sph(0.11, 8, 6), at(m, TR(s * 0.82, 2.2, fz + 0.12)), RUBY, NA);
+      dome(a, m, s * 0.78, o.h + 0.12, -0.68, 0.2, TEAL);                                                                                                                                                      // two small domes behind
+    });
+    a.add(Toy.sph(0.1, 8, 6), at(m, TR(0, 2.36, fz + 0.14)), TEAL, NA);
+    a.add(new THREE.BoxGeometry(1.2, 0.03, 0.5), at(m, TR(0, 0.02, fz + 0.2)), '#e02d58', { noAO: 1, g: 0.2 }); a.add(new THREE.BoxGeometry(1.34, 0.025, 0.5), at(m, TR(0, 0.015, fz + 0.2)), GOLD, { noAO: 1, g: 0.2 });   // the red carpet with a golden edge
+  }
+  // 7. the space ship: a white rocket with a red nose, three fins, round windows in golden rings, a hatch with a golden frame, engines, an aerial with a light
+  function ship(a, m) {
+    var R0 = 1.02, gap = 2 * Math.asin(0.66 / R0), W = '#f4f6ff', RED = '#ff4b4b', i, v2 = function (p) { return p.map(function (q) { return new THREE.Vector2(Math.max(0.0001, q[0]), q[1]); }); };
+    var low = [[R0 - 0.08, 0], [R0, 0.08], [R0, 2.08]], up = [[R0, 2.08], [R0 * 0.99, 2.35], [R0 * 0.93, 2.7]], nose = [[R0 * 0.93, 2.7], [R0 * 0.8, 3.0], [R0 * 0.56, 3.3], [R0 * 0.28, 3.52], [R0 * 0.08, 3.62], [0, 3.64]];
+    a.add(new THREE.LatheGeometry(v2(low), 22, gap / 2, 2 * PI - gap), m, W);                                                                                                                                  // the body, open where the hatch is
+    a.add(new THREE.LatheGeometry(v2(up), 22), m, W, NA); a.add(new THREE.LatheGeometry(v2(nose), 22), m, RED, NA);
+    a.add(new THREE.LatheGeometry(v2([[R0 - 0.07, 2.06], [R0 - 0.07, 0.05]]), 22, gap / 2, 2 * PI - gap), m, '#2a2f55', DKO);                                                                                  // the inside (the faces look inwards)
+    a.add(new THREE.CircleGeometry(R0 - 0.06, 22).rotateX(-PI / 2), at(m, TR(0, 0.04, 0)), '#3c4270', { noAO: 1, g: 0.2 }); a.add(new THREE.CircleGeometry(R0 - 0.06, 22).rotateX(PI / 2), at(m, TR(0, 2.06, 0)), '#2a2f55', DKO);
+    a.add(new THREE.LatheGeometry(v2([[R0 + 0.03, 2.02], [R0 + 0.05, 2.1], [R0 + 0.03, 2.2]]), 22), m, '#4aa8ff', NA); a.add(new THREE.LatheGeometry(v2([[R0 * 0.94, 2.62], [R0 * 0.98, 2.7], [R0 * 0.93, 2.78]]), 22), m, GOLD, NA);   // a blue band, a golden ring under the nose
+    [-1, 1].forEach(function (s) { a.add(Toy.rcyl(0.09, 2.06, 0.03, 8), at(m, TR(s * 0.66, 0, Math.sqrt(R0 * R0 - 0.66 * 0.66) + 0.02)), GOLD); });                                                            // the frame of the hatch
+    a.add(new THREE.LatheGeometry(v2([[R0 + 0.02, 2.0], [R0 + 0.08, 2.07], [R0 + 0.02, 2.14]]), 8, -gap / 2 - 0.05, gap + 0.1), m, GOLD, NA);
+    a.add(Toy.rbox(1.2, 0.06, 0.55, 0.02), at(m, TR(0, 0.03, R0 + 0.12, 0, 1, 1, 1, 0.05)), '#c9ced9', { noAO: 1, g: 0.3 });                                                                                  // the ramp
+    [PI / 2, -PI / 2, PI].forEach(function (an) { var mm = at(m, TR(0, 0, 0, an));                                                                                                                                   // three fins: two at the sides behind, one at the back
+      a.add(Toy.tri([[R0 - 0.1, 0.0], [R0 + 0.44, 0.0], [R0 + 0.44, 0.6], [R0 - 0.02, 1.95], [R0 - 0.1, 1.95]], 0.14).rotateY(-PI / 2), mm, RED); a.add(Toy.sph(0.1, 8, 6), at(mm, TR(0, 0.62, R0 + 0.42)), GOLD, NA); });
+    [1.12, -1.12].forEach(function (an) { [0.95, 1.6].forEach(function (y, k) { var mm = at(m, TR(0, 0, 0, an));                                                                                               // the round windows
+      a.add(Toy.rcyl(0.25 - k * 0.04, 0.1, 0.03, 14), at(mm, TR(0, y, R0 - 0.03, 0, 1, 1, 1, PI / 2)), GOLD, NA); a.add(Toy.rcyl(0.18 - k * 0.04, 0.13, 0.03, 14), at(mm, TR(0, y, R0 - 0.03, 0, 1, 1, 1, PI / 2)), GLASS, NA); }); });
+    a.add(Toy.rcyl(0.2, 0.1, 0.03, 14), at(m, TR(0, 2.98, R0 * 0.79, 0, 1, 1, 1, PI / 2 - 0.5)), GOLD, NA); a.add(Toy.rcyl(0.14, 0.13, 0.03, 14), at(m, TR(0, 2.98, R0 * 0.79, 0, 1, 1, 1, PI / 2 - 0.5)), GLASS, NA);   // a window over the hatch
+    a.add(Toy.rod(0.03, 0.16, 5), at(m, TR(0, 3.7, 0)), '#c9ced9', NA); a.add(Toy.sph(0.09, 8, 6), at(m, TR(0, 3.84, 0)), '#ffe27a', { noAO: 1, g: 0.2 });
+    for (i = 0; i < 3; i++) a.add(Toy.sph(0.07, 6, 5), at(m, TR(-0.3 + i * 0.3, 2.34, Math.sqrt(R0 * R0 - Math.pow(-0.3 + i * 0.3, 2)) - 0.02)), ['#ff4b4b', '#ffd23f', '#4cd964'][i], NA);                    // three little lights over the hatch
+  }
+  var HOME_FN = { tent: tent, hut: hut, wood: wood, stone: stone, stone2: stone2, castle: castle, palace: palace, ship: ship };
+  function home(kind, a, m) { (HOME_FN[kind] || tent)(a, m); }
+  function homeGeom(kind) { var a = new Toy.Acc(); home(kind, a, new THREE.Matrix4()); return a.geom(); }   // one home alone, standing at the origin (the pictures of the shop, the gallery)
   function fireBase(a, x, z) {                            // a ring of stones and three logs that lean on each other
     var i; for (i = 0; i < 7; i++) { var an = i * 2 * PI / 7 + 0.3; a.add(Toy.smooth(new THREE.DodecahedronGeometry(0.17, 0), 20), TR(x + Math.cos(an) * 0.52, 0.09, z + Math.sin(an) * 0.44, an, 1, 0.8, 1), i % 2 ? '#b9bfd4' : '#cfd4e4'); }
     for (i = 0; i < 3; i++) a.add(Toy.rcyl(0.085, 0.72, 0.03, 8), TR(x + Math.sin(i * 2.094 + 0.5) * 0.3, 0.02, z + Math.cos(i * 2.094 + 0.5) * 0.26, i * 2.094 + 0.5, 1, 1, 1, -0.95), i ? '#8a5a3c' : '#a8694b');
@@ -78,6 +247,7 @@ var TrollCamp3D = (function () {
     o = o || {};
     var sh = TrollMap3D.shared(false, o.q != null || !!o.soft); if (!sh) return null;
     var R = sh.R, canvas = sh.canvas, scene = sh.scene, PAL = sh.PAL, SKY = sh.SKY, L = o.L, V = o.V, M = shared2(sh), A = L.A, B = L.B, E = L.E;
+    var HOME = HOME_FN[o.home] ? o.home : /^#demo/.test(location.hash) && HOME_FN[(/[#&]home3=(\w+)/.exec(location.hash) || [])[1]] ? /[#&]home3=(\w+)/.exec(location.hash)[1] : 'tent';   // task "houses": the home that stands in the place of the tent (o.home; in the sandbox also &home3=castle)
     var RM = !!o.rm, dead = false, shown = false, world = null, raf = 0, running = false, dirty = true, lastT = 0, lastDraw = 0, lastInput = performance.now(), busyT = performance.now() + 1200, time = 0, curPR = 0, verts = 0;
     var sv = sh.savedQ(), TIER = o.q != null ? Math.min(4, +o.q) : sv ? Math.max(0, Math.min(4, Date.now() - sv.t > 2592e5 ? sv.q - 1 : sv.q)) : 0;
     var AUTO = !!o.auto && o.q == null && !RM, probe = null, probeLog = [], st = { t0: o.t0 || performance.now(), buildMs: 0, readyMs: 0, frames: 0, occ: 0, cpu: 0, cpuN: 0 };
@@ -127,7 +297,7 @@ var TrollCamp3D = (function () {
       c.restore(); sh.gTex().needsUpdate = true; dirty = true;
     }
     function build() {
-      var t0 = performance.now(), key = SKY + '|' + Object.keys(skip).sort().join();
+      var t0 = performance.now(), key = SKY + '|' + Object.keys(skip).sort().join() + '|' + HOME;
       if (KEEP && KEEP.key !== key) keepDrop();
       if (KEEP) { world = KEEP.world; terrain = KEEP.terrain; flower = KEEP.flower; boat = KEEP.boat; flames = KEEP.flames; glow = KEEP.glow; sparks = KEEP.sparks; SP = KEEP.SP; blob = KEEP.blob; verts = KEEP.verts; scene.add(world); st.t.cached = 1; }   // (the island of an earlier visit)
       else { buildNew(); KEEP = { key: key, world: world, terrain: terrain, flower: flower, boat: boat, flames: flames, glow: glow, sparks: sparks, SP: SP, blob: blob, verts: verts }; }
@@ -153,7 +323,7 @@ var TrollCamp3D = (function () {
       terrain = new THREE.Mesh(tg0, sh.groundMat); terrain.receiveShadow = true; world.add(terrain);
       // everything that stands: one mesh that casts shadows (the tent, the fire place, the log, trees, bushes, rocks, the signpost), one of small things that do not
       var sa = new Toy.Acc(), sb = new Toy.Acc(), R2 = sh.rnd(5);
-      tent(sa, TR(L.tent[0], 0, L.tent[1], L.tent[2], L.tent[3])); fireBase(sa, L.fire[0], L.fire[1]); logSeat(sa, L.log[0], L.log[1], L.log[2]);
+      home(HOME, sa, TR(L.tent[0], 0, L.tent[1], L.tent[2], L.tent[3])); fireBase(sa, L.fire[0], L.fire[1]); logSeat(sa, L.log[0], L.log[1], L.log[2]);
       L.scn.forEach(function (s, n) { if (skip[n]) return; var k = s[0], x = s[1], z = s[2], sc = s[3] || 1;
         if (k === 'tree') Toy.tree(sa, x, -0.03, z, sc, R2() * 6); else if (k === 'pine') Toy.pine(sa, x, -0.03, z, sc, R2() * 6); else if (k === 'palm') Toy.palm(sa, x, -0.03, z, sc, 0.4);
         else if (k === 'bush') Toy.bush(sa, x, z, sc, -0.03); else if (k === 'rock') Toy.rock(sa, x, -0.04, z, sc, R2() * 6);
@@ -410,5 +580,5 @@ var TrollCamp3D = (function () {
     if (o.staged) soon(function () { stage(0); }); else { stage(0); if (dead) return null; }
     return self;
   }
-  return { attach: attach, drop: function () { keepDrop(); actDrop(); } };
+  return { attach: attach, drop: function () { keepDrop(); actDrop(); }, HOMES: HOMES, home: home, homeGeom: homeGeom };
 })();
