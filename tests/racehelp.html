@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>running</title>
+<!-- A mistake in the middle of a race (no network: the race is the fake one of #race=1).
+     1. the stage of "show me" ends above the track of the race, so its answers can be tapped;
+     2. the back and home buttons of the round do not leave the race: they close the help, and after that they ask.
+     Run: node tests/run-page.js tests/racehelp.html 60   Expects title "RACEHELP OK". -->
+<iframe id="f" width="400" height="700"></iframe><pre id="log"></pre>
+<script>
+var log = document.getElementById('log'), F = document.getElementById('f');
+function say(t) { log.textContent += t + '\n'; }
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function until(fn, what, max) { var n = 0; return new Promise(function (ok, no) { (function tick() { var v; try { v = fn(); } catch (e) {} if (v) ok(v); else if (++n > (max || 100)) no(new Error('timeout: ' + what)); else setTimeout(tick, 100); })(); }); }
+function check(c, what) { if (!c) throw new Error('FAILED: ' + what); say('ok ' + what); }
+function doc() { return F.contentDocument; }
+function q(sel) { return doc().querySelector(sel); }
+function open(hash, w, h) { F.width = w; F.height = h; return new Promise(function (r) { F.onload = function () { r(); }; F.src = 'about:blank'; setTimeout(function () { F.src = '../index.html?' + Date.now() + hash; }, 50); }); }
+async function flub() { // one wrong answer, then whatever help comes up
+  var tv = await until(function () { var t = F.contentWindow.__tv; return t && t.round && t; }, 'round');
+  await wait(600);
+  var cur = tv.round.current(), b = [].slice.call(doc().querySelectorAll('.screen:not(.out) .answers [data-v]')).filter(function (e) { return e.getAttribute('data-v') !== String(cur.answer); })[0];
+  if (b) b.click(); else tv.flub();
+  return until(function () { return q('.xshow') || q('.ovl'); }, 'the help after a mistake');
+}
+(async function () {
+  try {
+    // 1: the stage and the track do not overlap, on a small phone and on a bigger one, with four runners
+    var sizes = [[360, 640], [400, 700], [412, 915]], i;
+    for (i = 0; i < sizes.length; i++) {
+      await open('#demo&s=round&t=add&l=7&race=1', sizes[i][0], sizes[i][1]);
+      var help = await flub();
+      await wait(500);
+      var tr = q('#track').getBoundingClientRect(), hb = help.getBoundingClientRect();
+      check(hb.bottom <= tr.top + 1, sizes[i].join('x') + ': the help ends above the track (' + Math.round(hb.bottom) + ' <= ' + Math.round(tr.top) + ')');
+      [].forEach.call(doc().querySelectorAll('.xshow .xan'), function (a) { check(a.getBoundingClientRect().bottom <= tr.top + 1, 'an answer of the stage is above the track'); });
+    }
+    // 2: back and home inside the round of the race
+    await open('#demo&s=home&race=1&rr=1', 400, 700);
+    await flub();
+    var top = '.screen:not(.out) .top .icon[aria-label="חֲזָרָה"]', home = '.screen:not(.out) .top .icon[aria-label="חֲזָרָה לַכְּפָר"]', tv = F.contentWindow.__tv, round = tv.round;
+    q(top).click(); await wait(500);
+    check(q('#track') && doc().body.classList.contains('racing'), 'back after a mistake: still in the race');
+    check(!q('.xshow') && !q('.ovl'), 'back closed the help');
+    check(tv.round === round && q('.screen:not(.out).xrace'), 'the same exercise is on the screen');
+    q(top).click(); await wait(400);
+    check(q('#track .ask') && doc().body.classList.contains('racing'), 'back again: the track asks before leaving');
+    q('#track .ask button:not(.y)').click(); await wait(200);
+    q(home).click(); await wait(400);
+    check(q('#track .ask') && q('.screen:not(.out).xrace'), 'home: the track asks, the round stays');
+    q('#track .ask .y').click(); await wait(500);
+    check(!q('#track') && !doc().body.classList.contains('racing'), 'yes: out of the race');
+    document.title = 'RACEHELP OK';
+  } catch (e) { say(String(e)); document.title = 'RACEHELP FAIL ' + e.message; }
+  F.src = 'about:blank';
+  fetch('/__report', { method: 'POST', body: document.title + String.fromCharCode(10) + log.textContent }).catch(function () {});
+})();
+</script>

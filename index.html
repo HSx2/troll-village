@@ -7754,8 +7754,14 @@ var TrollModels = (function () {
   function topBar(withHome, backFn) {
     var mute = iconBtn(muted() ? 'sound-off' : 'sound', 'צְלִילִים', function () { sndSet('mute', !muted()); save(true); setIcon(mute, muted() ? 'sound-off' : 'sound'); mute.classList.toggle('off', !!muted()); if (muted()) hush(); applyMusic(); }, muted() ? 'off' : '', true);
     var music = iconBtn('music', 'מוּזִיקַת רֶקַע', function () { sndSet('music', !musicOn()); save(true); music.className = 'icon' + (musicOn() ? '' : ' dim off'); applyMusic(); }, musicOn() ? '' : 'dim off', true);
-    var homeB = withHome ? iconBtn('home', 'חֲזָרָה לַכְּפָר', function () { home(); }) : null;
-    var backB = backFn ? iconBtn('back', 'חֲזָרָה', function () { backFn(); }) : null;
+    // In the round of a race the two buttons never leave the race by themselves: they close the help that is open (back to the exercise,
+    // for another try), and when nothing is open the track asks "leave the race?" (the same question as its own close button).
+    function nav(fn) {
+      if (raceRound && race && race.on && race.t0 && !race.over && trackEl) { if (xshow || ovl) closeHelp(); else trackEl.askQuit(); return; }
+      fn();
+    }
+    var homeB = withHome ? iconBtn('home', 'חֲזָרָה לַכְּפָר', function () { nav(home); }) : null;
+    var backB = backFn ? iconBtn('back', 'חֲזָרָה', function () { nav(backFn); }) : null;
     var cnt = h('div', { class: 'chips cnt' },
       counter('xpchip', 'energy', state.xp, 'נְקֻדּוֹת נִסָּיוֹן: נְקֻדָּה עַל כָּל תַּרְגִּיל שֶׁנִּפְתַּר', state.xp + ' נְקֻדּוֹת נִסָּיוֹן'),
       counter('starchip', 'star', state.stars, 'כּוֹכָבִים'),
@@ -9479,7 +9485,7 @@ var TrollModels = (function () {
     var box = h('div', { class: 'xshow' + (still ? ' xstill' : '') + (row ? ' xhas' : '') }, stage, again, row || go);
     box.style.setProperty('--k', TEMPO);
     function place() { // from under the card to the bottom of the screen, as wide as the card and the answers
-      var r = qslot.getBoundingClientRect(), a = el.querySelector('.answers').getBoundingClientRect(), bot = window.innerHeight - 8;
+      var r = qslot.getBoundingClientRect(), a = el.querySelector('.answers').getBoundingClientRect(), bot = app.getBoundingClientRect().bottom - 8; // the bottom of the game, not of the window: the track of a race or an invitation bar stands under it
       var top = Math.min(r.bottom + 6, a.top - 2), L0 = Math.min(r.left, a.left), R0 = Math.max(r.right, a.right);
       box.style.left = L0 + 'px'; box.style.width = (R0 - L0) + 'px'; box.style.top = top + 'px'; box.style.height = (bot - top) + 'px';
       box.classList.toggle('xwide', R0 - L0 > (bot - top) * 2); // a wide and low stage (a phone on its side): the answers stand beside the picture, not under it
@@ -11560,14 +11566,15 @@ var TrollModels = (function () {
     var x = h('button', { class: 'tx', 'aria-label': 'יְצִיאָה מֵהַמֵּרוֹץ' }, icon('close', 's'));
     lane.appendChild(h('span', { class: 'flag' }, icon('flag', 'm')));
     trackEl = h('div', { id: 'track', 'data-fit': '1' }, x, clock, lane);
-    x.addEventListener('click', function () {
-      if (ask) return; sfx.tap();
+    x.addEventListener('click', function () { if (!ask) { sfx.tap(); askQuit(); } });
+    function askQuit() {
+      if (ask) return;
       ask = h('div', { class: 'ask' }, h('span', { text: 'לָצֵאת מֵהַמֵּרוֹץ?' }),
         h('button', { class: 'y', text: 'כֵּן', on: { click: function () { sfx.tap(); quitRace(); } } }),
         h('button', { text: 'לֹא', on: { click: function () { sfx.tap(); ask.remove(); ask = null; lane.style.display = ''; } } }));
       lane.style.display = 'none'; trackEl.appendChild(ask);
-    });
-    trackEl.lane = lane; trackEl.clock = clock; trackEl.runs = {};
+    }
+    trackEl.askQuit = askQuit; trackEl.lane = lane; trackEl.clock = clock; trackEl.runs = {};
     document.body.appendChild(trackEl); document.body.classList.add('racing'); applyMusic();
     drawTrack();
     race.tick = setInterval(function () {
@@ -11720,7 +11727,7 @@ var TrollModels = (function () {
     else if (m[1] === 'board') board();
     else if (m[1] === 'inv') showInvite({ id: 'p200000000', n: 'אוּרִי', b: 42, d: '', g: 3 }, '', 0);
     else if (m[1] === 'podium') podium(fakeRace(m[2] === '2' ? [300, 300, 180, 60] : [215, 300, 180, 60]));
-    else { race = fakeRace([40, 120, 210, 285]); if (/launch=/.test(hash)) launch(true); else startTrack(); }
+    else { race = fakeRace([40, 120, 210, 285]); if (/launch=/.test(hash)) launch(true); else { startTrack(); if (/[&#]rr=1/.test(hash)) { curSub = 'math'; startRound('mix', { race: true }); } } } // rr=1: the round of the race itself (tests/racehelp.html)
   }
 
   // ---------- start ----------
