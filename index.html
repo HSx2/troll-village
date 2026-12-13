@@ -531,6 +531,146 @@ body.night .screen.rmap{background-image:linear-gradient(rgba(24,32,78,.3),rgba(
 
 
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.01ms!important}.cloud,.mote,.fly{display:none}}
+/* ---- ranks (L.RANKS): a round plate in the colour of the rank with its picture, and a frame of the same colour around a troll.
+   The first nine colours follow the belts of karate (white, yellow, orange, green, blue, purple, brown, red, black); after them the
+   metals (bronze, silver, gold), diamond, and the royal purple with the gold crown. One light, from the upper left, as everywhere. ---- */
+.rk1{--a:#fff;--b:#f1eef8;--c:#d5cde8;--e:#a99dc2;--i:#5d4d80}
+.rk2{--a:#fff8b8;--b:#ffd93b;--c:#f0b400;--e:#b98600;--i:#6b4a00}
+.rk3{--a:#ffdcae;--b:#ff9a2e;--c:#ea7400;--e:#a84f00;--i:#fff}
+.rk4{--a:#cdf7bd;--b:#4fc24a;--c:#2a9a36;--e:#1c6e27;--i:#fff}
+.rk5{--a:#c4e6ff;--b:#3d9bf0;--c:#1f73d1;--e:#124f97;--i:#fff}
+.rk6{--a:#e6d1ff;--b:#9a5cf0;--c:#7436cf;--e:#4f2296;--i:#fff}
+.rk7{--a:#ecd0b0;--b:#a8693a;--c:#7f4a22;--e:#54300f;--i:#fff}
+.rk8{--a:#ffc8c8;--b:#ef4444;--c:#c41f2b;--e:#86121c;--i:#fff}
+.rk9{--a:#8f899e;--b:#3a3350;--c:#1e1930;--e:#0d0a18;--i:#ffd84d}
+.rk10{--a:#ffdcb6;--b:#d98a4a;--c:#a85a24;--e:#6f3a12;--i:#4a2408}
+.rk11{--a:#fff;--b:#cfd6e4;--c:#8f9ab3;--e:#5f6a84;--i:#353d52}
+.rk12{--a:#fff4b8;--b:#f7c938;--c:#dc9d00;--e:#a86f00;--i:#6b3f00}
+.rk13{--a:#efffff;--b:#7fe3f5;--c:#39b6e0;--e:#1b7fa8;--i:#0d4f6e}
+.rk14{--a:#c9a6ff;--b:#7a3fe0;--c:#4c1fa8;--e:#a86f00;--i:#ffd84d}
+.rk{--rs:28px;display:inline-block;width:var(--rs);height:var(--rs);flex:0 0 auto;box-sizing:border-box;padding:0;border:0;background:none;color:inherit;font:inherit;vertical-align:middle;line-height:0}
+/* RK-ANIM: the emblems of the ranks move. Only transform and opacity. The idle (.live) is for ONE emblem on a screen; the one-shot (.go) of
+   every object lasts about a second. Everything stops under prefers-reduced-motion (the general rule of the page). */
+.rka{display:block;width:100%;height:100%;overflow:visible}
+.rka .it,.rka [class^="p-"],.rka [class*=" p-"],.rka .sp{transform-box:fill-box;transform-origin:50% 50%}
+.rka .shine{transform:translateX(0)}
+.rka.live .it{animation:rkFloat 3.6s ease-in-out infinite}
+.rka.live .shine{animation:rkShine 5.2s ease-in-out infinite}
+.rka.live .p-tw{animation:rkTw 2.4s ease-in-out infinite}.rka.live .p-tw.t2{animation-delay:.8s}.rka.live .p-tw.t3{animation-delay:1.6s}
+.rka.live .p-fire{transform-origin:50% 0;animation:rkFire .5s ease-in-out infinite alternate}
+.rka.live .p-in{animation:rkFlick 1.3s ease-in-out infinite alternate}
+.rka.live .p-jw{animation:rkJw 2.1s ease-in-out infinite}.rka.live .p-jw.t2{animation-delay:.7s}.rka.live .p-jw.t3{animation-delay:1.4s}
+@keyframes rkFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3%)}}
+@keyframes rkShine{0%,62%{transform:translateX(0)}92%,100%{transform:translateX(120px)}}
+@keyframes rkTw{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.35);opacity:.25}}
+@keyframes rkFire{from{transform:scaleY(.8)}to{transform:scaleY(1.25)}}
+@keyframes rkFlick{from{opacity:.75;transform:scale(.94)}to{opacity:1;transform:scale(1.04)}}
+@keyframes rkJw{0%,70%,100%{opacity:1}85%{opacity:.45}}
+/* the one-shot: the plate pops, a band of light crosses it, and the object does its own move */
+.rka.go .pl{transform-box:fill-box;transform-origin:50% 50%;animation:rkPlate .6s cubic-bezier(.34,1.56,.64,1) both}
+.rka.go .shine{animation:rkShine1 .8s .3s ease-out both}
+.rka.go .it{animation:rkPop .6s .12s cubic-bezier(.34,1.56,.64,1) both}
+.rka.go .p-tw{animation:rkTw1 1.1s .5s ease-out both}.rka.go .p-tw.t2{animation-delay:.65s}.rka.go .p-tw.t3{animation-delay:.8s}
+@keyframes rkPlate{0%{transform:scale(.2);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes rkPop{0%{transform:scale(0)}100%{transform:scale(1)}}
+@keyframes rkShine1{0%{transform:translateX(0)}100%{transform:translateX(120px)}}
+@keyframes rkTw1{0%{transform:scale(0) rotate(-40deg);opacity:0}45%{transform:scale(1.5) rotate(10deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}
+.rka.go .p-grow{transform-origin:50% 100%;animation:rkGrow 1s .5s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes rkGrow{0%{transform:scale(.3,.1)}60%{transform:scale(.95,1.15)}80%{transform:scale(1.05,.95)}100%{transform:scale(1)}}
+.rka.go .p-bag{transform-origin:50% 100%;animation:rkHop .9s .6s ease-in-out both}
+@keyframes rkHop{0%,100%{transform:translateY(0) scale(1)}12%{transform:translateY(0) scale(1.1,.86)}38%{transform:translateY(-22%) scale(.95,1.08)}62%{transform:translateY(0) scale(1.08,.9)}80%{transform:translateY(-7%) scale(1)}}
+.rka.go .p-cap{transform-origin:70% 100%;animation:rkTip .9s .6s ease-in-out both}
+@keyframes rkTip{0%,100%{transform:rotate(0) translateY(0)}30%{transform:rotate(-20deg) translateY(-14%)}60%{transform:rotate(9deg) translateY(0)}80%{transform:rotate(-4deg)}}
+.rka.go .p-shield{animation:rkBlock .9s .6s ease-in-out both}
+@keyframes rkBlock{0%,100%{transform:scale(1) rotate(0)}25%{transform:scale(1.22) rotate(-9deg)}55%{transform:scale(1.1) rotate(8deg)}80%{transform:scale(1.03) rotate(-3deg)}}
+.rka.go .p-sword{transform-origin:50% 88%;animation:rkSlash .9s .6s cubic-bezier(.3,.9,.4,1) both}
+@keyframes rkSlash{0%{transform:rotate(0)}25%{transform:rotate(-75deg)}55%{transform:rotate(28deg)}78%{transform:rotate(-8deg)}100%{transform:rotate(0)}}
+.rka.go .p-medal{transform-origin:50% 0;animation:rkSwing 1.1s .6s ease-in-out both}
+@keyframes rkSwing{0%,100%{transform:rotate(0)}20%{transform:rotate(22deg)}45%{transform:rotate(-17deg)}68%{transform:rotate(10deg)}86%{transform:rotate(-4deg)}}
+.rka.go .p-wand{transform-origin:15% 95%;animation:rkWave 1s .6s ease-in-out both}
+@keyframes rkWave{0%,100%{transform:rotate(0)}25%{transform:rotate(-26deg)}55%{transform:rotate(16deg)}80%{transform:rotate(-6deg)}}
+.rka.go .p-star{animation:rkStar 1s .7s ease-in-out both}
+@keyframes rkStar{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.35) rotate(180deg)}99%{transform:scale(1) rotate(360deg)}}
+.rka.go .p-cup{transform-origin:50% 100%;animation:rkLift 1s .6s ease-in-out both}
+@keyframes rkLift{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-20%) rotate(-8deg)}55%{transform:translateY(-20%) rotate(8deg)}80%{transform:translateY(0) scale(1.06,.93)}}
+.rka.go .p-wing{animation:rkFlap .26s .6s ease-in-out 4 alternate both}.rka .p-wing.l{transform-origin:100% 70%}.rka .p-wing.r{transform-origin:100% 70%}
+@keyframes rkFlap{from{transform:rotate(0)}to{transform:rotate(26deg)}}
+.rka.go .p-flame{transform-origin:50% 100%;animation:rkBlaze 1s .6s ease-in-out both}
+@keyframes rkBlaze{0%,100%{transform:scale(1)}20%{transform:scale(.9,1.25) skewX(5deg)}45%{transform:scale(1.06,.95) skewX(-5deg)}70%{transform:scale(.95,1.15) skewX(3deg)}}
+.rka.go .p-rocket{animation:rkLaunch 1.1s .6s cubic-bezier(.5,0,.4,1) both}.rka.go .p-fire{transform-origin:50% 0;animation:rkFire .16s .6s ease-in-out 7 alternate both}
+@keyframes rkLaunch{0%,100%{transform:translateY(0)}18%{transform:translateY(7%) scale(1.05,.93)}55%{transform:translateY(-34%)}80%{transform:translateY(4%)}}
+.rka.go .p-planet{animation:rkSpin 1.1s .6s ease-in-out both}
+@keyframes rkSpin{0%,100%{transform:rotate(0) scale(1)}30%{transform:rotate(-20deg) scale(1.1)}65%{transform:rotate(16deg) scale(1.05)}85%{transform:rotate(-5deg)}}
+.rka.go .p-gem{animation:rkGem 1s .6s ease-in-out both}
+@keyframes rkGem{0%,100%{transform:scale(1) rotate(0)}30%{transform:scale(1.2) rotate(-8deg)}60%{transform:scale(1.1) rotate(7deg)}}
+.rka.go .p-crown{transform-origin:50% 100%;animation:rkHop 1s .6s ease-in-out both}
+.rka.go .p-jw{animation:rkJw1 .9s .9s ease-in-out both}.rka.go .p-jw.t2{animation-delay:1.05s}.rka.go .p-jw.t3{animation-delay:1.2s}
+@keyframes rkJw1{0%,100%{transform:scale(1)}50%{transform:scale(1.7)}}
+/* the frame: a ring of the colour of the rank around the troll, the plate of the rank on its lower corner */
+.rkf{--fs:44px;position:relative;display:inline-block;width:var(--fs);height:var(--fs);flex:0 0 auto;border-radius:50%;box-sizing:border-box;padding:calc(var(--fs) * .075);background:linear-gradient(145deg,var(--a),var(--b) 55%,var(--c));box-shadow:0 2px 0 var(--e)}
+.rkf.rk14{background:conic-gradient(from 210deg,#ffd84d,#ff8fc0,#b58cff,#7fe3f5,#ffd84d)}
+.rkf .in{display:block;width:100%;height:100%;border-radius:50%;background:#fff;overflow:hidden}
+.rkf .in svg{display:block;width:100%;height:100%}
+.rkf>.rk{--rs:calc(var(--fs) * .56);position:absolute;bottom:calc(var(--fs) * -.12);left:calc(var(--fs) * -.2)}
+/* the home screen: the plate of my rank stands before my name and opens the ladder */
+.frank{--rs:clamp(42px,10vmin,60px);position:absolute;top:0;inset-inline-start:-10%;cursor:pointer;z-index:2;transition:opacity .3s linear}.lf-away .frank{opacity:0}
+/* the ranking: the sum before the name */
+.brow .rkf{--fs:40px}
+.brow .bsum{min-width:34px;text-align:center;font-weight:800;font-size:1.1em;direction:ltr;font-variant-numeric:tabular-nums}
+.rklad .rk{--rs:34px}
+.rklad{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:2px 14px 2px 6px;border-radius:999px;background:#fff;color:#2e2350;font-weight:700;font-size:15px;box-shadow:0 3px 0 rgba(46,35,80,.25);white-space:nowrap}
+@media (max-width:420px){.brow{gap:6px;padding:3px 8px}.brow .bx,.brow .bs{min-width:40px;font-size:12px}.brow .bp{min-width:22px}}
+/* the ladder of the ranks: my place on top, then all fourteen, each in its own colour (nothing is greyed: the far ones are what to wish for) */
+.rkme{display:flex;align-items:center;gap:12px;background:#fff;color:#2e2350;border-radius:24px;padding:8px 14px;width:100%;max-width:560px;box-sizing:border-box;box-shadow:0 4px 0 rgba(46,35,80,.18);flex:0 0 auto}
+.rkme .rkf{--fs:clamp(52px,11vmin,84px)}
+.rkme .rkinfo{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px}
+.rkme .rkname{font-weight:800;font-size:clamp(18px,3.6vmin,26px);line-height:1.25}
+.rkme .rksum{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;flex-wrap:wrap}
+.rkme .rksum b{font-size:1.25em;font-weight:800}
+.rkme .rksum span{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
+.rkbar{display:flex;align-items:center;gap:6px}
+.rkbar i{flex:1 1 auto;height:12px;border-radius:6px;background:#ece6f7;overflow:hidden;display:block;direction:rtl}
+.rkbar i u{display:block;height:100%;border-radius:6px;background:linear-gradient(#ffd84d,#f0b400);min-width:6px}
+.rkbar .rk{--rs:32px}
+.rkbar small{font-weight:700;font-size:13px;white-space:nowrap;direction:ltr}
+.rkgrid{flex:1 1 auto;min-height:0;width:100%;max-width:560px;display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:1fr;gap:6px;direction:rtl}
+.rkc{font:inherit;border:0;cursor:pointer;text-align:inherit;display:flex;align-items:center;gap:8px;min-width:0;min-height:0;background:rgba(255,255,255,.94);color:#2e2350;border-radius:16px;padding:2px 8px;position:relative;box-shadow:0 3px 0 rgba(46,35,80,.14)}
+.rkc .rk{--rs:clamp(36px,8vh,56px)}
+.rkc:active{transform:translateY(2px)}
+.rkc div{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+.rkc b{font-size:clamp(13px,2.3vmin,18px);font-weight:800;white-space:nowrap}
+.rkc small{font-size:12px;font-weight:700;opacity:.8;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+.rkc.me{background:#fff3b8;box-shadow:inset 0 0 0 3px #ffc83d,0 3px 0 rgba(46,35,80,.14)}
+.rkc .ok{position:absolute;top:2px;left:4px;width:16px;height:16px;border-radius:50%;background:#1b7f3b;color:#fff;display:grid;place-items:center}
+.rkc .ok .ic{width:11px;height:11px}
+@media (min-aspect-ratio:11/10){
+  .rkgrid{grid-template-columns:repeat(7,1fr);max-width:1100px}.rkme{max-width:1100px;padding:4px 14px}
+  .rkc{flex-direction:column;justify-content:center;gap:2px;padding:2px 4px;text-align:center}.rkc div{align-items:center}.rkc small{text-align:center}
+  .rkc .rk{--rs:clamp(28px,12vh,92px)}.rkc b{font-size:clamp(12px,2.6vmin,22px)}
+}
+@media (max-height:420px){.rkme .rkf{--fs:44px}.rkme .rkname{font-size:16px}.rkme .rkinfo{flex-direction:row;align-items:center;gap:12px;flex-wrap:wrap}.rkbar{flex:1 1 120px}.rkc b{font-size:12px}.rkc small{font-size:10px}}
+/* a new rank: the celebration. Rays in the colour of the rank turn slowly behind; the frame trembles with the old plate, then pops with the new one */
+#rankup{z-index:62;gap:clamp(8px,2.4vmin,20px)}
+#rankup>*{position:relative}
+#rankup .rkbg{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#rankup .rkrays{position:absolute;left:50%;top:46%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;border-radius:50%;background:repeating-conic-gradient(var(--b) 0 10deg,transparent 10deg 20deg);opacity:0;-webkit-mask:radial-gradient(circle,#000 0,transparent 52%);mask:radial-gradient(circle,#000 0,transparent 52%);animation:rkRays 44s linear infinite;transition:opacity .6s linear;pointer-events:none}
+#rankup.lit .rkrays{opacity:.42}
+#rankup.rk9 .rkrays,#rankup.rk7 .rkrays{background:repeating-conic-gradient(var(--a) 0 10deg,transparent 10deg 20deg)}
+@keyframes rkRays{to{transform:rotate(360deg)}}
+.rkstage{display:grid;place-items:center}
+.rkburst{position:absolute;inset:0;border-radius:50%;border:6px solid #fff;opacity:0;pointer-events:none}
+.rkburst.go{animation:rkBurst .8s ease-out backwards}
+@keyframes rkBurst{0%{transform:scale(.6);opacity:.95}100%{transform:scale(2.5);opacity:0}}
+#rankup .rkf{--fs:clamp(130px,36vmin,240px);animation:pop .7s cubic-bezier(.2,1.4,.4,1) both}
+#rankup .rkf.shake{animation:rkShake .95s ease-in both}
+@keyframes rkShake{0%{transform:rotate(0) scale(1)}15%{transform:rotate(-4deg)}30%{transform:rotate(4deg)}45%{transform:rotate(-6deg) scale(1.03)}60%{transform:rotate(6deg) scale(1.05)}75%{transform:rotate(-8deg) scale(1.07)}90%{transform:rotate(8deg) scale(1.09)}100%{transform:rotate(0) scale(.9)}}
+#rankup .rkf>.rk{--rs:calc(var(--fs) * .56);bottom:calc(var(--fs) * -.1);left:calc(var(--fs) * -.26)}
+#rankup .rkname{background:#fff;color:#2e2350;border-radius:999px;padding:6px 24px;font-weight:800;font-size:clamp(22px,5.5vmin,44px);line-height:1.3;box-shadow:0 5px 0 rgba(46,35,80,.2)}
+#rankup .rkname.in{animation:pop .5s cubic-bezier(.2,1.4,.4,1) both}
+.rkstrip{display:flex;align-items:center;justify-content:center;gap:2px;direction:rtl;background:rgba(255,255,255,.18);border-radius:999px;padding:6px 10px;max-width:100%;box-sizing:border-box}
+.rkstrip .rk{--rs:clamp(16px,4.5vw,30px);transition:transform .5s cubic-bezier(.34,1.56,.64,1),margin .5s}
+.rkstrip .rk.at{transform:scale(1.6);z-index:1;margin:0 6px}
+@media (max-height:420px){.rklad{position:absolute;top:62px;left:8px;z-index:3;min-height:36px}#rankup .rkf{--fs:104px}#rankup .h2{font-size:22px}#rankup .rkname{font-size:18px;padding:0 18px}#rankup{gap:5px}.rkstrip{padding:3px 10px}.rkstrip .rk{--rs:18px}#rankup .btn{min-height:38px}}
 /* ---- race between online players: invitation bar, launch, track at the bottom, results ---- */
 :root{--trk:50px;--inv:62px}
 @media (max-height:420px){:root{--trk:42px;--inv:52px}}
@@ -1684,7 +1824,7 @@ body.toy .run .plus{display:grid;place-items:center;width:18px;height:18px;paddi
 body.toy .run .plus .ic{width:12px;height:12px}
 /* ---- the launch and the results: cards on a dimmed screen, the title in white ---- */
 body.toy .rov{background:rgba(46,35,80,.6);color:var(--ink)}
-body.toy #podium .h2{color:#fff;background:none;box-shadow:none;padding:0;text-shadow:0 2px 0 rgba(12,34,96,.6)}
+body.toy #podium .h2,body.toy #rankup .h2{color:#fff;background:none;box-shadow:none;padding:0;text-shadow:0 2px 0 rgba(12,34,96,.6)}
 body.toy .rov .big{color:var(--ink);background:var(--surface);box-shadow:var(--e3)}
 body.toy .rp{border-radius:var(--r-m);box-shadow:var(--e2)}
 body.toy .rp.me{box-shadow:0 0 0 4px var(--accent),var(--e2)}
@@ -5179,6 +5319,22 @@ var TrollLogic = (function () {
   ].map(function (x) { return { slot: x[0], id: x[1], e: x[2], name: x[3], price: x[4] * 2 }; }).sort(function (a, b) { return a.price - b.price; });
   var ITEM = {};
   ITEMS.forEach(function (it) { ITEM[it.id] = it; });
+  // ---- the price ladder (the number in the catalogue above only gives the ORDER). About half of what the shop sells is cheap, 10 to 60 coins;
+  // the other half climbs in steps that grow, 80 to 700; the living animals are the dearest things of the shop and the lion, at 1000, is the top.
+  // (Before this the whole shop cost about 2,700 coins and children who had 4,000 to 7,000 could buy all of it; now it costs about 15,000.)
+  // What a child already owns stays theirs and no coin is taken. A pet that is no longer sold (item.off) keeps its old price.
+  var PET_PRICE = { chick: 150, puppy: 300, kitty: 300, monkey: 400, croc: 600, elephant: 800, lion: 1000 }, PRICE_LOW = [10, 60], PRICE_HIGH = [80, 700];
+  (function () {
+    var rest = ITEMS.filter(function (it) { return it.price && it.slot !== 'pet'; }); // already in the order of the catalogue prices (a stable sort)
+    var sold = rest.length + Object.keys(PET_PRICE).length, low = Math.min(rest.length, Math.round(sold / 2)), high = rest.length - low;
+    function nice(v) { var st = v < 100 ? 5 : v < 300 ? 10 : 50; return Math.round(v / st) * st; }
+    rest.forEach(function (it, i) {
+      it.price = i < low ? nice(PRICE_LOW[0] + (PRICE_LOW[1] - PRICE_LOW[0]) * i / Math.max(1, low - 1))
+        : nice(PRICE_HIGH[0] * Math.pow(PRICE_HIGH[1] / PRICE_HIGH[0], (i - low) / Math.max(1, high - 1)));
+    });
+    Object.keys(PET_PRICE).forEach(function (id) { ITEM[id].price = PET_PRICE[id]; });
+    ITEMS.sort(function (a, b) { return a.price - b.price; });
+  })();
   var EMOJI_SLOTS = ['hat', 'face', 'hand', 'pet'];
   // ---- task "pets": seven pets are living toy animals. PET3: item id -> [the animal of assets/map3d/pets3d.js, its colour variant]; the item gets
   // .pet3 (the animal: the name of its pictures assets/pets/<animal>.webp and <animal>_s.webp) and .pv (the variant). Ids, names and prices of the items
@@ -5372,8 +5528,8 @@ var TrollLogic = (function () {
   function rollItem(items, rng) {
     rng = rng || Math.random;
     var left = ITEMS.filter(function (it) { return !it.off && (items || []).indexOf(it.id) < 0; }); // (task "animals": never an item that is no longer for sale)
-    var cheap = left.filter(function (it) { return it.price <= 40; });
-    return left.length ? pick(rng, cheap.length ? cheap : left).id : null;
+    var cheap = left.filter(function (it) { return it.price <= PRICE_LOW[1]; }); // only from the cheap half of the shop: the dear things are saved for, never handed out
+    return cheap.length ? pick(rng, cheap).id : null;
   }
 
   var START_LEVEL = 3; // a new player starts each topic at the third house of their own grade
@@ -5478,7 +5634,7 @@ var TrollLogic = (function () {
   function shiftOf(t) { return t.shift || 0; }
   function newState(grade) {
     grade = Math.max(1, Math.min(4, grade | 0 || 2));
-    var s = { v: 4, grade: grade, levels: {}, hists: {}, recent: {}, prog: {}, boss: {}, intro: {}, streak: 0, lastDay: '', stars: 0, rounds: 0, owned: [], dress: {}, coins: 0, items: FREE_ITEMS.slice(), lastGift: '', lastRace: '', xp: 0, mute: false, music: true, buddy: null };
+    var s = { v: 4, grade: grade, levels: {}, hists: {}, recent: {}, prog: {}, boss: {}, intro: {}, streak: 0, lastDay: '', stars: 0, rounds: 0, owned: [], dress: {}, coins: 0, items: FREE_ITEMS.slice(), lastGift: '', lastRace: '', xp: 0, ss: 0, rk: 0, mute: false, music: true, buddy: null };
     TOPICS.forEach(function (t) { s.levels[t.id] = startLevel(t, grade); s.hists[t.id] = []; s.recent[t.id] = []; s.prog[t.id] = []; s.boss[t.id] = {}; });
     return s;
   }
@@ -5514,6 +5670,8 @@ var TrollLogic = (function () {
     s.lastDay = day(o.lastDay);
     s.lastGift = day(o.lastGift);
     s.xp = o.xp == null ? int(o.stars, 0, 1000000, 0) * 3 : int(o.xp, 0, 10000000, 0); // players from before the points existed get an estimate
+    s.ss = Math.max(s.stars, int(o.ss, 0, 1e9, 0)); // the success stars (see RANKS): a save from before them starts from the stars of the houses
+    s.rk = int(o.rk, 0, RANKS.length, 0); // the rank whose celebration was already shown (0: none yet)
     s.lastRace = typeof o.lastRace === 'string' && /^r\d{9}$/.test(o.lastRace) ? o.lastRace : '';
     s.mute = o.mute === true;
     s.music = o.music !== false;
@@ -5786,6 +5944,25 @@ var TrollLogic = (function () {
     return { friend: friend(state), journey: journey(state), recent: recent, pages: pages };
   }
 
+  // ---- ranks: fourteen steps by ONE number, the score = experience points + success stars ----
+  // state.ss: one success star for every exercise that was right at the FIRST try, with no ceiling. A page from before
+  // the field starts from the stars of the houses (state.stars), and the number is never below them. The stars of the houses themselves
+  // (state.stars, at most nine a house) are not touched: the map, the hair styles and the counter of the top bar still use them.
+  // A child who guesses gets one point for an exercise, a child who is right at once gets two.
+  // The steps: the second rank after about ten minutes of play (about 40 points), every rank asks about 1.6 times the one before it.
+  var RANKS = [[0, 'מִתְלַמֵּד'], [40, 'חָנִיךְ'], [105, 'מִתְאַמֵּן'], [210, 'מְיֻמָּן'], [375, 'מְנֻסֶּה'], [640, 'מֻמְחֶה'], [1065, 'מַאסְטֶר'], [1745, 'אַלּוּף'], [2830, 'גִּבּוֹר'], [4570, 'אַגָּדָה'],
+    [7320, 'טִיטָאן'], [11720, 'שַׁלִּיט'], [18760, 'קֵיסָר'], [30020, 'מֶלֶךְ הַטְּרוֹלִים']].map(function (x, i) { return { n: i + 1, min: x[0], name: x[1] }; });
+  function cnt0(v, hi) { v = Math.floor(+v); return isFinite(v) && v > 0 ? Math.min(hi, v) : 0; }
+  function succStars(state) { return Math.max(cnt0(state && state.ss, 1e9), cnt0(state && state.stars, 1e9)); }
+  function rankSum(xp, st) { return cnt0(xp, 1e9) + cnt0(st, 1e9); }
+  function rankScore(state) { return rankSum(state && state.xp, succStars(state)); }
+  // the rank of a score: its number (1..14), its name, where it starts, where the next one starts (null at the top) and how far along it is (0..1)
+  function rankOf(sc) {
+    sc = cnt0(sc, 1e12); var i = 0; while (i + 1 < RANKS.length && sc >= RANKS[i + 1].min) i++;
+    var r = RANKS[i], nx = RANKS[i + 1] || null;
+    return { n: r.n, name: r.name, min: r.min, next: nx ? nx.min : null, part: nx ? (sc - r.min) / (nx.min - r.min) : 1 };
+  }
+
   // ---- race between online players (the screens and the network are in the game script) ----
   var RACE = { QN: 20, /* the closed list: every racer gets this many exercises of their own grade */ GOAL: 300, MAX_MS: 600000, INVITE_MS: 15000, BEAT_MS: 20000, STALE_MS: 45000, COOL_MS: 0, /* no rest after a refusal: the same child can be invited again at once */ MAXP: 4, WIN_COINS: 30, PLAY_COINS: 10 };
   // What a correct answer is worth. It depends on where the child stands, not on the material: the furthest house that is
@@ -5831,6 +6008,7 @@ var TrollLogic = (function () {
     GIFT: GIFT, GIFT_IDS: GIFT_IDS, GIFT_GRADES: GIFT_GRADES, GOLD_ID: GOLD_ID, GOLD_BODY: GOLD_BODY, giftQ: giftQ, giftOn: giftOn, hasGold: hasGold, giveGold: giveGold,
     EXAM: EXAM, examParts: examParts, schoolYear: schoolYear, examPassed: examPassed, examPass: examPass, examOn: examOn, examNew: examNew, examRight: examRight, examNeed: examNeed, examWord: examWord,
     MALE: MALE, forBoy: forBoy,
+    RANKS: RANKS, succStars: succStars, rankSum: rankSum, rankScore: rankScore, rankOf: rankOf,
     RACE: RACE, racePoints: racePoints, raceRank: raceRank, raceDone: raceDone,
     ITEMS: ITEMS, ITEM: ITEM, EMOJI_SLOTS: EMOJI_SLOTS, PET3: PET3, PET_MAX: PET_MAX, forSale: forSale, petsOf: petsOf, petsAdd: petsAdd, petPut: petPut, petDrop: petDrop, buy: buy, priceOf: priceOf, fxOf: fxOf, setFx: setFx, goalOf: goalOf, setGoal: setGoal, roundReward: roundReward,
     loadProfiles: loadProfiles, addProfile: addProfile, removeProfile: removeProfile,
@@ -6967,7 +7145,7 @@ var TrollModels = (function () {
         var p = profiles.list.filter(function (x) { return x.id === m.to; })[0], raw = p && !p.loc ? rawOf(m.to) : null, st = raw ? L.loadState(raw) : null, row = null;
         if (st && st.owned.length && rows.some(function (x) { return !!x; })) {
           var b = buddyOf(st), d = JSON.stringify(st.dress[b] || {});
-          row = { n: (p.name || 'טְרוֹל').slice(0, 14), b: b == null ? GUIDE.id : b, d: d.length <= 200 ? d : '{}', g: Math.max(1, Math.min(4, st.grade)), xp: st.xp, st: st.stars, t: SV };
+          row = { n: (p.name || 'טְרוֹל').slice(0, 14), b: b == null ? GUIDE.id : b, d: d.length <= 200 ? d : '{}', g: Math.max(1, Math.min(4, st.grade)), xp: st.xp, st: Math.min(100000, L.succStars(st)), t: SV };
         }
         return (row ? rt.send('PUT', 'board/' + m.to, row) : Promise.resolve()).then(function () {
           return Promise.all(m.r.map(function (rid) { return Promise.all([rt.send('DELETE', 'board/' + rid), rt.send('DELETE', 'online/' + rid)]); }));
@@ -7727,6 +7905,7 @@ var TrollModels = (function () {
     cur = el; app.appendChild(el); build(el);
     if (TOY) document.body.setAttribute('data-k', el.classList.contains('map') || el.classList.contains('camp') ? 'map' : el.classList.contains('rmap') ? 'panel' : 'calm'); // which ground the world layer shows
     if (!raceRound && race && race.on && race.t0 && !race.over) quitRace();
+    if (here === 'home' || (el.classList.contains('map') && !el.classList.contains('endm'))) later(function () { if (cur === el) rankCheck(); }, 700);
     if (old) { sfx.whoosh(); old.classList.add('out'); setTimeout(function () { old.remove(); }, 320); }
   }
   function btn(text, cls, fn) { return h('button', { class: 'btn ' + (cls || ''), text: text, on: { click: function () { sfx.tap(); fn(); } } }); }
@@ -7833,7 +8012,8 @@ var TrollModels = (function () {
       var bs0 = noPet(bs), bud = h('button', { class: 'cbud', 'aria-label': bs.name + (fresh ? '' : ', חֲבֵרוּת ' + fr.level + ' מִתּוֹךְ 6') }); // the pet stands beside the companion
       var heart = fresh ? null : h('span', { class: 'fheart', 'aria-hidden': 'true' }, jart('heart'), h('b', { text: String(fr.level) })); // the friendship level, on the companion
       if (heart && mine != null) heart.appendChild(growChip(mine)); // task "village": the level stars of the companion, under its heart
-      var walk = h('span', { class: 'lfw' }), life = null; bud.appendChild(walk); if (heart) bud.appendChild(heart); // task "camp life": the troll itself is .lfw, which moves; the button and the heart keep the home spot
+      var walk = h('span', { class: 'lfw' }), life = null; bud.appendChild(walk); if (heart) bud.appendChild(heart);
+      if (state.owned.length) { var rkb = rankBadge(rankNow().n); rkb.classList.add('frank'); rkb.setAttribute('role', 'button'); rkb.setAttribute('tabindex', '0'); rkb.addEventListener('click', function (e) { e.stopPropagation(); sfx.tap(); ranks(); }); bud.appendChild(rkb); } // the plate of my rank, on the companion: a tap opens the ladder of the ranks // task "camp life": the troll itself is .lfw, which moves; the button and the heart keep the home spot
       function paint(mood, op) { op = op || {}; op.mood = mood || campMood(); walk.innerHTML = A.trollSVG(bs0, op); if (life && life.pose3) life.pose3(op.mood, op.look); } // (task "world3d": the 3D troll of the 3D camp takes the same mood)
       function trick(name) { bud.classList.add('tr-' + name); later(function () { bud.classList.remove('tr-' + name); }, 1200); if (life && life.act3) life.act3(name === 'wave' ? 'wave' : name === 'big' ? 'jump' : 'nod'); }
       paint();
@@ -9810,7 +9990,7 @@ var TrollModels = (function () {
           sfx.correct(combo); var c = center(b); burst(c[0], c[1], 12 + combo * 2);
           mood('cheer', combo >= 3 ? combo + ' בְּרֶצֶף! ' + praise() : res.firstTry ? praise() : line('after', AFTER));
           var hs = state.hists[q.topic]; hs.push(res.firstTry); state.hists[q.topic] = hs.slice(-5);
-          state.coins += res.firstTry ? 2 : 1; state.xp += 1; // one experience point for every exercise that was solved
+          state.coins += res.firstTry ? 2 : 1; state.xp += 1; if (res.firstTry) state.ss = L.succStars(state) + 1; // one experience point for every exercise that was solved, and a success star when it was right at the first try
           tv.solvedAt = Date.now();
           try { raceScore(q, res, cfg); } catch (e) { report('raceScore: ' + (e && e.stack || e)); }
           try { flyStar(b, el.querySelector('.coinchip'), function () { bumpStars(el); }, '🪙'); } catch (e) { report('flyStar: ' + (e && e.stack || e)); }
@@ -11666,13 +11846,224 @@ var TrollModels = (function () {
     document.body.appendChild(ov);
     sfx.win(); confetti(won ? 140 : 60); if (won) fireworks(7);
   }
-  // ---- ranking: every public player, by experience points (one for every solved exercise), then by stars ----
+  // ---------- the pictures of the ranks, drawn in code: a glossy plate in the colour of the rank with the object of the rank standing out of it.
+  // One light, from the upper left; every part has an outline in a dark tone of its own colour, so it stays readable at 36 px.
+  // The parts that move in the one-shot of each object carry a class (CSS: RK-ANIM). viewBox 0 0 64 64. ----------
+  var RankArt = (function () {
+    var GOLD = '<linearGradient id="rkG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4b8"/><stop offset=".5" stop-color="#f7c938"/><stop offset="1" stop-color="#dc9d00"/></linearGradient>';
+    function lg(id, a, b, c) { return '<linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + a + '"/><stop offset=".5" stop-color="' + b + '"/><stop offset="1" stop-color="' + c + '"/></linearGradient>'; }
+    function star(cx, cy, R, r, n) { // a star of n points (5 by default), the first point up
+      var p = [], i, a, k = n || 5;
+      for (i = 0; i < k * 2; i++) { a = Math.PI * i / k - Math.PI / 2; p.push((cx + Math.cos(a) * (i % 2 ? r : R)).toFixed(1) + ' ' + (cy + Math.sin(a) * (i % 2 ? r : R)).toFixed(1)); }
+      return 'M' + p.join('L') + 'Z';
+    }
+    function spark(x, y, s, cls) { return '<path class="sp ' + (cls || '') + '" d="' + star(x, y, s, s * 0.28, 4) + '" fill="#fff" stroke="#ffe27a" stroke-width=".8" stroke-linejoin="round"/>'; }
+    var O = ' stroke-width="2" stroke-linejoin="round" stroke-linecap="round"';
+    var IT = [
+      // 1 the seedling
+      function () {
+        return lg('rk1g', '#b9f59a', '#4fc24a', '#2a9a36') +
+          '<ellipse cx="32" cy="51" rx="13" ry="5" fill="#9a6a3f" stroke="#5a3719"' + O + '/><path d="M24 50c3-2 7-2 9-1" stroke="#c99a6a" stroke-width="2" stroke-linecap="round" fill="none"/>' +
+          '<g class="p-grow"><path d="M32 50V29" stroke="#1f6e2a" stroke-width="5" stroke-linecap="round"/><path d="M32 50V29" stroke="#4fc24a" stroke-width="2.5" stroke-linecap="round"/>' +
+          '<path class="p-l" d="M32 37C21 38 13 31 12 20c11-1 19 6 20 17Z" fill="url(#rk1g)" stroke="#1f6e2a"' + O + '/>' +
+          '<path class="p-r" d="M32 31c0-12 8-19 20-19 0 13-8 20-20 19Z" fill="url(#rk1g)" stroke="#1f6e2a"' + O + '/>' +
+          '<path d="M17 24l9 8M47 17l-9 9" stroke="#e2ffd2" stroke-width="1.6" stroke-linecap="round" opacity=".9"/></g>';
+      },
+      // 2 the backpack
+      function () {
+        return lg('rk2g', '#8cc4ff', '#2f7fe6', '#1c5fc0') +
+          '<g class="p-bag"><path d="M25 19c0-10 14-10 14 0" fill="none" stroke="#143f85" stroke-width="5" stroke-linecap="round"/><path d="M25 19c0-10 14-10 14 0" fill="none" stroke="#5fa0f2" stroke-width="2" stroke-linecap="round"/>' +
+          '<rect x="14" y="17" width="36" height="39" rx="12" fill="url(#rk2g)" stroke="#143f85"' + O + '/>' +
+          '<path d="M14.500 31c11 6 24 6 35 0" fill="none" stroke="#143f85" stroke-width="2"/>' +
+          '<rect x="21" y="37" width="22" height="14" rx="5" fill="#a9d4ff" stroke="#143f85"' + O + '/><path d="M24 42h16" stroke="#143f85" stroke-width="1.6" stroke-linecap="round"/>' +
+          '<rect x="28.500" y="27" width="7" height="9" rx="2" fill="url(#rkG)" stroke="#a86f00" stroke-width="1.6"/>' +
+          '<path d="M20 25c2-3 5-4 8-4" stroke="#fff" stroke-opacity=".75" stroke-width="3" stroke-linecap="round" fill="none"/></g>';
+      },
+      // 3 the cap
+      function () {
+        return lg('rk3g', '#6f9bf2', '#2450b8', '#173a8c') +
+          '<g class="p-cap"><path d="M15 42c0-16 9-27 22-27s20 11 20 27c-14 3-28 3-42 0Z" fill="url(#rk3g)" stroke="#0b1f47"' + O + '/>' +
+          '<path d="M15 42c0-14 7-24 17-26-5 8-6 17-5 28-4 0-8-1-12-2Z" fill="#fff" stroke="#0b1f47"' + O + '/>' +
+          '<path d="M30 42c-11-1-21 1-27 5 4 6 19 7 31 0Z" fill="#12306b" stroke="#0b1f47"' + O + '/><path d="M8 46c5-2 11-3 17-3" stroke="#4f7ee0" stroke-width="1.6" stroke-linecap="round" fill="none"/>' +
+          '<circle cx="37" cy="14" r="3.200" fill="url(#rkG)" stroke="#a86f00" stroke-width="1.6"/>' +
+          '<path d="M42 21c5 3 8 8 9 14" stroke="#fff" stroke-opacity=".45" stroke-width="3" stroke-linecap="round" fill="none"/></g>';
+      },
+      // 4 the shield
+      function () {
+        return lg('rk4g', '#ffffff', '#d5dceb', '#98a4bf') +
+          '<g class="p-shield"><path d="M32 8l20 6v16c0 13-8 22-20 28-12-6-20-15-20-28V14Z" fill="url(#rk4g)" stroke="#55607a"' + O + '/>' +
+          '<path d="M32 14.500l14 4.200v11.500c0 9-5.500 15.800-14 20.800-8.500-5-14-11.800-14-20.800V18.700Z" fill="#f6f8ff" stroke="#aab4cc" stroke-width="1.6" stroke-linejoin="round"/>' +
+          '<path d="M32 14.500V51M18.500 30h27" stroke="#c9d1e4" stroke-width="2.4"/>' +
+          '<circle cx="32" cy="30" r="7" fill="url(#rkG)" stroke="#a86f00" stroke-width="2"/><circle cx="30" cy="28" r="2.200" fill="#fff" opacity=".8"/>' +
+          '<path d="M17 17l8-2.500" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"/></g>';
+      },
+      // 5 the sword
+      function () {
+        return lg('rk5g', '#ffffff', '#dbe4f3', '#9fb0cc') +
+          '<g transform="rotate(45 32 32)"><g class="p-sword"><path d="M32 0l5.500 9v31h-11V9Z" fill="url(#rk5g)" stroke="#4b5874"' + O + '/><path d="M32 9v29" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>' +
+          '<rect x="18" y="39" width="28" height="6.500" rx="3.200" fill="url(#rkG)" stroke="#a86f00" stroke-width="2"/>' +
+          '<rect x="28.800" y="45" width="6.400" height="11" rx="2" fill="#9a5a2c" stroke="#54300f" stroke-width="2"/><path d="M29 49h6M29 52.500h6" stroke="#54300f" stroke-width="1.2"/>' +
+          '<circle cx="32" cy="59.500" r="4" fill="url(#rkG)" stroke="#a86f00" stroke-width="2"/></g></g>' + spark(12, 14, 5, 'p-tw');
+      },
+      // 6 the medal
+      function () {
+        return '<g class="p-medal"><path d="M21 6h9l6 22h-9Z" fill="#ef4444" stroke="#86121c"' + O + '/><path d="M43 6h-9l-6 22h9Z" fill="#ff8a8a" stroke="#86121c"' + O + '/>' +
+          '<circle cx="32" cy="41" r="15.500" fill="url(#rkG)" stroke="#a86f00" stroke-width="2"/><circle cx="32" cy="41" r="11.500" fill="none" stroke="#fff8d6" stroke-width="1.6"/>' +
+          '<path d="' + star(32, 41, 8, 3.4) + '" fill="#fff8d6" stroke="#a86f00" stroke-width="1.4" stroke-linejoin="round"/>' +
+          '<path d="M21 34c2-4 5-6 9-7" stroke="#fff" stroke-opacity=".8" stroke-width="2.6" stroke-linecap="round" fill="none"/></g>';
+      },
+      // 7 the magic wand
+      function () {
+        return '<g class="p-wand"><path d="M14 56L37 27" stroke="#1e1930" stroke-width="8" stroke-linecap="round"/><path d="M14 56L37 27" stroke="#5b4a8a" stroke-width="4.5" stroke-linecap="round"/><path d="M31 34.500l6-7.500" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>' +
+          '<path class="p-star" d="' + star(42, 20, 13, 5.6) + '" fill="url(#rkG)" stroke="#a86f00"' + O + '/><path d="M37 15l4-3" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".9"/></g>' +
+          spark(17, 18, 5.5, 'p-tw') + spark(54, 42, 4.5, 'p-tw t2') + spark(26, 8, 3.5, 'p-tw t3');
+      },
+      // 8 the cup
+      function () {
+        return '<g class="p-cup"><path d="M18 17h-7c0 11 5 17 12 18M46 17h7c0 11-5 17-12 18" fill="none" stroke="#a86f00" stroke-width="6.500" stroke-linecap="round"/><path d="M18 17h-7c0 11 5 17 12 18M46 17h7c0 11-5 17-12 18" fill="none" stroke="#f7c938" stroke-width="2.800" stroke-linecap="round"/>' +
+          '<path d="M16 9h32v15c0 10-7 17-16 17s-16-7-16-17Z" fill="url(#rkG)" stroke="#a86f00"' + O + '/>' +
+          '<rect x="28.500" y="40" width="7" height="8" fill="#e0a400" stroke="#a86f00" stroke-width="2"/><rect x="20" y="47" width="24" height="9" rx="3.500" fill="url(#rkG)" stroke="#a86f00" stroke-width="2"/>' +
+          '<path d="' + star(32, 24, 7, 3) + '" fill="#fff8d6" stroke="#c98a00" stroke-width="1.2" stroke-linejoin="round"/>' +
+          '<path d="M21 14v9" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85"/></g>' + spark(53, 9, 4.5, 'p-tw');
+      },
+      // 9 the hero: a gold shield with a star and wings
+      function () {
+        var w = '<path d="M18 22C11 15 4 17 1 24c4 0 6 2 6.500 5 3-1 5.500 0 6.500 3 1.500-1 3-1 4.500-.5Z" fill="#fff" stroke="#7f8aa6"' + O + '/><path d="M7 23c3-1 6 0 9 2" stroke="#c9d1e4" stroke-width="1.5" stroke-linecap="round" fill="none"/>';
+        return '<g class="p-wing l">' + w + '</g><g transform="translate(64 0) scale(-1 1)"><g class="p-wing r">' + w + '</g></g>' +
+          '<g class="p-shield"><path d="M32 10l16 5v13c0 12-6.500 19-16 24-9.500-5-16-12-16-24V15Z" fill="url(#rkG)" stroke="#a86f00"' + O + '/>' +
+          '<path class="p-star" d="' + star(32, 29, 9.5, 4) + '" fill="#ef4444" stroke="#86121c" stroke-width="1.8" stroke-linejoin="round"/>' +
+          '<path d="M20 18l7-2.200" stroke="#fff" stroke-width="2.800" stroke-linecap="round" opacity=".9"/></g>';
+      },
+      // 10 the flame of the legend (blue: it stands on bronze)
+      function () {
+        return lg('rk10g', '#b6f1ff', '#3d9bf0', '#2a55d8') +
+          '<g class="p-flame"><path d="M33 4c2 10 14 15 14 31 0 11-7 20-15 20s-15-9-15-20c0-6 3-11 7-14 0 5 1.500 8 4 8-1-9 0-18 5-25Z" fill="url(#rk10g)" stroke="#1b3f9a"' + O + '/>' +
+          '<path class="p-in" d="M32 27c2 5 8 8 8 16 0 6-3.500 10-8 10s-8-4-8-10c0-4 2-7 4-9 .5 2.500 1.500 4 3 4-1-4-.5-8 1-11Z" fill="#effcff" stroke="#8fdcff" stroke-width="1.5" stroke-linejoin="round"/>' +
+          '<path d="M22 33c0-4 1.500-7 3.500-9" stroke="#fff" stroke-width="2.400" stroke-linecap="round" opacity=".7" fill="none"/></g>' + spark(52, 14, 4, 'p-tw') + spark(11, 44, 3.5, 'p-tw t2');
+      },
+      // 11 the rocket
+      function () {
+        return lg('rk11g', '#ffffff', '#f1f4fb', '#b9c4da') +
+          '<g transform="rotate(45 32 32)"><g class="p-rocket"><path class="p-fire" d="M26 50c0 7 3.500 11 6 14 2.500-3 6-7 6-14Z" fill="#ffb02e" stroke="#d96a00"' + O + '/><path class="p-fire" d="M29.500 50c0 4 1.500 6 2.500 8 1-2 2.500-4 2.500-8Z" fill="#fff3a8"/>' +
+          '<path d="M22 35L12 46v7l11-5ZM42 35l10 11v7l-11-5Z" fill="#ef4444" stroke="#86121c"' + O + '/>' +
+          '<path d="M32 2c8.500 7.500 12 19 12 30 0 7-1 13-3 18H23c-2-5-3-11-3-18C20 21 23.500 9.500 32 2Z" fill="url(#rk11g)" stroke="#55607a"' + O + '/>' +
+          '<path d="M32 2c4.500 4 7.600 9 9.600 14.500H22.400C24.400 11 27.500 6 32 2Z" fill="#ef4444" stroke="#86121c"' + O + '/>' +
+          '<circle cx="32" cy="28" r="6.500" fill="#5fc8ff" stroke="#1b4fa8" stroke-width="2"/><circle cx="30" cy="26" r="2" fill="#fff" opacity=".85"/>' +
+          '<path d="M25 22c-1 5-1 12 0 20" stroke="#fff" stroke-width="2.400" stroke-linecap="round" opacity=".9" fill="none"/></g></g>';
+      },
+      // 12 the planet with its ring
+      function () {
+        return lg('rk12g', '#e2c6ff', '#9a5cf0', '#642cc0') +
+          '<g transform="rotate(-18 32 33)"><g class="p-planet"><ellipse cx="32" cy="33" rx="29" ry="8.500" fill="none" stroke="#86123f" stroke-width="7"/><ellipse cx="32" cy="33" rx="29" ry="8.500" fill="none" stroke="#ff7ab8" stroke-width="4"/>' +
+          '<circle cx="32" cy="33" r="17.500" fill="url(#rk12g)" stroke="#431a8a" stroke-width="2"/>' +
+          '<path d="M16 27c9 3 22 3 31-1M18 40c8 2 18 2 26-1" stroke="#c9a6ff" stroke-width="2.600" stroke-linecap="round" opacity=".65" fill="none"/>' +
+          '<path d="M21 25c2-4 5-6 9-7" stroke="#fff" stroke-width="2.800" stroke-linecap="round" opacity=".85" fill="none"/>' +
+          '<path d="M3 33a29 8.500 0 0 0 58 0" fill="none" stroke="#86123f" stroke-width="7" stroke-linecap="round"/><path d="M3 33a29 8.500 0 0 0 58 0" fill="none" stroke="#ff7ab8" stroke-width="4" stroke-linecap="round"/><path d="M12 38.500c6 1.500 13 2.300 20 2.300" stroke="#ffd0e6" stroke-width="1.5" stroke-linecap="round" fill="none"/></g></g>' +
+          spark(52, 10, 4.5, 'p-tw') + spark(9, 54, 3.5, 'p-tw t2');
+      },
+      // 13 the diamond
+      function () {
+        return lg('rk13g', '#ffffff', '#dbe7ff', '#9db6f5') +
+          '<g class="p-gem"><path d="M9 24l11-14h24l11 14-23 32Z" fill="url(#rk13g)" stroke="#27408b"' + O + '/>' +
+          '<path d="M38 24h17L32 56Z" fill="#7f9df0" opacity=".6"/><path d="M20 10l6 14H9Z" fill="#fff" opacity=".85"/><path d="M32 10l6 14H26Z" fill="#c4d6ff" opacity=".8"/>' +
+          '<path d="M9 24h46M20 10l6 14 6-14 6 14 6-14M26 24l6 32 6-32" fill="none" stroke="#27408b" stroke-width="1.500" stroke-linejoin="round" stroke-opacity=".75"/></g>' +
+          spark(53, 9, 5.5, 'p-tw') + spark(8, 42, 4, 'p-tw t2') + spark(50, 50, 3, 'p-tw t3');
+      },
+      // 14 the crown
+      function () {
+        return '<g class="p-crown"><path d="M7 24l9 11 5-17 6 12 5-21 5 21 6-12 5 17 9-11-5 27H12Z" fill="url(#rkG)" stroke="#a86f00"' + O + '/>' +
+          '<rect x="11" y="46" width="42" height="10" rx="3.500" fill="url(#rkG)" stroke="#a86f00" stroke-width="2"/>' +
+          '<circle cx="7" cy="23" r="3.400" fill="url(#rkG)" stroke="#a86f00" stroke-width="1.600"/><circle cx="57" cy="23" r="3.400" fill="url(#rkG)" stroke="#a86f00" stroke-width="1.600"/><circle cx="21" cy="17" r="3.400" fill="url(#rkG)" stroke="#a86f00" stroke-width="1.600"/><circle cx="43" cy="17" r="3.400" fill="url(#rkG)" stroke="#a86f00" stroke-width="1.600"/>' +
+          '<circle cx="32" cy="8.500" r="4.200" fill="#ef4444" stroke="#86121c" stroke-width="1.600"/><circle cx="30.800" cy="7.300" r="1.300" fill="#fff" opacity=".85"/>' +
+          '<circle class="p-jw" cx="32" cy="51" r="3.400" fill="#ef4444" stroke="#86121c" stroke-width="1.400"/><circle class="p-jw t2" cx="21" cy="51" r="2.700" fill="#3d9bf0" stroke="#124f97" stroke-width="1.400"/><circle class="p-jw t3" cx="43" cy="51" r="2.700" fill="#4fc24a" stroke="#1c6e27" stroke-width="1.400"/>' +
+          '<path d="M14 34l3 12" stroke="#fff" stroke-width="2.600" stroke-linecap="round" opacity=".8"/></g>' + spark(54, 8, 4.5, 'p-tw') + spark(10, 10, 3.5, 'p-tw t2');
+      }
+    ];
+    // the whole emblem of rank n: the plate takes its colours from the class rkN (the variables --a --b --c --e), the object stands on it
+    function svg(n) {
+      return '<svg class="rka rka' + n + '" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><defs>' + GOLD +
+        '<linearGradient id="rkP' + n + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--a)"/><stop offset=".55" style="stop-color:var(--b)"/><stop offset="1" style="stop-color:var(--c)"/></linearGradient>' +
+        '<clipPath id="rkC"><circle cx="32" cy="32" r="26"/></clipPath></defs>' +
+        '<g class="pl"><circle cx="32" cy="35" r="26" style="fill:var(--e)"/><circle cx="32" cy="32" r="26" fill="url(#rkP' + n + ')"/>' +
+        '<circle cx="32" cy="32" r="22.500" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>' + (n >= 10 ? '<circle cx="32" cy="32" r="24.700" fill="none" style="stroke:' + (n === 14 ? '#ffd84d' : 'var(--e)') + '" stroke-width="1.300"/>' : '') +
+        '<path d="M11 24A23 23 0 0 1 36 9.300" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="3.500" stroke-linecap="round"/>' +
+        '<g clip-path="url(#rkC)"><g transform="rotate(20 32 32)"><rect class="shine" x="-34" y="-10" width="15" height="90" fill="#fff" opacity=".6"/></g></g></g>' +
+        '<g transform="translate(32 33) scale(.84) translate(-32 -33)"><g class="it">' + IT[n - 1]() + '</g></g></svg>';
+    }
+    return { svg: svg, count: IT.length };
+  })();
+  // ---------- ranks (L.RANKS): the plate, the frame around a troll, the ladder that everybody can see, and the celebration of a new rank ----------
+  function rankNow() { return L.rankOf(L.rankScore(state)); }
+  function rankBadge(n, tag) { var b = h(tag || 'span', { class: 'rk rk' + n, 'data-rk': n, html: RankArt.svg(n) }); b.setAttribute(tag ? 'aria-label' : 'title', 'דַּרְגָּה ' + n + ': ' + L.RANKS[n - 1].name); if (!tag) b.setAttribute('role', 'img'); return b; }
+  function rankFrame(n, svg) { return h('span', { class: 'rkf rk' + n, 'data-rk': n }, h('span', { class: 'in', html: svg }), rankBadge(n)); }
+  // the one-shot of an emblem (the plate pops, the object does its move); live: afterwards it keeps the quiet idle (for the ONE main emblem of a screen)
+  function rankPlay(b, live) {
+    var sv = b && b.querySelector('.rka'); if (!sv || reduced) return;
+    sv.classList.remove('live'); restart(sv, 'go');
+    setTimeout(function () { sv.classList.remove('go'); if (live) sv.classList.add('live'); }, 2100);
+  }
+  function myTroll(mood) { return A.trollSVG(buddySpec(), mood ? { mood: mood } : undefined); }
+  function ranks(back) {
+    setMusic('home');
+    show(function (el) {
+      here = 'ranks'; el.classList.add('tpl', 'rks');
+      el.appendChild(topBar(true, back || home));
+      var r = rankNow(), sc = L.rankScore(state), info = h('div', { class: 'rkinfo' });
+      info.appendChild(h('span', { class: 'rkname', text: r.name }));
+      info.appendChild(h('span', { class: 'rksum' }, h('b', { class: 'num', text: String(sc) }), h('span', {}, icon('energy', 't'), h('span', { class: 'num', text: String(state.xp) })), h('span', {}, icon('star', 't'), h('span', { class: 'num', text: String(L.succStars(state)) }))));
+      if (r.next != null) info.appendChild(h('span', { class: 'rkbar', role: 'img', 'aria-label': sc + ' מִתּוֹךְ ' + r.next }, h('i', {}, h('u', { style: 'width:' + Math.round(r.part * 100) + '%' })), h('small', { class: 'num', text: sc + ' / ' + r.next }), rankBadge(r.n + 1)));
+      var mine = rankFrame(r.n, myTroll('happy'));
+      el.appendChild(h('div', { class: 'rkme' }, mine, info));
+      later(function () { rankPlay(mine.lastChild, true); }, 350);
+      var grid = h('div', { class: 'rkgrid' });
+      L.RANKS.forEach(function (k) {
+        var bd = rankBadge(k.n), c = h('button', { class: 'rkc' + (k.n === r.n ? ' me' : ''), 'data-rk': k.n, 'aria-label': 'דַּרְגָּה ' + k.n + ': ' + k.name }, bd, h('div', {}, h('b', { text: k.name }), h('small', { class: 'num', text: String(k.min) })), k.n < r.n ? h('span', { class: 'ok' }, icon('check')) : null);
+        c.addEventListener('click', function () { sfx.pop(); rankPlay(bd); }); // every rank can be seen moving, also the far ones: that is what to wish for
+        grid.appendChild(c);
+      });
+      el.appendChild(grid);
+    });
+  }
+  // A new rank is celebrated once, on the camp or on a map (never over an exercise, an end screen or a race). state.rk is the
+  // rank that was already celebrated; a player from before the ranks sees one celebration, of the rank they already have.
+  function rankUp(n, from) {
+    var old = document.getElementById('rankup'); if (old) old.remove();
+    var o = from && from < n && !reduced ? from : 0, r0 = o || n, dots = [], i;
+    var fr = rankFrame(r0, myTroll('cheer')), strip = h('div', { class: 'rkstrip', 'aria-hidden': 'true' }), name = h('div', { class: 'rkname', text: L.RANKS[r0 - 1].name });
+    for (i = 1; i <= L.RANKS.length; i++) { dots.push(rankBadge(i)); if (i === r0) dots[i - 1].classList.add('at'); strip.appendChild(dots[i - 1]); } // the whole ladder in one line: where I am, and what comes next
+    var burst = h('i', { class: 'rkburst' });
+    var ov = h('div', { class: 'rov rk' + n, id: 'rankup', 'data-fit': '1', 'data-rk': n },
+      h('div', { class: 'rkbg' }, h('i', { class: 'rkrays' })), h('h2', { class: 'h2', text: 'דַּרְגָּה חֲדָשָׁה!' }), h('div', { class: 'rkstage' }, burst, fr), name, strip);
+    function close() { ov.remove(); }
+    function boom() { // the new rank is here: light, sound, paper, and the companion jumps
+      fr.className = 'rkf rk' + n; fr.setAttribute('data-rk', n);
+      var b = rankBadge(n); fr.replaceChild(b, fr.lastChild); rankPlay(b, true);
+      name.textContent = L.RANKS[n - 1].name; restart(name, 'in');
+      dots.forEach(function (d, j) { d.classList.toggle('at', j === n - 1); });
+      ov.classList.add('lit'); restart(burst, 'go'); trollAct(fr, 'jump');
+      sfx.levelup(); confetti(120); fireworks(n >= 10 ? 7 : 4);
+    }
+    ov.appendChild(h('div', { class: 'row' },
+      h('button', { class: 'btn b2', on: { click: function () { sfx.tap(); close(); ranks(); } } }, icon('trophy', 't'), ' כָּל הַדְּרָגוֹת'),
+      btn('יֹפִי!', '', close)));
+    document.body.appendChild(ov);
+    // with a rank before it: the old plate trembles for a moment, then it turns into the new one
+    if (o) { fr.classList.add('shake'); sfx.pop(); setTimeout(function () { if (ov.parentNode) boom(); }, 950); } else boom();
+  }
+  function rankCheck() {
+    if (sandbox || !profiles.cur || !state || !state.owned.length || tv.round || race || document.getElementById('rankup') || document.getElementById('podium')) return;
+    var n = rankNow().n, was = state.rk || 0;
+    if (n <= was) return;
+    state.rk = n; save();
+    if (n > 1) rankUp(n, was);
+  }
+  // ---- ranking: every public player, by the score (experience points + success stars: L.rankSum), the same number the ranks use ----
   var boardT = 0;
   function pushBoard(force) {
     if (!CLOUD.rt || !rtOn() || !profiles.cur || !isPub() || !state.owned.length || LOCAL) return; // (the players of the automatic tests stay out of the ranking)
     if (!force && Date.now() - boardT < 30000) return;
     boardT = Date.now();
-    var v = me(); v.xp = state.xp; v.st = state.stars; v.t = SV;
+    var v = me(); v.xp = state.xp; v.st = Math.min(100000, L.succStars(state)); v.t = SV;
     rt.put('board/' + myRid(), v).catch(function () {});
   }
   function ridOf(id) { return /^p\d{9}$/.test(id) ? id : lsGet('trollVillage.rid.' + id) || ''; }
@@ -11682,19 +12073,20 @@ var TrollModels = (function () {
       here = 'board'; el.classList.add('tpl');
       el.appendChild(topBar(true, home));
       el.appendChild(h('h2', { class: 'h2', text: 'טַבְלַת הַדֵּרוּג' }));
+      el.appendChild(h('button', { class: 'rklad', on: { click: function () { sfx.tap(); ranks(board); } } }, rankBadge(rankNow().n), h('span', { text: 'כָּל הַדְּרָגוֹת' })));
       var list = h('div', { class: 'blist' }, h('div', { class: 'banner pmsg', text: 'רֶגַע...' }));
       el.appendChild(list);
       function num(x, hi) { x = Math.floor(+x); return isFinite(x) ? Math.max(0, Math.min(hi, x)) : 0; }
       function draw(v) {
         var rows = [], mine = myRid(), id, p, own = null;
         v = v && typeof v === 'object' ? v : {};
-        if (!raceDbg) { v[mine] = me(); v[mine].xp = state.xp; v[mine].st = state.stars; } // my own line is always up to date
-        for (id in v) { p = person(id, v[id]); if (p) { p.xp = num(v[id].xp, 10000000); p.st = num(v[id].st, 100000); rows.push(p); } }
-        rows.sort(function (a, b) { return b.xp - a.xp || b.st - a.st || (a.id < b.id ? -1 : 1); });
+        if (!raceDbg) { v[mine] = me(); v[mine].xp = state.xp; v[mine].st = Math.min(100000, L.succStars(state)); } // my own line is always up to date
+        for (id in v) { p = person(id, v[id]); if (p) { p.xp = num(v[id].xp, 10000000); p.st = num(v[id].st, 100000); p.sum = L.rankSum(p.xp, p.st); rows.push(p); } }
+        rows.sort(function (a, b) { return b.sum - a.sum || b.st - a.st || (a.id < b.id ? -1 : 1); }); // by the sum; equal sums: the one with more success stars first
         list.textContent = '';
         rows.slice(0, 100).forEach(function (p, i) {
           var r = h('div', { class: 'brow' + (p.id === mine ? ' me' : '') },
-            i < 3 ? h('b', { class: 'bp m' + (i + 1), 'aria-label': 'מָקוֹם ' + (i + 1) }, icon('medal')) : h('b', { class: 'bp', text: String(i + 1) }), h('span', { class: 'bt', html: trollOf(p) }), h('span', { class: 'bn', text: p.n }),
+            i < 3 ? h('b', { class: 'bp m' + (i + 1), 'aria-label': 'מָקוֹם ' + (i + 1) }, icon('medal')) : h('b', { class: 'bp', text: String(i + 1) }), rankFrame(L.rankOf(p.sum).n, trollOf(p)), h('b', { class: 'bsum num', text: String(p.sum), 'aria-label': p.sum + ' נְקֻדּוֹת' }), h('span', { class: 'bn', text: p.n }),
             h('small', { text: 'כִּתָּה ' + GRADE_HE[p.g] }), h('span', { class: 'bx' }, icon('energy', 't'), ' ' + p.xp), h('span', { class: 'bs' }, icon('star', 't'), ' ' + p.st));
           if (p.id === mine) own = r;
           list.appendChild(r);
@@ -11702,8 +12094,8 @@ var TrollModels = (function () {
         if (own && own.scrollIntoView) own.scrollIntoView({ block: 'nearest' });
       }
       if (raceDbg) {
-        var fake = {}; ['נֹעָה', 'אוּרִי', 'תָּמָר', 'דָּנִיֵּאל', 'מַאיָה', 'אִיתַי', 'שִׁירָה', 'עִדּוֹ', 'רוֹנִי', 'גַּל'].forEach(function (n, i) { fake['p30000000' + i] = { n: n, b: 5 + i * 37, d: '', g: 1 + i % 4, xp: 940 - i * 83, st: 120 - i * 9 }; });
-        fake[myRid()] = me(); fake[myRid()].xp = 510; fake[myRid()].st = 60;
+        var fake = {}; ['נֹעָה', 'אוּרִי', 'תָּמָר', 'דָּנִיֵּאל', 'מַאיָה', 'אִיתַי', 'שִׁירָה', 'עִדּוֹ', 'רוֹנִי', 'גַּל'].forEach(function (n, i) { fake['p30000000' + i] = { n: n, b: 5 + i * 37, d: '', g: 1 + i % 4, xp: [19000, 7400, 3100, 1900, 1150, 700, 430, 250, 140, 70][i], st: [12000, 4600, 1900, 1100, 650, 400, 270, 150, 80, 40][i] }; }); // one of every few ranks, the crown on top
+        fake[myRid()] = me(); fake[myRid()].xp = 510; fake[myRid()].st = 260;
         draw(fake); return;
       }
       fetch(CLOUD.rt + 'board.json?orderBy=%22xp%22&limitToLast=100').then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); })
@@ -11972,7 +12364,7 @@ var TrollModels = (function () {
           sfx.correct(combo); var c = center(g.open ? book.el.querySelector('.gblank') : book.el.querySelectorAll('.gopt')[v]); burst(c[0], c[1], 12 + combo * 2);
           mood('cheer', combo >= 3 ? combo + ' בְּרֶצֶף! ' + praise() : res.firstTry ? praise() : line('after', AFTER));
           var hs = state.hists[id] || []; hs.push(res.firstTry); state.hists[id] = hs.slice(-5);
-          state.coins += res.firstTry ? 2 : 1; state.xp += 1; tv.solvedAt = Date.now();
+          state.coins += res.firstTry ? 2 : 1; state.xp += 1; if (res.firstTry) state.ss = L.succStars(state) + 1; tv.solvedAt = Date.now();
           try { flyStar(ok, el.querySelector('.coinchip'), function () { bumpStars(el); }, '🪙'); } catch (e) { report('gift flyStar: ' + (e && e.stack || e)); }
           save(); later(advance, 1300);
         } else {
@@ -12082,7 +12474,7 @@ var TrollModels = (function () {
     var res = { parts: T.parts.map(function (P) { var ok = P.items.map(function (it, k) { return giftRight(it, P.ans[k]); }); return { id: P.id, items: P.items, ans: P.ans, ok: ok, right: ok.filter(function (x) { return x; }).length }; }) }, right = 0, all = 0, seen = [];
     res.parts.forEach(function (p) { right += p.right; all += p.items.length; state.recent[p.id] = (state.recent[p.id] || []).concat(p.items.map(function (x) { return x.key; })).slice(-10); });
     res.right = right; res.all = all; res.coins = 10 + 2 * right; res.gold = !L.hasGold(state);
-    state.coins += res.coins; state.xp += all; state.rounds++; state = L.updateStreak(state, L.todayStr());
+    state.coins += res.coins; state.xp += all; state.ss = L.succStars(state) + right; state.rounds++; state = L.updateStreak(state, L.todayStr());
     state = L.giveGold(state); res.gfrow = growBuddy();
     save(); GFT = null; GFL = res; tv.gres = { right: right, all: all, gold: res.gold, coins: res.coins };
     if (res.gold) giftGold(function () { giftSummary(res); }); else giftSummary(res);
@@ -12396,7 +12788,7 @@ var TrollModels = (function () {
     var res = { parts: T.parts.map(function (P) { var ok = P.items.map(function (it, k) { return L.examRight(it, P.ans[k]); }); return { id: P.id, name: P.name, ico: P.ico, items: P.items, ans: P.ans, ok: ok, right: ok.filter(function (x) { return x; }).length }; }) }, right = 0, all = 0;
     res.parts.forEach(function (p) { right += p.right; all += p.items.length; p.items.forEach(function (q) { if (state.recent[q.topic]) state.recent[q.topic] = state.recent[q.topic].concat([q.key]).slice(-10); }); });
     res.right = right; res.all = all; res.need = L.examNeed(all); res.pass = right >= res.need; res.coins = 10 + 2 * right; res.gold = res.pass && !L.hasGold(state); res.open = res.pass && !L.examPassed(state);
-    state.coins += res.coins; state.xp += all; state.rounds++; state = L.updateStreak(state, L.todayStr());
+    state.coins += res.coins; state.xp += all; state.ss = L.succStars(state) + right; state.rounds++; state = L.updateStreak(state, L.todayStr());
     if (res.pass) state = L.examPass(state);
     res.gfrow = growBuddy();
     save(); XMT = null; XML = res; tv.xres = { right: right, all: all, need: res.need, pass: res.pass, gold: res.gold, open: res.open, coins: res.coins };
@@ -12519,6 +12911,7 @@ var TrollModels = (function () {
     if (/[#&]coins=(\d+)/.test(hash)) state.coins = +/[#&]coins=(\d+)/.exec(hash)[1];
     if (/[#&]nstars=(\d+)/.test(hash)) state.stars = +/[#&]nstars=(\d+)/.exec(hash)[1]; // task "ds": long numbers in the counters of the top bar (&coins=9999&nstars=999&nxp=99999)
     if (/[#&]nxp=(\d+)/.test(hash)) state.xp = +/[#&]nxp=(\d+)/.exec(hash)[1];
+    if (/[#&]score=(\d+)/.test(hash)) { var hsc = +/[#&]score=(\d+)/.exec(hash)[1]; state.xp = Math.floor(hsc * 0.6); state.ss = hsc - state.xp; } // the ranks: a player with this score (&s=ranks&score=700, &rankup=5)
     hq('own').concat(hq('fx'), hq('wear')).forEach(function (x) { if (state.items.indexOf(x) < 0) state.items.push(x); });
     hq('fx').forEach(function (x) { state = L.setFx(state, L.ITEM[x].slot, x); });
     hq('wear').forEach(function (x) { var hb = state.owned.indexOf(state.buddy) >= 0 ? state.buddy : state.owned[0]; if (hb != null) { state.dress[hb] = state.dress[hb] || {}; if (L.ITEM[x].slot === 'pet') state = L.petPut(state, hb, x); else state.dress[hb][L.ITEM[x].slot] = x; } });
@@ -12648,6 +13041,7 @@ var TrollModels = (function () {
   else if (scr === 'gift') { gift(); if (/[#&]open=1/.test(hash)) cur.querySelector('.gift').click(); }
   else if (scr === 'subjects') subjects();
   else if (scr === 'village') village(vilDemoCard());
+  else if (scr === 'ranks') ranks();
   else if (scr === 'journal') journal((/[#&]pg=(\w+)/.exec(hash) || [])[1], /[#&]t=/.test(hash) ? ht : null);
   else if (scr === 'cloud') cloud(/noroom=1/.test(hash) ? noRoom([8, 1]) : '', /cj=1/.test(hash) ? 'code' : ''); // &noroom=1: the longest message of the screen
   else if (scr === 'onboard') { var hob = (/[#&]ob=(\w+)/.exec(hash) || [])[1] || 'mail'; onboard(hob === 'remind' ? 'remind' : 'first', hob); } // task "onboard": layout checks of the invitation to the account
@@ -12684,6 +13078,7 @@ var TrollModels = (function () {
   } else if (scr === 'who' || !profiles.cur) who();
   else { home(); syncNow(); presence.start(); }
   raceDebug();
+  if (/[#&]rankup=(\d+)/.test(hash)) rankUp(Math.max(1, Math.min(L.RANKS.length, +/[#&]rankup=(\d+)/.exec(hash)[1])), /[#&]rkfrom=1/.test(hash) ? +/[#&]rankup=(\d+)/.exec(hash)[1] - 1 : 0); // layout check of the celebration of a rank
   if (/pad=1/.test(hash) && tv.round) padDebug(); // layout check of the calculation sheet
   var jc = (/join=([A-Za-z0-9]{8})/.exec(hash) || [])[1]; // a link from another device
   if (jc && cloudOn()) {

@@ -223,7 +223,7 @@ console.log(n + ' test groups passed');
 t('prize accessories: one new item each time until all are collected', () => {
   const s = L.newState(); let k = 0;
   for (;;) { const it = L.rollItem(s.items, Math.random); if (!it) break; assert(!s.items.includes(it)); s.items.push(it); k++; }
-  assert.strictEqual(s.items.length, L.ITEMS.filter(it => !it.off).length); assert(k >= 10); // (task "animals": every item that is for sale; the flat pets are not)
+  assert.strictEqual(s.items.length, L.ITEMS.filter(it => !it.off && it.price <= 60).length); assert(k >= 10); // every item of the cheap half of the shop (the price ladder): the dear things are never handed out
   const ld = L.loadState('{"items":["wand","wand","bogus",5]}');
   assert.deepStrictEqual(Array.from(ld.items), ['none', 'bow', 'wand']);
   for (let i = 0; i < 200; i++) assert(L.ACCESSORIES.indexOf(L.trollFromId(i).acc) < 6);
@@ -249,11 +249,11 @@ t('shop: catalogue, buying, chest rewards', () => {
   assert.strictEqual(new Set(L.ITEMS.map(i => i.id)).size, L.ITEMS.length);
   for (const it of L.ITEMS) assert(['acc', 'hat', 'face', 'hand', 'pet', 'move', 'party'].includes(it.slot) && it.price >= 0 && it.name && (it.slot === 'acc') === (it.e === ''), it.id);
   for (const a of L.ACCESSORIES) assert(L.ITEM[a] && L.ITEM[a].slot === 'acc', a);
-  let s = L.newState(); s.coins = 25;
+  let s = L.newState(); s.coins = 45;
   assert.strictEqual(L.buy(s, 'unicorn').ok, false);           // too expensive
   assert.strictEqual(L.buy(s, 'bow').ok, false);               // already owned
   assert.strictEqual(L.buy(s, 'nope').ok, false);
-  const r = L.buy(s, 'ball'); assert(r.ok && r.state.coins === 5 && r.state.items.includes('ball') && s.coins === 25 && !s.items.includes('ball'));
+  const r = L.buy(s, 'ball'); assert(r.ok && r.state.coins === 5 && r.state.items.includes('ball') && s.coins === 45 && !s.items.includes('ball'));
   assert.strictEqual(L.buy(r.state, 'ball').ok, false);        // cannot buy twice
   let prev = 0;
   for (let st = 0; st <= 10; st++) { const w = L.roundReward(st); assert(w.coins >= prev && w.coins >= 10); prev = w.coins; }
@@ -262,13 +262,21 @@ t('shop: catalogue, buying, chest rewards', () => {
   // fixed prices: an item costs its own price, however many items the player already has (it used to rise 5% with every purchase)
   let p = L.newState(), before = L.priceOf(p, 'dragon'); p.coins = 100000;
   assert.strictEqual(L.priceOf(p, 'bow'), 0); assert.strictEqual(L.priceOf(p, 'nope'), 0); assert.strictEqual(before, 100);
-  const base = { apple: 10, ball: 20, flower: 16, crown: 50, tophat: 40, unicorn: 90, whale: 88, cup: 60 }; // the base prices before the change: nothing got dearer
+  const base = { apple: 10, ball: 40, flower: 25, crown: 270, tophat: 170, unicorn: 90, whale: 88, cup: 400, chick: 150, puppy: 300, kitty: 300, monkey: 400, croc: 600, elephant: 800, lion: 1000 }; // the price ladder (a pet that is no longer sold keeps its old price)
   for (const k in base) assert.strictEqual(L.priceOf(p, k), base[k], k);
   let spent = 0;
   for (const it of L.ITEMS.filter(i => i.price > 0 && i.id !== 'dragon')) { const c = L.priceOf(p, it.id); assert.strictEqual(c, it.price, it.id); const b = L.buy(p, it.id); assert(b.ok && b.state.coins === p.coins - c); p = b.state; spent += c; }
   assert.strictEqual(L.priceOf(p, 'dragon'), before, 'the last item costs what it cost at the start');
   assert.strictEqual(spent, L.ITEMS.filter(i => i.id !== 'dragon').reduce((a, i) => a + i.price, 0));
   // items that do something: victory moves and celebrations. None of them is a hat, and none touches coins, stars or exercises
+  // the price ladder: about half of what is sold costs 10 to 60, the rest climbs to 700, the living animals are dear and the lion (1000) is the dearest thing
+  const sold = L.ITEMS.filter(i => i.price > 0 && L.forSale(i.id)), cheap = sold.filter(i => i.price <= 60);
+  assert(cheap.length >= sold.length * 0.45 && cheap.length <= sold.length * 0.55, 'the cheap half: ' + cheap.length + ' of ' + sold.length);
+  assert.strictEqual(Math.min(...sold.map(i => i.price)), 10); assert.strictEqual(Math.max(...sold.map(i => i.price)), 1000);
+  assert.strictEqual(sold.filter(i => i.price === 1000).map(i => i.id).join(), 'lion'); assert(sold.filter(i => i.price > 700).every(i => i.slot === 'pet'));
+  assert(new Set(sold.filter(i => i.price > 60).map(i => i.price)).size >= 20, 'many steps on the way up');
+  assert(sold.reduce((a, i) => a + i.price, 0) > 12000, 'the whole shop costs more than the richest player has');
+  for (let i = 1; i < L.ITEMS.length; i++) assert(L.ITEMS[i].price >= L.ITEMS[i - 1].price, 'the catalogue is in the order of the prices');
   const acts = L.ITEMS.filter(i => i.slot === 'move' || i.slot === 'party');
   assert(acts.length >= 8 && acts.length <= 12, 'action items: ' + acts.length);
   for (const it of acts) { assert(it.price >= 40 && it.e && !L.EMOJI_SLOTS.includes(it.slot), it.id); assert.strictEqual(Object.keys(it).sort().join(), 'e,id,name,price,slot'); }
@@ -276,7 +284,7 @@ t('shop: catalogue, buying, chest rewards', () => {
   let f = L.newState(); assert.strictEqual(f.fx, undefined); assert.strictEqual(L.fxOf(f, 'move'), ''); assert.strictEqual(L.goalOf(f), null);
   assert.strictEqual(L.loadState(JSON.stringify(f)).fx, undefined, 'an old save gets no new field');
   assert.strictEqual(L.fxOf(L.setFx(f, 'move', 'spin'), 'move'), '', 'a move that is not owned cannot be equipped');
-  f.coins = 500; f = L.buy(f, 'spin').state; f = L.buy(f, 'pfire').state;
+  f.coins = 1500; f = L.buy(f, 'spin').state; f = L.buy(f, 'pfire').state;
   const coinsThen = f.coins;
   f = L.setFx(f, 'move', 'spin'); f = L.setFx(f, 'party', 'pfire');
   assert.strictEqual(L.fxOf(f, 'move'), 'spin'); assert.strictEqual(L.fxOf(f, 'party'), 'pfire'); assert.strictEqual(f.coins, coinsThen, 'equipping is free');
@@ -1516,5 +1524,21 @@ t('items: what a player did with a single item makes it easier or harder for tha
   assert(whole * 8 < 400000, 'eight such players: ' + whole * 8 + ' bytes of 1,048,576');
   console.log('   item memory at its cap: ' + worst + ' bytes; a whole saved state with it: ' + whole + ' bytes; eight players: ' + whole * 8 + ' bytes (the limit of a document is 1,048,576)');
   assert(JSON.stringify(LP.loadState(JSON.stringify(big)).it) === JSON.stringify(big.it), 'the capped memory survives loading');
+});
+t('ranks: fourteen steps by experience points + success stars; the success stars start from the stars of the houses and never fall below them', () => {
+  assert.strictEqual(L.RANKS.length, 14); assert.strictEqual(L.RANKS[0].min, 0); assert.strictEqual(L.RANKS[1].min, 40);
+  for (let i = 2; i < 14; i++) { const r = (L.RANKS[i].min - L.RANKS[i - 1].min) / (L.RANKS[i - 1].min - L.RANKS[i - 2].min); assert(r > 1.5 && r < 1.7, 'step ' + (i + 1) + ' asks ' + r + ' times the one before'); }
+  assert.deepStrictEqual([0, 39, 40, 104, 105, 4569, 4570, 30019, 30020, 1e9].map(x => L.rankOf(x).n), [1, 1, 2, 2, 3, 9, 10, 13, 14, 14]);
+  assert.deepStrictEqual([-5, NaN, 'x', null].map(x => L.rankOf(x).n), [1, 1, 1, 1], 'a broken number is the first rank');
+  let r = L.rankOf(60); assert.deepStrictEqual([r.n, r.min, r.next], [2, 40, 105]); assert(Math.abs(r.part - 20 / 65) < 1e-9); assert.strictEqual(L.rankOf(99999).next, null); assert.strictEqual(L.rankOf(99999).part, 1);
+  const s = L.newState(2); assert.strictEqual(L.rankScore(s), 0); assert.deepStrictEqual([s.ss, s.rk], [0, 0], 'a new player: no success stars, no rank celebrated');
+  s.xp = 30; s.stars = 12; assert.strictEqual(L.succStars(s), 12, 'before the field: the stars of the houses'); assert.strictEqual(L.rankScore(s), 42);
+  s.ss = 20; assert.strictEqual(L.rankScore(s), 50); s.stars = 25; assert.strictEqual(L.succStars(s), 25, 'never below the stars of the houses');
+  assert.strictEqual(L.rankSum(10, 5), 15); assert.strictEqual(L.rankSum(-3, 'a'), 0);
+  // loading: the two optional fields survive, junk is cleaned, and a save from before them has neither
+  let o = L.loadState(JSON.stringify(Object.assign(L.newState(2), { stars: 7, ss: 40, rk: 3 }))); assert.deepStrictEqual([o.ss, o.rk, o.stars], [40, 3, 7]);
+  o = L.loadState(JSON.stringify(Object.assign(L.newState(2), { stars: 7, ss: 2, rk: 99 }))); assert.deepStrictEqual([o.ss, o.rk], [7, 14]);
+  o = L.loadState(JSON.stringify(Object.assign(L.newState(2), { stars: 7 }))); assert.deepStrictEqual([o.ss, o.rk, o.stars], [7, 0, 7], 'a save from before the ranks starts from the stars of the houses');
+  const raw = JSON.stringify(o); assert.strictEqual(JSON.stringify(L.loadState(raw)), raw, 'loading a saved state gives the same text back');
 });
 console.log('all ' + n + ' passed (rounds)');

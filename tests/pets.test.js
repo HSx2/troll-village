@@ -9,13 +9,14 @@ const plain = x => JSON.parse(JSON.stringify(x));
 // every pet of the cart before this task, with its price in coins: none may disappear or change its price
 const OLD = { ladybug: 20, bee: 20, chick: 30, frog: 30, turtle: 36, hamster: 40, bunny: 44, puppy: 50, kitty: 50, penguin: 56, fox: 60, owl: 60, octopus: 64, panda: 70, dino: 80, unicorn: 90, dragon: 100,
   snail: 20, fish: 28, hen: 32, duck: 32, piggy: 40, cow: 44, squirrel: 44, hedgehog: 48, monkey: 52, koala: 56, parrot: 60, tiger: 68, dolphin: 72, zebra: 72, lion: 76, giraffe: 80, elephant: 84, whale: 88 };
+const NOW = { chick: 150, puppy: 300, kitty: 300, monkey: 400, croc: 600, elephant: 800, lion: 1000 }; // the price ladder of 2026-12-13: the living animals are the dearest things of the shop, the lion on top
 const LIVING = { puppy: 'dog', kitty: 'cat', chick: 'bird', monkey: 'monkey', lion: 'lion', croc: 'croc', elephant: 'elephant' };
 
 t('items: the seven living pets; every old pet is still there at its old price; the crocodile is the one new item', () => {
   const pets = L.ITEMS.filter(it => it.slot === 'pet');
-  for (const id in OLD) { assert(L.ITEM[id] && L.ITEM[id].slot === 'pet', id); assert.strictEqual(L.priceOf(L.newState(2), id), OLD[id], id); }
+  for (const id in OLD) { assert(L.ITEM[id] && L.ITEM[id].slot === 'pet', id); assert.strictEqual(L.priceOf(L.newState(2), id), id in NOW ? NOW[id] : OLD[id], id); }
   assert.deepStrictEqual(plain(pets.map(it => it.id).filter(id => !(id in OLD))), ['croc']);
-  assert.strictEqual(L.ITEM.croc.price, 64); assert(L.ITEM.croc.price > L.ITEM.monkey.price && L.ITEM.croc.price < L.ITEM.lion.price);
+  assert.strictEqual(L.ITEM.croc.price, 600); assert(L.ITEM.croc.price > L.ITEM.monkey.price && L.ITEM.croc.price < L.ITEM.lion.price);
   assert.deepStrictEqual(plain(Object.fromEntries(pets.filter(it => it.pet3).map(it => [it.id, it.pet3]))), Object.fromEntries(Object.keys(LIVING).sort((a, b) => L.ITEM[a].price - L.ITEM[b].price || pets.indexOf(L.ITEM[a]) - pets.indexOf(L.ITEM[b])).map(id => [id, LIVING[id]])));
   assert.strictEqual(new Set(Object.values(LIVING)).size, 7);
   for (const id in LIVING) { const it = L.ITEM[id]; assert(Number.isInteger(it.pv) && it.pv >= 0 && it.pv < 3, id); assert(it.name && it.e, id); }
@@ -107,8 +108,8 @@ t('the public record of a player (the dress of the companion as text, at most 20
 });
 
 t('the gift of the day can bring the crocodile like any other item; buying it costs its price once', () => {
-  let s = L.newState(2); s.coins = 64; const r = L.buy(s, 'croc'); assert(r.ok && r.state.coins === 0 && r.state.items.includes('croc'));
-  assert(!L.buy(r.state, 'croc').ok); s.coins = 63; assert(!L.buy(s, 'croc').ok);
+  let s = L.newState(2); s.coins = 600; const r = L.buy(s, 'croc'); assert(r.ok && r.state.coins === 0 && r.state.items.includes('croc'));
+  assert(!L.buy(r.state, 'croc').ok); s.coins = 599; assert(!L.buy(s, 'croc').ok);
 });
 
 // task "animals": the flat pets are no longer for sale, and nothing a child owns changes
@@ -120,7 +121,8 @@ t('the 29 flat pets are no longer for sale: still in the catalogue at their pric
   for (const id in LIVING) assert(L.forSale(id), id);
   assert(L.forSale('shades') && L.forSale('tophat') && !L.forSale('nothing'));
   const got = new Set(), have = L.newState(2).items.slice(); for (;;) { const id = L.rollItem(have, Math.random); if (!id) break; got.add(id); have.push(id); }
-  assert(flat.every(id => !got.has(id)), 'the surprise item of the gift is never a flat pet'); assert.strictEqual(got.size, L.ITEMS.filter(it => !it.off && it.price).length);
+  assert(flat.every(id => !got.has(id)), 'the surprise item of the gift is never a flat pet'); assert.strictEqual(got.size, L.ITEMS.filter(it => !it.off && it.price && it.price <= 60).length, 'the gift brings only things of the cheap half of the shop');
+  assert([...got].every(id => L.ITEM[id].slot !== 'pet' && L.ITEM[id].price <= 60), 'never an animal, never a dear thing');
   assert.strictEqual(L.rollItem(L.ITEMS.filter(it => !it.off).map(it => it.id), Math.random), null, 'everything that is for sale is owned: no item');
   // a child who owns flat pets, wears two of them and saves for a third
   let s = L.newState(2); s.owned = [5, 42]; s.buddy = 5; s.coins = 30; s.items = s.items.concat(['fox', 'dragon', 'owl', 'puppy']); s.dress = { 5: { pet: 'fox', pet2: 'dragon', hat: 'tophat' }, 42: { pet: 'owl' } }; s.items.push('tophat'); s.fx = { goal: 'unicorn' };
@@ -133,7 +135,7 @@ t('the 29 flat pets are no longer for sale: still in the catalogue at their pric
   assert.strictEqual(JSON.stringify(L.loadState(JSON.stringify(r))), JSON.stringify(r));
 });
 t('the glasses have no category of their own, and nothing about the items changed: same ids, slot and prices', () => {
-  const FACE = { specs: 16, goggles: 24, shades: 28, diving: 32, mask: 40 };
+  const FACE = { specs: 25, goggles: 50, shades: 55, diving: 100, mask: 180 };
   assert.deepStrictEqual(plain(L.ITEMS.filter(it => it.slot === 'face').map(it => it.id)), Object.keys(FACE));
   for (const id in FACE) { assert.strictEqual(L.priceOf(L.newState(2), id), FACE[id], id); assert(L.forSale(id)); }
   assert(L.EMOJI_SLOTS.indexOf('face') >= 0, 'still its own slot on the troll');
