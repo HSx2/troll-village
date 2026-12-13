@@ -436,7 +436,7 @@
     S.add('pop', txt(xs(0), Y + 20, 0, 15, C.ink) + txt(xs(n), Y + 20, fmt(inner), 15, C.a), 0.3).wait(0.9);
     t0 = S.t + 0.3;
     for (i = 0; i < n; i++) legs.push({ t: t0 + i * beat, d: Math.min(0.55, beat * 0.9), dx: w, hop: hh + 4 });
-    S.raw(at(S.t, 'pop', K.travel(circle(xs(0), Y - 10, 7.5, C.a, C.ink, 2), legs), 0.3));
+    S.raw(at(S.t, 'pop', K.travel(K.hero(xs(0), Y, 7.5), legs), 0.3));
     S.wait(0.3);
     for (i = 0; i < n; i++) {
       S.add('draw', K.arc(xs(i), xs(i + 1), Y, hh, C.b, 2.6), Math.min(0.55, beat * 0.9));

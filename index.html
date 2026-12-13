@@ -459,6 +459,20 @@ body.night .screen.rmap{background-image:linear-gradient(rgba(24,32,78,.3),rgba(
 .mic{position:relative;width:calc(46px*var(--s));height:calc(46px*var(--s));flex:0 0 auto;display:flex;align-items:flex-end;justify-content:center;transition:transform .12s}
 .mic>img:first-child{width:calc(var(--k,1)*100%);height:calc(var(--k,1)*100%);object-fit:contain;display:block}
 .mflag{position:absolute;top:calc((1 - var(--k,1))*100% - 12%);inset-inline-start:calc((1 - var(--k,1))*50% - 4%);width:44%;height:44%}
+/* the medal of a house that was won: it is drawn larger than its box (the rays stand out of it), so the layout of the map does not change */
+.mflag.fmw{pointer-events:none}
+.banner.exdoor{cursor:pointer;display:inline-flex;align-items:center;gap:6px;background:#fff3c4;color:#2e2350}
+.xopenb{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+@media (max-height:520px){.xmap button.gsub.xopen{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:3;white-space:nowrap}}
+button.gsub.xopen{display:inline-flex;align-items:center;gap:4px;border:0;font:inherit;font-weight:700;cursor:pointer;min-height:44px;min-width:44px;padding:0 14px;opacity:1;border-radius:999px;background:#ffd84d;color:#2e2350;align-self:flex-start}
+.mflag.fmw .fm{position:absolute;left:-26%;top:-30%;width:152%;height:152%;overflow:visible}
+.fm .fm-rays{transform-box:view-box;transform-origin:32px 30px;animation:fmSpin 16s linear infinite;animation-delay:var(--fd,0s)}
+.fm .fm-st{transform-box:view-box;transform-origin:32px 30px;animation:fmBeat 2.4s ease-in-out infinite;animation-delay:var(--fd,0s)}
+.fm .fm-shine{animation:fmShine 4.4s ease-in-out infinite;animation-delay:var(--fd,0s)}
+.fm .fm-tw{transform-box:fill-box;transform-origin:50% 50%;animation:rkTw 2.2s ease-in-out infinite;animation-delay:var(--fd,0s)}.fm .fm-tw.t2{animation-duration:2.9s}
+@keyframes fmSpin{to{transform:rotate(360deg)}}
+@keyframes fmBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes fmShine{0%,55%{transform:translateX(0)}90%,100%{transform:translateX(62px)}}
 .mbud,.mhero{flex:0 0 auto;width:calc(34px*var(--s));height:calc(44px*var(--s));display:block;filter:drop-shadow(0 2px 2px rgba(60,40,10,.35))}
 .mhero{width:calc(28px*var(--s));height:calc(37px*var(--s))}
 .mbud svg,.mhero svg{width:100%;height:100%;display:block}
@@ -8765,7 +8779,26 @@ var TrollModels = (function () {
     [0, 1].forEach(function (i) { var p = PETS.el(s, i, 'mpet', 7); if (p) b.appendChild(p); }); // task "pets": up to two, both on the free side of the stop
     return b;
   }
-  function mapFlag() { return mapImg(ART.flag, 'mflag'); }
+  // The mark of a house that was won (Yaniv chose it from five options, 2026-12-13; before it was a plain red flag): a gold medal with a star on a red
+  // ribbon, rays that turn slowly behind it, a band of light that crosses it and two sparkles. Drawn in code; the old skin keeps its picture of a flag.
+  var FLAG_SVG = (function () {
+    function pt(r, a) { return (32 + Math.cos(a) * r).toFixed(1) + ' ' + (30 + Math.sin(a) * r).toFixed(1); }
+    function star(cx, cy, R, r, n) { var p = [], i; for (i = 0; i < n * 2; i++) p.push((cx + Math.cos(Math.PI * i / n - Math.PI / 2) * (i % 2 ? r : R)).toFixed(1) + ' ' + (cy + Math.sin(Math.PI * i / n - Math.PI / 2) * (i % 2 ? r : R)).toFixed(1)); return 'M' + p.join('L') + 'Z'; }
+    var rays = '', i, a;
+    for (i = 0; i < 12; i++) { a = Math.PI * i / 6; rays += '<path d="M32 30L' + pt(31, a - 0.12) + 'L' + pt(31, a + 0.12) + 'Z"/>'; }
+    var defs = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="fmG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4b8"/><stop offset=".5" stop-color="#f7c938"/><stop offset="1" stop-color="#dc9d00"/></linearGradient>' +
+      '<clipPath id="fmC"><circle cx="32" cy="30" r="18"/></clipPath></defs></svg>'; // one copy for the whole page: a copy inside a hidden screen would not paint
+    document.body.insertAdjacentHTML('beforeend', defs);
+    return '<svg class="fm" viewBox="0 0 64 64" aria-hidden="true" focusable="false">' +
+      '<g class="fm-rays" fill="#ffe27a" opacity=".9">' + rays + '</g>' +
+      '<path d="M24 40l-5 20 9-5 4 7 4-7 9 5-5-20Z" fill="#ef3a4c" stroke="#86121c" stroke-width="2" stroke-linejoin="round"/>' +
+      '<g class="fm-st"><circle cx="32" cy="30" r="19" fill="url(#fmG)" stroke="#a86f00" stroke-width="2"/><circle cx="32" cy="30" r="15" fill="none" stroke="#fff8d6" stroke-width="1.6"/>' +
+      '<path d="' + star(32, 30, 11, 4.7, 5) + '" fill="#fff8d6" stroke="#a86f00" stroke-width="1.6" stroke-linejoin="round"/>' +
+      '<path d="M19 23c2-5 6-8 11-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85"/>' +
+      '<g clip-path="url(#fmC)"><g transform="rotate(20 32 30)"><rect class="fm-shine" x="-2" y="0" width="9" height="64" fill="#fff" opacity=".7"/></g></g></g>' +
+      '<path class="fm-tw" d="' + star(56, 8, 5, 1.4, 4) + '" fill="#fff" stroke="#ffd84d" stroke-width=".8" stroke-linejoin="round"/><path class="fm-tw t2" d="' + star(7, 46, 3.5, 1, 4) + '" fill="#fff" stroke="#ffd84d" stroke-width=".8" stroke-linejoin="round"/></svg>';
+  })();
+  function mapFlag() { return TOY ? h('span', { class: 'mflag fmw', style: '--fd:-' + (Math.random() * 4).toFixed(1) + 's', html: FLAG_SVG }) : mapImg(ART.flag, 'mflag'); }
   // task "rounds": the ONE badge of a house: how many rounds were finished there, in a look that gets more precious with the count.
   // Looks a1-a10 are the counts 1-10: a flag; a star in bronze, silver, gold; a medal, a medal that sparkles; a cup, a cup that sparkles;
   // a crown; the crown picture. From 10 on the crown stays, the number keeps counting, and the plate under it changes at every round
@@ -9096,7 +9129,7 @@ var TrollModels = (function () {
     }
     function start(m, f) { // f: only the picture at that part of the way (debug &walkf=)
       make(); cancelAnimationFrame(raf);
-      var id = ++seq; mv = m; m.pre = (m.pre || 0) * WALK_S; m.T *= WALK_S; m.t0 = performance.now(); m.nh = m.u0 === m.u1 ? 1 : Math.max(1, Math.round(m.T / WALK_S / (m.run ? 185 : 245))); m.lag = pk ? Math.min(140, m.T / WALK_S * 0.22) * WALK_S : 0;
+      var id = ++seq; mv = m; m.pre = (m.pre || 0) * WALK_S; m.T *= WALK_S; m.t0 = performance.now(); m.nh = m.u0 === m.u1 ? 1 : Math.max(1, Math.round(m.T / WALK_S / (m.run ? 230 : 300))); m.lag = pk ? Math.min(140, m.T / WALK_S * 0.22) * WALK_S : 0;
       if (lastP) { var p0 = spot(u, m); m.e = [lastP[0] - p0[0], lastP[1] - p0[1]]; } // a walk that begins in the middle of another: no jump
       m.p0 = pu; m.ps = ps; if (pk && lastPP) { var q0 = lastPP, q1 = petAt(m, 0); m.pe = [q0[0] - q1[0], q0[1] - q1[1]]; }
       walkNow = finish; at0 = -1;
@@ -9110,7 +9143,7 @@ var TrollModels = (function () {
       later(function () { if (cur !== el || seq !== id || !wk) return; pose(m.pre + m.T + m.lag); cycle(false); at0 = m.b; m.done(); }, m.pre + m.T + (m.wait ? m.lag : 0)); // (wait: the pet has come too)
     }
     function pop(n) { if (WALK_S > 1) n.style.setProperty('--mwd', (0.42 * WALK_S) + 's'); restart(n, 'mwpop'); M3.react(n, 420 * WALK_S); } // the stop answers: the picture (and its 3D model) bounces once, with a glow
-    function time(d, slow) { return d < 0.05 ? 320 : Math.round(Math.max(420, Math.min(1020, 340 + 170 * d)) * (slow || 1)); }
+    function time(d, slow) { return d < 0.05 ? 320 : Math.min(4000, Math.round(Math.max(800, 350 + 450 * d) * (slow || 1))); } // a walking pace (Yaniv, 2026-12-13: it moved far too fast): about half a second a stop, four seconds at most
     function fire(fn) { pend = null; tv.walk = false; seq++; cancelAnimationFrame(raf); if (walkNow === finish) walkNow = null; if (cur !== el) return; tv.walked = (tv.walked || 0) + 1; fn(); }
     function finish() { if (pend) fire(pend.fn); else rest(false); } // the tab was hidden: no walk goes on unseen
     // a tap anywhere while a round waits for the walk
@@ -9139,8 +9172,8 @@ var TrollModels = (function () {
     K.no = function (i) {
       var had = !!pend; pend = null; tv.walk = false;
       if (!can() || i < 0 || Math.abs(i - u) < 0.5) { if (had) rest(false); return; }
-      var us = i + (u < i ? -0.42 : 0.42), d = Math.abs(us - u), T = Math.max(380, Math.min(900, 260 + 170 * d)), f = WALK_F;
-      var m1 = { u0: u, u1: us, a: wk ? at0 : hi, b: -1, T: T, run: d > 3 }, m2 = { u0: us, u1: hi, a: -1, b: hi, T: Math.max(380, Math.min(900, 260 + 170 * Math.abs(us - hi))), run: Math.abs(us - hi) > 3, wait: 1, done: function () { rest(false); } };
+      var us = i + (u < i ? -0.42 : 0.42), d = Math.abs(us - u), T = Math.min(2000, time(d)), f = WALK_F;
+      var m1 = { u0: u, u1: us, a: wk ? at0 : hi, b: -1, T: T, run: d > 3 }, m2 = { u0: us, u1: hi, a: -1, b: hi, T: Math.min(2000, time(Math.abs(us - hi))), run: Math.abs(us - hi) > 3, wait: 1, done: function () { rest(false); } };
       function back() { paint('happy'); size(); lastWd = null; start(m2, f == null ? null : (f - 0.6) / 0.4); }
       m1.done = function () { paint('oops'); size(); at0 = -1; var id = seq; later(function () { if (seq === id && cur === el && wk) back(); }, 640 * WALK_S); };
       if (f == null) start(m1); else if (f < 0.4) start(m1, f / 0.4); else if (f < 0.6) { start(m1, 1); paint('oops'); size(); } else { start(m1, 1); lastP = lastPP = null; back(); }
@@ -9643,6 +9676,7 @@ var TrollModels = (function () {
   }
   function playShow(q, el, qslot) {
     if (!window.TrollShow || SHOW_ON < 0) return false;
+    TrollShow.hero = function (hh) { return A.trollSVG(noPet(buddySpec()), { mood: 'happy', size: 40 }); }; // the traveller of a scene is the child's own troll (see hero() in assets/show/core.js)
     var sc = TrollShow.scene(q); if (!sc) return false;
     closeShow(); closeExplain();
     var card = qslot.firstChild, stage = h('div', { class: 'xstage' }), still = /show=still/.test(hash);
@@ -10295,6 +10329,13 @@ var TrollModels = (function () {
       P.frame.parentNode.classList.add('small');
       P.cap(CHEST.gold + ': 30+ 🪙', 'chest gold', END_T.chest);
       P.cap('הִצַּלְתְּ אֶת ' + hero.name + '! עַכְשָׁו ' + hero.name + ' בַּמַּחֲנֶה שֶׁלָּךְ', '', D + 0.2);
+      // What opens the next grade is said here (Yaniv, 2026-12-13: a child crossed a bridge and "nothing happened"): in a grade with a summary test
+      // the bridge does not open it, the test does. The banner is a door to the test.
+      if (t.g === state.grade && L.examOn(state) && !L.examPassed(state) && L.challengeFor(state, sub).length) {
+        var xb = P.cap('הַמִּבְחָן הַמְּסַכֵּם פּוֹתֵחַ אֶת כִּתָּה ' + GRADE_HE[state.grade + 1], 'exdoor', D + 0.6);
+        xb.appendChild(icon('next', 's')); xb.setAttribute('role', 'button'); xb.tabIndex = 0;
+        xb.addEventListener('click', function () { sfx.pop(); examMap(); });
+      }
       if (nx) P.btns.appendChild(btn(stepText(nx), 'nxt', function () { goStep(nx); }));
       P.btns.appendChild(ibtn('home', 'לַמַּחֲנֶה שֶׁלִּי', nx ? 'navb' : 'nxt', home));
       P.btns.appendChild(ibtn('map', 'לַמַּפָּה', 'navb', back));
@@ -12673,7 +12714,7 @@ var TrollModels = (function () {
         : 'אֲנִי טְרוֹל הַזָּהָב! ' + need + ' תְּשׁוּבוֹת נְכוֹנוֹת מִתּוֹךְ ' + all + ', וַאֲנִי מִצְטָרֵף לַכְּפָר וּפוֹתֵחַ אֶת ' + 'נוֹשְׂאֵי הַזָּהָב שֶׁל כִּתָּה ' + GRADE_HE[state.grade + 1] + '.' });
       var gt = h('button', { class: 'gtroll', 'aria-label': 'טְרוֹל הַזָּהָב', html: A.trollSVG(goldSpec(), { mood: gold ? 'happy' : 'wave' }) });
       gt.addEventListener('click', function () { sfx.giggle(); trollAct(gt, 'hop'); if (document.body.classList.contains('cansay')) speak(msg.textContent); });
-      el.appendChild(h('div', { class: 'ghead' }, gt, h('div', { class: 'gheadt' }, h('h2', { class: 'h2', text: 'מִבְחָן מְסַכֵּם כִּתָּה ' + GRADE_HE[state.grade] }), h('div', { class: 'gsub', text: 'כָּל הַחֹמֶר שֶׁל הַשָּׁנָה' }), msg)));
+      el.appendChild(h('div', { class: 'ghead' }, gt, h('div', { class: 'gheadt' }, h('h2', { class: 'h2', text: 'מִבְחָן מְסַכֵּם כִּתָּה ' + GRADE_HE[state.grade] }), has && L.challengeFor(state, 'math').length ? h('button', { class: 'gsub xopen', on: { click: function () { sfx.pop(); curSub = 'math'; topics(true); } } }, 'אֶל כִּתָּה ' + GRADE_HE[state.grade + 1], icon('next', 's')) : h('div', { class: 'gsub', text: 'כָּל הַחֹמֶר שֶׁל הַשָּׁנָה' }), msg)));
       var list = h('div', { class: 'gparts' });
       L.examParts(state.grade).forEach(function (p, n) {
         list.appendChild(h('div', { class: 'gpart p' + n % 4 }, h('div', { class: 'gpmain' }, h('span', { class: 'gfpic' }, ximg(p.ico)), h('span', { class: 'gpt' }, h('b', { text: p.name }), h('small', { text: p.slots.length + ' שְׁאֵלוֹת' })))));
@@ -12814,9 +12855,11 @@ var TrollModels = (function () {
       });
       el.appendChild(tab);
       el.appendChild(h('div', { class: 'banner gcoins', text: '+' + res.coins + ' 🪙' }));
+      // the test was passed: the way to what it opened is one tap away (the map of the next grade, behind the gate)
+      var xdoor = res.pass && L.challengeOpen(state, 'math') && L.challengeFor(state, 'math').length ? h('button', { class: 'btn nxt gnext xopenb', on: { click: function () { sfx.pop(); curSub = 'math'; topics(true); } } }, 'אֶל כִּתָּה ' + GRADE_HE[state.grade + 1], icon('next', 'm')) : null;
       el.appendChild(h('div', { class: 'row gnav' },
         wrong.length ? h('button', { class: 'btn gnext grevb', on: { click: function () { sfx.tap(); examReview(res, 0); } } }, 'לִרְאוֹת אֶת הַטָּעֻיּוֹת', icon('next', 'm')) : null,
-        h('button', { class: 'btn ' + (wrong.length ? 'b2' : 'nxt gnext') + ' gdone', on: { click: function () { sfx.tap(); examMap(); } } }, 'סִיּוּם')));
+        h('button', { class: 'btn ' + (wrong.length || xdoor ? 'b2' : 'nxt gnext') + ' gdone', on: { click: function () { sfx.tap(); examMap(); } } }, 'סִיּוּם'), wrong.length ? null : xdoor));
       tv.xsum = { wrong: wrong.length };
     });
   }

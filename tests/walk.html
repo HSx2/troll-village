@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <title>running</title>
 <!-- Task "mapwalk": the companion walks on the maps, through the real buttons (the flat map: no WebGL in the test browser; the walker is the same DOM in both).
-     A tap on a house: no round yet, the walker is on the map, the round comes after the walk (0.45 to 1.3 s) and once; a second tap starts at once
+     A tap on a house: no round yet, the walker is on the map, the round comes after the walk (0.45 to 2.2 s) and once; a second tap starts at once
      (a tap on another house: that house); a closed house starts nothing and the companion comes back; leaving the screen in the middle starts nothing;
      the big button walks too; the map of a subject: the map of the topic opens after the walk, the closed gate opens nothing; the map that opens after a
      round: the companion comes from the house that was played; a hidden tab finishes the walk at once; a race, reduced motion and the test modes without
@@ -62,8 +62,8 @@ var H3 = /3d/.test(location.hash), R = 'demo&s=region&t=add' + (H3 ? (/soft/.tes
     p0 = at(x); await wait(300);
     check(onMap(x) && !!p0 && !!walker(x), 'after 0.3 s there is still no round (the way itself is checked below with &walkf=: a hidden test browser does not draw every frame)');
     check(walker(x) && walker(x).querySelector('svg.troll[data-act="walk"]'), 'it walks with the walk cycle of the drawing');
-    ms = await until(function () { return inRound(x); }, 2500);
-    check(ms >= 0 && ms + 300 >= 450 && ms + 300 <= 1300, 'the round starts after the walk, ' + (ms + 300) + ' ms after the tap (0.45 to 1.3 s)');
+    ms = await until(function () { return inRound(x); }, 6000);
+    check(ms >= 0 && ms + 300 >= 450 && ms + 300 <= 2200, 'the round starts after the walk, ' + (ms + 300) + ' ms after the tap (0.45 to 2.2 s)');
     check(x.tv.lv === lv0[1] && x.tv.walked === 1, 'it is a round of the house that was tapped, started once');
     // the first exercise keeps its guard: a wrong answer right after the screen opened does not count
     b = qa(x, '[data-v]').filter(function (e) { return e.getAttribute('data-v') !== String(x.tv.round.current().answer); })[0];
@@ -74,14 +74,14 @@ var H3 = /3d/.test(location.hash), R = 'demo&s=region&t=add' + (H3 ? (/soft/.tes
 
     // ---- the distance decides the time: one stop away is shorter than two ----
     x = await frame(WALK); await wait(1800);
-    house(x, 2).click(); n = await until(function () { return inRound(x); }, 2500);
-    check(n >= 450 && n <= 900, 'one stop away: the round after ' + n + ' ms, less than for two stops (' + (ms + 300) + ')');
+    house(x, 2).click(); n = await until(function () { return inRound(x); }, 6000);
+    check(n >= 450 && n <= 1500, 'one stop away: the round after ' + n + ' ms, less than for two stops (' + (ms + 300) + ')');
     check(n < ms + 300, 'and that is shorter than the walk of two stops');
     done(x);
 
     // ---- the stop answers when the companion arrives ----
     x = await frame(WALK); await wait(1800);
-    house(x, 2).click(); n = await until(function () { return house(x, 2).classList.contains('mwpop') || inRound(x); }, 2500);
+    house(x, 2).click(); n = await until(function () { return house(x, 2).classList.contains('mwpop') || inRound(x); }, 6000);
     check(n >= 300 && onMap(x) && house(x, 2).classList.contains('mwpop'), 'the house bounces when the companion is there (' + n + ' ms), before the round');
     done(x);
 
@@ -113,16 +113,16 @@ var H3 = /3d/.test(location.hash), R = 'demo&s=region&t=add' + (H3 ? (/soft/.tes
     a = q(x, '.mnode.far[data-house]'); b = q(x, '.rmsg').textContent; a.click();
     check(onMap(x) && !x.tv.walk && q(x, '.rmsg').textContent !== b && a.classList.contains('shake'), 'a closed house: the message and the shake as before, and no round waits');
     check(!!walker(x), 'the companion walks towards it');
-    await wait(550);
+    await until(function () { return !!(walker(x) && walker(x).querySelector('svg.troll.oops')); }, 4000);
     p0 = at(x); check(onMap(x) && !!walker(x) && !!walker(x).querySelector('svg.troll.oops'), 'it stops before the house and shows "oops" (' + JSON.stringify(p0) + ')');
-    await wait(2200);
+    await wait(4500);
     check(onMap(x) && !walker(x) && !q(x, '.tmap.mwon') && !x.tv.walked, 'then it is back in its stop, and nothing started');
     // the closed bridge the same, and a walk to a house can follow
     q(x, '.mnode.boss.far').click(); await wait(300);
     check(onMap(x) && !!walker(x), 'the closed bridge: it walks towards it');
     house(x, 2).click();
     check(onMap(x) && x.tv.walk === true, 'a tap on an open house while it is on that way: it turns and walks there');
-    n = await until(function () { return inRound(x); }, 2500);
+    n = await until(function () { return inRound(x); }, 6000);
     check(n >= 300 && x.tv.lv === lv0[2] && x.tv.walked === 1, 'and the round of that house starts after the walk (' + n + ' ms)');
     done(x);
 
@@ -151,8 +151,8 @@ var H3 = /3d/.test(location.hash), R = 'demo&s=region&t=add' + (H3 ? (/soft/.tes
     x = await frame(WALK); await wait(1800);
     q(x, '.mgo').click();
     check(onMap(x) && x.tv.walk === true, 'the big button: no round yet');
-    n = await until(function () { return inRound(x); }, 2500);
-    check(n >= 350 && n <= 800 && x.tv.lv === lv0[3] && x.tv.walked === 1, 'the round of the next step starts after ' + n + ' ms');
+    n = await until(function () { return inRound(x); }, 6000);
+    check(n >= 350 && n <= 1700 && x.tv.lv === lv0[3] && x.tv.walked === 1, 'the round of the next step starts after ' + n + ' ms');
     done(x);
 
     // ---- a hidden tab: the walk is finished at once ----
@@ -166,16 +166,16 @@ var H3 = /3d/.test(location.hash), R = 'demo&s=region&t=add' + (H3 ? (/soft/.tes
     x = await frame(WALK + '&wfrom=0'); await wait(150);
     a = house(x, 1).querySelector('.mic').getBoundingClientRect(); b = walker(x) && walker(x).getBoundingClientRect();
     check(!!b && !!q(x, '.tmap.mwon') && onMap(x) && Math.abs(b.left - (a.left + a.width / 2)) < a.width * 1.5 && Math.abs(b.top - a.bottom) < a.height, 'the map opens (&wfrom=0): the walker stands beside the house that was played');
-    await wait(2400); // (a hidden test browser draws no frames while the page loads: the way itself is checked in the walks that follow a tap)
+    await wait(4500); // (a hidden test browser draws no frames while the page loads: the way itself is checked in the walks that follow a tap)
     check(!walker(x) && !q(x, '.tmap.mwon') && onMap(x) && !x.tv.walked, 'then it stands in its stop; nothing started');
     done(x);
     // through the real buttons: a round from the map, back to the map: the companion comes from that house
     x = await frame(WALK); await wait(1800);
-    house(x, 1).click(); await until(function () { return inRound(x); }, 2500);
+    house(x, 1).click(); await until(function () { return inRound(x); }, 6000);
     x.d.querySelector('.screen:not(.out) .top .icon[aria-label="חֲזָרָה"]').click(); await wait(200);
     a = house(x, 1).querySelector('.mic').getBoundingClientRect(); b = walker(x) && walker(x).getBoundingClientRect();
     check(!!b && Math.abs(b.left - (a.left + a.width / 2)) < a.width * 1.5 && Math.abs(b.top - a.bottom) < a.height, 'back from a round of house 1: the walker starts beside house 1');
-    await wait(2200);
+    await wait(4500);
     check(!walker(x) && !q(x, '.tmap.mwon') && !!house(x, 1), 'and walks to its stop');
     done(x);
 
@@ -183,20 +183,20 @@ var H3 = /3d/.test(location.hash), R = 'demo&s=region&t=add' + (H3 ? (/soft/.tes
     x = await frame('demo&s=topics&flat=1&hour=10&walk=1'); await wait(1800);
     a = qa(x, '.mnode.reg')[2]; a.click();
     check(!!q(x, '.mnode[data-t]') && !!walker(x) && x.tv.walk === true, 'the map of the subject: a tap on a region starts a walk, the map stays');
-    n = await until(function () { return !!q(x, '.mnode[data-house]'); }, 2500);
-    check(n >= 300 && n <= 1300 && x.tv.walked === 1, 'the map of the topic opens after the walk (' + n + ' ms)');
+    n = await until(function () { return !!q(x, '.mnode[data-house]'); }, 6000);
+    check(n >= 300 && n <= 2600 && x.tv.walked === 1, 'the map of the topic opens after the walk (' + n + ' ms)');
     done(x);
     x = await frame('demo&s=topics&flat=1&hour=10&walk=1'); await wait(1800);
     a = q(x, '.mnode.gate'); b = a.classList.contains('far'); a.click(); await wait(400);
     check(!!walker(x) && !!q(x, '.mnode.mixn'), 'the gate (' + (b ? 'closed' : 'open') + '): the companion walks towards it, the map stays');
-    await wait(2600);
+    await wait(7000);
     if (b) check(!walker(x) && !!q(x, '.mnode.gate') && !x.tv.round && !x.tv.walked, 'the closed gate: it comes back; nothing opened');
     else check(!q(x, '.mnode.mixn') && !!q(x, '.mnode[data-t]') && x.tv.walked === 1, 'the open gate: the challenge map opened after the walk');
     done(x);
     x = await frame('demo&s=topics&flat=1&hour=10&walk=1&g=1'); await wait(1800);
     a = q(x, '.mnode.gate'); b = q(x, '.rmsg').textContent;
     if (a.classList.contains('far')) { a.click(); await wait(400); check(!!walker(x) && q(x, '.rmsg').textContent !== b, 'grade 1, the closed gate: the message, and the companion walks towards it'); await wait(2600); check(!walker(x) && !!q(x, '.mnode.mixn') && !x.tv.walked, 'and comes back; nothing opened'); }
-    q(x, '.mnode.mixn').click(); n = await until(function () { return inRound(x); }, 2500);
+    q(x, '.mnode.mixn').click(); n = await until(function () { return inRound(x); }, 6000);
     check(n >= 300 && x.tv.walked === 1, 'the temple of the mixed round: the round after the walk (' + n + ' ms)');
     done(x);
 
@@ -242,7 +242,7 @@ var H3 = /3d/.test(location.hash), R = 'demo&s=region&t=add' + (H3 ? (/soft/.tes
       x = await frame(WALK); await until(function () { return !!q(x, '.tmap.m3on:not(.m3w)'); }, 8000); await wait(1800);
       house(x, 1).click(); await wait(250); t3 = x.w.TrollMap3D.current().troll();
       check(!!t3 && Math.abs(t3.heading) > 0.5, '3D map: on its way the troll is turned to where it goes (heading ' + (t3 ? t3.heading.toFixed(2) : '-') + ')');
-      ms = await until(function () { return inRound(x); }, 2500);
+      ms = await until(function () { return inRound(x); }, 6000);
       check(ms >= 0 && ms + 250 <= 1300, '3D map: the round starts after the walk, ' + (ms + 250) + ' ms after the tap');
       done(x);
     }

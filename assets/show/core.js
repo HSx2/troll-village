@@ -67,6 +67,14 @@
     }
   };
   // a thing that travels along several stops: wraps `inner` so that it goes by (dx, dy) at each given moment (with a small jump when hop is set)
+  // The traveller of a scene (the one that hops along the number line or walks round a shape). It is the child's own troll, small, when the game
+  // gave one (TrollShow.hero = function (h) -> the svg of a troll h high); otherwise a ball. The rule of the troll in the explanations (Yaniv, 2026-12-13):
+  // it only takes the place of a traveller that the scene has anyway; it is never added to a picture, so it never draws the eye away from the numbers.
+  function hero(x, y, r) { // (x, y): the point on the line under it; r: the radius of the ball
+    var hh = r * 3.8, svg = root.TrollShow && root.TrollShow.hero ? root.TrollShow.hero(hh) : '';
+    if (!svg) return circle(x, y - r - 1.5, r, C.a, C.ink, 2) + circle(x - r * 0.3, y - r * 1.3 - 1.5, r * 0.26, C.white, 'none', 0);
+    return svg.replace('<svg ', '<svg x="' + n1(x - hh * 0.5) + '" y="' + n1(y - hh - 1.5) + '" width="' + n1(hh) + '" height="' + n1(hh) + '" ');
+  }
   function travel(inner, legs) {
     legs.forEach(function (g) {
       if (g.hop) inner = at(g.t, 'hop', inner, g.d, '--hy:' + n1(-g.hop) + 'px;');
@@ -94,7 +102,7 @@
 
   var REG = {};
   function reg(name, fn) { REG[name] = fn; }
-  var K = { W: W, H: H, C: C, n1: n1, fmt: fmt, at: at, txt: txt, line: line, circle: circle, rect: rect, arc: arc, ask: ask, tag: tag, cube: cube, rod: rod, flat: flat, Scene: Scene, travel: travel };
+  var K = { W: W, H: H, C: C, n1: n1, fmt: fmt, at: at, txt: txt, line: line, circle: circle, rect: rect, arc: arc, ask: ask, tag: tag, cube: cube, rod: rod, flat: flat, Scene: Scene, travel: travel, hero: hero };
 
   // ---------- which scene plays for an exercise ----------
   // The explanation that the logic block has already built for the exercise (q.ex: its kind and the picture models of its
@@ -216,7 +224,7 @@
       }
       S.wait(beat);
     }
-    S.out.push(at(ballAt, 'pop', travel(circle(xs[0], Y - 10, 8.5, C.a, C.ink, 2) + circle(xs[0] - 2.5, Y - 12.5, 2.2, C.white, 'none', 0), legs), 0.3));
+    S.out.push(at(ballAt, 'pop', travel(hero(xs[0], Y, 8.5), legs), 0.3));
     if (ask === 'mid') S.add('pulse', ask1(xs[p.qi], Y + 26), 0.35);
     if (ask === 'dist' && n > 1) { // the whole way: the hops together
       var by = Y + 44, bl = Math.min(xs[0], xs[n]), br = Math.max(xs[0], xs[n]);
