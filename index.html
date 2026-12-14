@@ -4380,6 +4380,139 @@ var TrollLogic = (function () {
         S('כּוֹפְלִים אֶת הַמִּסְפָּרִים הָעֲגֻלִּים: ' + ra / 10 + ' × ' + rb / 10 + ', וּמוֹסִיפִים שְׁנֵי אֲפָסִים. כַּמָּה יָצָא?', { t: 'expr', s: ra + ' × ' + rb + ' = ?' })]) });
   } });
   function distinct4(list) { var out = []; list.forEach(function (x) { if (out.length < 4 && out.indexOf(x) < 0) out.push(x); }); return out; }
+  // ===== task "curriculum", third round (2026-12-15), approved by the owner. Grade 2: estimation, problems in two steps, money. This changes
+  // the grade-2 lock ON PURPOSE, by one new tile only: the three houses live in a ninth source list ("life"), so that no house that
+  // existed changes its number, its exercises or its explanations. Grade 5: percent (two houses appended to the list of numbers).
+  // Sources and the way each one is taught: docs/curriculum/grade-2.md and grade-5.md.
+  function coinsSvg(list, card) { // shekel coins in a row (10 is the two-coloured coin)
+    var W = card ? 320 : 400, R = function (v) { return v === 10 ? 21 : v === 5 ? 19 : v === 2 ? 16 : 14; }, gap = 8, tot = 0, x, b = '';
+    list.forEach(function (v) { tot += 2 * R(v) + gap; }); x = (W - tot + gap) / 2;
+    list.forEach(function (v) {
+      var r = R(v); x += r;
+      b += '<circle cx="' + r1(x) + '" cy="30" r="' + r + '" fill="' + (v === 10 ? '#ffd76a' : '#dfe3ec') + '" stroke="#3b2a55" stroke-width="2"/>' + (v === 10 ? '<circle cx="' + r1(x) + '" cy="30" r="' + (r - 6) + '" fill="#dfe3ec" stroke="#b07a00" stroke-width="1.5"/>' : '') + svT(x, 36, v, v === 10 ? 15 : 16);
+      x += r + gap;
+    });
+    return sv(W, 60, b);
+  }
+  function pctGrid(n, card) { // a square of 100 cells, the first n coloured column after column (a full column is 10)
+    var c = card ? 13 : 17, W = card ? 320 : 400, x0 = (W - 10 * c) / 2, b = '', i;
+    for (i = 0; i < 100; i++) b += '<rect x="' + r1(x0 + Math.floor(i / 10) * c) + '" y="' + (4 + (i % 10) * c) + '" width="' + c + '" height="' + c + '" fill="' + (i < n ? '#3aa0ff' : '#fff') + '" stroke="#3b2a55" stroke-width="1"/>';
+    return sv(W, 10 * c + 8, b);
+  }
+  var SHOP = [['גְּלִידָה', 'עוֹלָה'], ['מִיץ', 'עוֹלֶה'], ['כַּדּוּר', 'עוֹלֶה'], ['מַחְבֶּרֶת', 'עוֹלָה'], ['בֻּבָּה', 'עוֹלָה'], ['סֵפֶר', 'עוֹלֶה']];
+  TOPICS.push({ id: 'life', name: 'חֶשְׁבּוֹן בַּחַיִּים', world: 'שׁוּק הַחֶשְׁבּוֹן', icon: '🛒', levels: [
+    { g: 2, name: 'אֹמֶד: בְּעֵרֶךְ כַּמָּה?', f: function (r) {
+      var v = ri(r, 0, 2), a, b, ra, rb, est, tr, n, lo, g = 0, q, rt = function (x) { return Math.round(x / 10) * 10; };
+      if (v === 2) {
+        do { n = ri(r, 11, 89); } while (n % 10 === 0 || n % 10 === 5);
+        lo = Math.floor(n / 10) * 10; est = rt(n);
+        q = Q(r, 'לְאֵיזוֹ עֲשֶׂרֶת שְׁלֵמָה קָרוֹב יוֹתֵר ' + n + '?', est, { rtl: true, options: [lo, lo + 10, lo - 10, lo + 20], tip: 'בּוֹדְקִים בֵּין אֵילוּ שְׁתֵּי עֲשָׂרוֹת הַמִּסְפָּר נִמְצָא, וּמֵאֵיזֶה צַד שֶׁל הָאֶמְצַע',
+          ex: exOf('est2', [S(n + ' נִמְצָא בֵּין ' + lo + ' לְ-' + (lo + 10), { t: 'rline', lo: lo, hi: lo + 10, n: n, mid: false }), S('הָאֶמְצַע הוּא ' + (lo + 5) + '. לְאֵיזוֹ עֲשֶׂרֶת ' + n + ' קָרוֹב יוֹתֵר?', { t: 'rline', lo: lo, hi: lo + 10, n: n, mid: true })]) });
+        q.chk = { k: 'val', v: n % 10 < 5 ? lo : lo + 10 };
+        return q;
+      }
+      var plus = v === 0, op = plus ? ' + ' : ' − ', ok;
+      do { a = ri(r, 12, 78); b = ri(r, 11, 68); ra = rt(a); rb = rt(b); est = plus ? ra + rb : ra - rb; tr = plus ? a + b : a - b;
+        ok = a % 10 !== 0 && b % 10 !== 0 && a % 10 !== 5 && b % 10 !== 5 && est <= 100 && est >= 10 && Math.abs(tr - est) <= 3 && (plus || a > b);
+      } while (!ok && g++ < 3000);
+      if (!ok) { a = 42; b = 29; ra = 40; rb = 30; est = plus ? 70 : 10; }
+      q = Q(r, 'בְּעֵרֶךְ כַּמָּה זֶה ' + ltr(a + op + b) + '?', est, { rtl: true, options: [est, est + 10, est - 10, est + 20], tip: 'מְעַגְּלִים כָּל מִסְפָּר לָעֲשֶׂרֶת הַקְּרוֹבָה, וּמְחַשְּׁבִים בְּעַל-פֶּה',
+        ex: exOf('est2', [S('מְעַגְּלִים כָּל מִסְפָּר לָעֲשֶׂרֶת הַקְּרוֹבָה: ' + a + ' קָרוֹב לְ-' + ra + ', וְ-' + b + ' קָרוֹב לְ-' + rb, { t: 'expr', s: a + op + b + ' ≈ ' + ra + op + rb }),
+          S((plus ? 'מְחַבְּרִים' : 'מְחַסְּרִים') + ' אֶת הָעֲשָׂרוֹת הַשְּׁלֵמוֹת בְּעַל-פֶּה. כַּמָּה יָצָא בְּעֵרֶךְ?', { t: 'expr', s: ra + op + rb + ' = ?' })]) });
+      q.chk = { k: 'near', e: a + op + b };
+      return q;
+    } },
+    { g: 2, name: 'שְׁאֵלוֹת בִּשְׁנֵי שְׁלַבִּים', f: function (r) {
+      var v = ri(r, 0, 3), A, B, C, X, ans, text, s1, s2, e1, e2, wrong, e, q, HEAD = 'פּוֹתְרִים בִּשְׁנֵי שְׁלַבִּים. שָׁלָב רִאשׁוֹן: ';
+      if (v === 0) { A = ri(r, 12, 40); B = ri(r, 5, 25); C = ri(r, 3, Math.min(20, A - 2)); X = A + B; ans = X - C; e = A + ' + ' + B + ' − ' + C;
+        text = 'בָּאוֹטוֹבּוּס הָיוּ ' + A + ' נוֹסְעִים. בַּתַּחֲנָה עָלוּ ' + B + ' נוֹסְעִים וְיָרְדוּ ' + C + '. כַּמָּה נוֹסְעִים יֵשׁ עַכְשָׁו בָּאוֹטוֹבּוּס?';
+        s1 = HEAD + 'כַּמָּה נוֹסְעִים הָיוּ אַחֲרֵי שֶׁעָלוּ ' + B + '?'; e1 = A + ' + ' + B + ' = ' + X; s2 = 'שָׁלָב שֵׁנִי: מוֹרִידִים אֶת ' + C + ' הַנּוֹסְעִים שֶׁיָּרְדוּ. כַּמָּה נִשְׁאֲרוּ?'; e2 = X + ' − ' + C + ' = ?'; wrong = [X, X + C, Math.abs(A - C)]; }
+      else if (v === 1) { A = ri(r, 45, 90); B = ri(r, 5, 20); C = ri(r, 5, 20); X = A - B; ans = X - C; e = A + ' − ' + B + ' − ' + C;
+        text = 'בַּקֻּפְסָה הָיוּ ' + A + ' עֶפְרוֹנוֹת. בַּבֹּקֶר חִלְּקוּ ' + B + ' עֶפְרוֹנוֹת, וּבַצָּהֳרַיִם חִלְּקוּ עוֹד ' + C + '. כַּמָּה עֶפְרוֹנוֹת נִשְׁאֲרוּ בַּקֻּפְסָה?';
+        s1 = HEAD + 'כַּמָּה עֶפְרוֹנוֹת נִשְׁאֲרוּ אַחֲרֵי הַבֹּקֶר?'; e1 = A + ' − ' + B + ' = ' + X; s2 = 'שָׁלָב שֵׁנִי: מוֹרִידִים גַּם אֶת ' + C + ' הָעֶפְרוֹנוֹת שֶׁל הַצָּהֳרַיִם. כַּמָּה נִשְׁאֲרוּ?'; e2 = X + ' − ' + C + ' = ?'; wrong = [X, X + C, A - C]; }
+      else if (v === 2) { B = pick(r, [2, 5, 10]); A = ri(r, 2, 5); C = ri(r, 3, 9); X = A * B; ans = X + C; e = A + ' × ' + B + ' + ' + C;
+        text = 'עַל הַמַּדָּף יֵשׁ ' + A + ' שׁוּרוֹת, וּבְכָל שׁוּרָה ' + B + ' סְפָרִים. עַל הַשֻּׁלְחָן יֵשׁ עוֹד ' + C + ' סְפָרִים. כַּמָּה סְפָרִים יֵשׁ בְּסַךְ הַכֹּל?';
+        s1 = HEAD + 'כַּמָּה סְפָרִים יֵשׁ עַל הַמַּדָּף?'; e1 = A + ' × ' + B + ' = ' + X; s2 = 'שָׁלָב שֵׁנִי: מוֹסִיפִים אֶת ' + C + ' הַסְּפָרִים שֶׁעַל הַשֻּׁלְחָן. כַּמָּה יָצָא?'; e2 = X + ' + ' + C + ' = ?'; wrong = [X, A + B + C, Math.abs(X - C)]; }
+      else { A = ri(r, 8, 30); B = ri(r, 8, 30); C = ri(r, 3, 12); X = A + B; ans = X - C; e = A + ' + ' + B + ' − ' + C;
+        text = 'בְּסַל אֶחָד יֵשׁ ' + A + ' תַּפּוּחִים, וּבְסַל שֵׁנִי יֵשׁ ' + B + ' תַּפּוּחִים. אָכְלוּ ' + C + ' תַּפּוּחִים. כַּמָּה תַּפּוּחִים נִשְׁאֲרוּ?';
+        s1 = HEAD + 'כַּמָּה תַּפּוּחִים הָיוּ בִּשְׁנֵי הַסַּלִּים יַחַד?'; e1 = A + ' + ' + B + ' = ' + X; s2 = 'שָׁלָב שֵׁנִי: מוֹרִידִים אֶת ' + C + ' הַתַּפּוּחִים שֶׁאָכְלוּ. כַּמָּה נִשְׁאֲרוּ?'; e2 = X + ' − ' + C + ' = ?'; wrong = [X, X + C, Math.abs(A - C)]; }
+      q = Q(r, text, ans, { rtl: true, extra: wrong.concat([ans + 10, ans + 1, ans + 2]), tip: 'יֵשׁ כָּאן שְׁנֵי שְׁלַבִּים. קֹדֶם מוֹצְאִים אֶת מָה שֶׁקָּרָה רִאשׁוֹן',
+        ex: exOf('two2', [S(s1, { t: 'expr', s: e1 }), S(s2, { t: 'expr', s: e2 })]) });
+      q.chk = { k: 'calc', e: e }; q.padFree = true;
+      return q;
+    } },
+    { g: 2, name: 'כֶּסֶף: מַטְבְּעוֹת וְעֹדֶף', f: function (r) {
+      var v = ri(r, 0, 2), q, i, list, sorted, sum, N, P, T, ans, A, B, it;
+      if (v === 0) {
+        list = []; sum = 0; for (i = ri(r, 3, 6); i > 0; i--) list.push(pick(r, [1, 1, 2, 2, 5, 5, 10]));
+        list.forEach(function (c) { sum += c; }); sorted = list.slice().sort(function (x, y) { return y - x; });
+        q = Q(r, 'כַּמָּה שְׁקָלִים יֵשׁ כָּאן?', sum, { rtl: true, extra: [sum + 1, sum - 1, sum + 5, list.length, sum + 10, sum + 2], tip: 'מַתְחִילִים מֵהַמַּטְבְּעוֹת הַגְּדוֹלִים, וּמוֹסִיפִים אֶת הַקְּטַנִּים',
+          ex: exOf('money', [S('מְסַדְּרִים אֶת הַמַּטְבְּעוֹת מֵהַגָּדוֹל לַקָּטָן', hm(coinsSvg(sorted))), S('מוֹסִיפִים מַטְבֵּעַ אַחֲרֵי מַטְבֵּעַ. כַּמָּה שְׁקָלִים יֵשׁ בְּסַךְ הַכֹּל?', { t: 'expr', small: sorted.length > 4, s: sorted.join(' + ') + ' = ?' })]) });
+        q.svg = coinsSvg(list, true); q.chk = { k: 'calc', e: list.join(' + ') };
+        return q;
+      }
+      if (v === 1) {
+        N = pick(r, [20, 50, 100]); do { P = ri(r, N === 20 ? 6 : N === 50 ? 21 : 55, N - 2); } while (P % 10 === 0);
+        ans = N - P; T = Math.ceil(P / 10) * 10;
+        q = Q(r, 'מְחִיר הַצַּעֲצוּעַ ' + P + ' שְׁקָלִים. מְשַׁלְּמִים בִּשְׁטָר שֶׁל ' + N + ' שְׁקָלִים. כַּמָּה שְׁקָלִים עֹדֶף מְקַבְּלִים?', ans, { rtl: true, extra: [ans + 10, Math.abs(ans - 10), ans + 1, T - P === ans ? ans + 2 : T - P, ans + 5], tip: 'הָעֹדֶף הוּא מָה שֶׁחָסֵר מֵהַמְּחִיר עַד הַשְּׁטָר',
+          ex: exOf('money', [S('הָעֹדֶף הוּא מָה שֶׁחָסֵר מֵהַמְּחִיר עַד הַשְּׁטָר', { t: 'expr', s: P + ' + □ = ' + N }),
+            S('מַשְׁלִימִים מִ-' + P + ' עַד ' + T + (T < N ? ', וּמִשָּׁם עַד ' + N : '') + '. כַּמָּה הוֹסַפְנוּ בְּסַךְ הַכֹּל?', { t: 'expr', s: T < N ? (T - P) + ' + ' + (N - T) + ' = ?' : P + ' + ? = ' + N })]) });
+        q.chk = { k: 'calc', e: N + ' − ' + P }; q.padFree = true;
+        return q;
+      }
+      it = SHOP.slice(); i = ri(r, 0, it.length - 1); A = it.splice(i, 1)[0]; B = it[ri(r, 0, it.length - 1)];
+      N = ri(r, 6, 48); P = ri(r, 6, 48);
+      q = Q(r, A[0] + ' ' + A[1] + ' ' + N + ' שְׁקָלִים, וְגַם ' + B[0] + ' ' + B[1] + ' ' + P + ' שְׁקָלִים. כַּמָּה שְׁקָלִים עוֹלִים שְׁנֵיהֶם יַחַד?', N + P, { rtl: true, extra: [N + P + 10, Math.abs(N + P - 10), N + P + 1, Math.abs(N - P) || 3, N + P + 2], tip: 'כְּדֵי לָדַעַת כַּמָּה עוֹלִים שְׁנֵיהֶם יַחַד, מְחַבְּרִים אֶת שְׁנֵי הַמְּחִירִים',
+        ex: exOf('money', [S('כְּדֵי לָדַעַת כַּמָּה עוֹלִים שְׁנֵיהֶם יַחַד, מְחַבְּרִים אֶת שְׁנֵי הַמְּחִירִים', { t: 'expr', s: N + ' + ' + P }), S('מְחַבְּרִים עֲשָׂרוֹת עִם עֲשָׂרוֹת וִיחִידוֹת עִם יְחִידוֹת. כַּמָּה יָצָא?', { t: 'expr', s: N + ' + ' + P + ' = ?' })]) });
+      q.chk = { k: 'calc', e: N + ' + ' + P }; q.padFree = true;
+      return q;
+    } }
+  ] });
+  var PCT = [[50, 1, 2], [25, 1, 4], [75, 3, 4], [10, 1, 10], [20, 1, 5], [40, 2, 5], [60, 3, 5], [80, 4, 5], [30, 3, 10], [70, 7, 10], [90, 9, 10], [5, 1, 20]];
+  G5.num.push(
+    { g: 5, name: 'אֲחוּזִים: חֲלָקִים מִתּוֹךְ 100', f: function (r) {
+      var v = ri(r, 0, 2), n, q, p, others, G;
+      if (v === 0) {
+        n = ri(r, 1, 19) * 5; G = hm(pctGrid(n));
+        q = Q(r, 'כַּמָּה אֲחוּזִים מֵהָרִבּוּעַ הַגָּדוֹל צְבוּעִים?', n, { rtl: true, extra: [100 - n === n ? 55 : 100 - n, n / 5, n + 10, n + 5, Math.abs(n - 10) || 15], tip: 'הָרִבּוּעַ מְחֻלָּק לְ-100 מִשְׁבְּצוֹת. כָּל מִשְׁבֶּצֶת הִיא אָחוּז אֶחָד',
+          ex: exOf('pct', [S('הָרִבּוּעַ הַגָּדוֹל מְחֻלָּק לְ-100 מִשְׁבְּצוֹת שָׁווֹת. כָּל מִשְׁבֶּצֶת הִיא אָחוּז אֶחָד: חֵלֶק אֶחָד מִתּוֹךְ 100', G),
+            S('סוֹפְרִים אֶת הַמִּשְׁבְּצוֹת הַצְּבוּעוֹת. בְּכָל טוּר מָלֵא יֵשׁ 10. כַּמָּה מִשְׁבְּצוֹת צְבוּעוֹת מִתּוֹךְ 100?', G)]) });
+        q.svg = pctGrid(n, true); q.chk = { k: 'val', v: n };
+        return q;
+      }
+      if (v === 1) {
+        p = pick(r, PCT); others = [fr(1, p[0]), fr(p[1], p[2] * 10), fr(p[2] - p[1], p[2]), fr(p[1] + 1, p[2] + 1), fr(1, p[2] + 1), fr(1, 3)];
+        q = Q(r, 'אֵיזֶה שֶׁבֶר שָׁוֶה לְ-' + ltr(p[0] + '%') + '?', fr(p[1], p[2]), { rtl: true, options: mixOpts(fr(p[1], p[2]), others), tip: p[0] + ' אֲחוּזִים הֵם ' + p[0] + ' חֲלָקִים מִתּוֹךְ 100',
+          ex: exOf('pct', [S(p[0] + ' אֲחוּזִים הֵם ' + p[0] + ' חֲלָקִים מִתּוֹךְ 100', { t: 'expr', s: p[0] + '% = ' + fr(p[0], 100) }),
+            S('מְצַמְצְמִים אֶת הַשֶּׁבֶר: מְחַלְּקִים אֶת הַמּוֹנֶה וְאֶת הַמְּכַנֶּה בְּ-' + (p[0] / p[1]) + '. אֵיזֶה שֶׁבֶר יָצָא?', { t: 'expr', s: fr(p[0], 100) + ' = ?' })]) });
+        q.chk = { k: 'val', v: p[0] / 100 };
+        return q;
+      }
+      do { n = ri(r, 2, 99); } while (n % 10 === 0); // 0.5 has one digit after the point; the explanation speaks of two
+      q = Q(r, 'אֵיזֶה שֶׁבֶר עֶשְׂרוֹנִי שָׁוֶה לְ-' + ltr(n + '%') + '?', D(n), { rtl: true, options: [D(n), D(n * 10), String(n / 1000), String(n)], tip: 'אָחוּז אֶחָד הוּא מֵאִית אַחַת: 0.01',
+        ex: exOf('pct', [S(n + ' אֲחוּזִים הֵם ' + n + ' מֵאִיּוֹת', { t: 'expr', s: n + '% = ' + fr(n, 100) }),
+          S('כּוֹתְבִים ' + n + ' מֵאִיּוֹת כְּשֶׁבֶר עֶשְׂרוֹנִי: שְׁתֵּי סְפָרוֹת אַחֲרֵי הַנְּקֻדָּה. אֵיךְ כּוֹתְבִים?', { t: 'expr', s: fr(n, 100) + ' = ?' })]) });
+      q.chk = { k: 'val', v: n / 100 };
+      return q;
+    } },
+    { g: 5, name: 'אָחוּז מִכַּמּוּת', f: function (r) {
+      var v = ri(r, 0, 2), p = pick(r, [PCT[0], PCT[1], PCT[2], PCT[3], PCT[4]]), pc = p[0], num = p[1], den = p[2], Q0 = den * ri(r, 2, 12) * pick(r, [1, 1, 10]), part = Q0 / den * num, q, st;
+      if (v === 2) {
+        q = Q(r, 'כַּמָּה אֲחוּזִים הֵם ' + part + ' מִתּוֹךְ ' + Q0 + '?', pc, { rtl: true, options: distinct4([pc, 100 - pc, den, pc === 10 ? 1 : 10, 5, 40]), tip: 'בּוֹדְקִים אֵיזֶה חֵלֶק מֵהַכַּמּוּת זֶה, וְהוֹפְכִים אֶת הַשֶּׁבֶר לַאֲחוּזִים',
+          ex: exOf('pct', [S('בּוֹדְקִים אֵיזֶה חֵלֶק הוּא ' + part + ' מִתּוֹךְ ' + Q0 + ', וּמְצַמְצְמִים', { t: 'expr', s: fr(part, Q0) + ' = ' + fr(num, den) }),
+            S('הוֹפְכִים אֶת הַשֶּׁבֶר לְחֵלֶק מִתּוֹךְ 100. כַּמָּה אֲחוּזִים יָצְאוּ?', { t: 'expr', s: fr(num, den) + ' = ' + '?/100' })]) });
+        q.chk = { k: 'val', v: pc }; q.padFree = true;
+        return q;
+      }
+      st = [S(pc + ' אֲחוּזִים הֵם ' + ltr(fr(num, den)) + ' מֵהַכַּמּוּת', { t: 'expr', s: pc + '% = ' + fr(num, den) }),
+        num === 1 ? S('מְחַלְּקִים אֶת ' + Q0 + ' בְּ-' + den + '. כַּמָּה יָצָא?', { t: 'expr', s: Q0 + ' : ' + den + ' = ?' })
+          : S('מוֹצְאִים רֶבַע אֶחָד: ' + ltr(Q0 + ' : 4 = ' + Q0 / 4) + ', וְכוֹפְלִים בְּ-3. כַּמָּה יָצָא?', { t: 'expr', s: Q0 / 4 + ' × 3 = ?' })];
+      q = Q(r, v === 0 ? 'כַּמָּה הֵם ' + ltr(pc + '%') + ' מִתּוֹךְ ' + Q0 + '?' : 'חֻלְצָה עוֹלָה ' + Q0 + ' שְׁקָלִים. יֵשׁ הֲנָחָה שֶׁל ' + ltr(pc + '%') + '. כַּמָּה שְׁקָלִים הַהֲנָחָה?', part,
+        { rtl: true, extra: [Q0 - part === part ? part + 5 : Q0 - part, pc, Math.round(Q0 / 10) === part ? part * 2 : Math.round(Q0 / 10), part * 2, part + 10], tip: pc + ' אֲחוּזִים הֵם ' + ltr(fr(num, den)) + ' מֵהַכַּמּוּת', ex: exOf('pct', st) });
+      q.chk = { k: 'calc', e: Q0 + ' × ' + num + ' : ' + den }; q.padFree = true;
+      return q;
+    } }
+  );
   TOPICS.forEach(function (t) {
     var front = G1[t.id] || [], back = (G4[t.id] || []).concat(G5[t.id] || []);
     t.shift = front.length; // houses added in front in version 3; older saves are shifted by this
@@ -4402,6 +4535,7 @@ var TrollLogic = (function () {
     ['g2div', 2, 6, 'houseAlt2', '🌊', 'אֲחֻזַּת הַחִלּוּק', 'חִלּוּק', 'div1 div2 div3'],
     ['g2num', 2, 8, 'tower', '🏰', 'מִגְדַּל הַמִּסְפָּרִים', 'מִסְפָּרִים עַד 1,000', 'num4 num5 num6'],
     ['g2miss', 2, 14, 'pyramid', '🔍', 'פִּירָמִידַת הַמִּסְפָּר הֶחָסֵר', 'מִסְפָּר חָסֵר', 'miss4 miss5 miss6'],
+    ['g2life', 2, 20, 'towerAlt', '🛒', 'שׁוּק הַחֶשְׁבּוֹן', 'אֹמֶד, שְׁלַבִּים וְכֶסֶף', 'life1 life2 life3'],
     ['g3add', 3, 1, 'house1', '🌳', 'בֵּית הַחִבּוּר', 'חִבּוּר עַד 10,000', 'add9 add10 add11'],
     ['g3sub', 3, 3, 'houseAlt1', '🏔️', 'בֵּית הַחִסּוּר', 'חִסּוּר עַד 10,000', 'sub9 sub10 sub11'],
     ['g3mul', 3, 5, 'house2', '🍄', 'אֲחֻזַּת הַכֶּפֶל', 'לוּחַ הַכֶּפֶל וּמֵעֵבֶר לוֹ', 'mul4 mul5 mul6 mul7 mul8'],
@@ -4418,7 +4552,7 @@ var TrollLogic = (function () {
     ['g5dec', 5, 10, 'house2', '🍄', 'אֲחֻזַּת הַנְּקֻדָּה', 'שְׁבָרִים עֶשְׂרוֹנִיִּים', 'num13 num14 num15 add15 add16 sub14 miss11 num16'],
     ['g5frac', 5, 11, 'castleSmall', '🍕', 'טִירַת הַשְּׁבָרִים', 'צִמְצוּם, הַרְחָבָה וּמְכַנֶּה מְשֻׁתָּף', 'frac9 frac10 frac11 frac12 frac13 frac14'],
     ['g5ops', 5, 12, 'towerAlt', '🎪', 'מִגְדַּל הַפְּעֻלּוֹת', 'כֶּפֶל, חִלּוּק וְסֵדֶר פְּעֻלּוֹת', 'mul12 div12 ord7 mul13'],
-    ['g5avg', 5, 31, 'pyramid', '🎲', 'כִּכַּר הַנְּתוּנִים', 'נְתוּנִים וּמְמֻצָּע', 'num17 num18 num19 num20']
+    ['g5avg', 5, 31, 'pyramid', '🎲', 'כִּכַּר הַנְּתוּנִים', 'נְתוּנִים וּמְמֻצָּע', 'num17 num18 num19 num20 num21 num22']
   ];
   TOPICS = TILE_DEF.map(function (d) {
     var t = { id: d[0], g: d[1], hero: d[2], bld: d[3], icon: d[4], world: d[5], name: d[6], src: [], levels: [] };
@@ -4510,9 +4644,9 @@ var TrollLogic = (function () {
   // of the own grade harder (createHouseRound) and brings the gold troll. On the first of September the school year changes: the pass no
   // longer counts, and the topics of the next grade close again (their stars stay).
   var EXAM = { GRADES: [2, 4], PASS: 0.8, BY: { 2: [
-    { id: 'add', sub: 'math', ico: 'toy/270f', name: 'חִבּוּר וְחִסּוּר', slots: [[['g2add', 1], ['g2add', 2]], [['g2add', 3]], [['g2add', 4]], [['g2sub', 1], ['g2sub', 2]], [['g2sub', 3]], [['g2sub', 4]]] },
+    { id: 'add', sub: 'math', ico: 'toy/270f', name: 'חִבּוּר וְחִסּוּר', slots: [[['g2add', 1], ['g2add', 2]], [['g2add', 3]], [['g2add', 4], ['g2life', 2]], [['g2sub', 1], ['g2sub', 2]], [['g2sub', 3]], [['g2sub', 4], ['g2life', 3]]] },
     { id: 'mul', sub: 'math', ico: 'toy/1f9f1', name: 'כֶּפֶל וְחִלּוּק', slots: [[['g2mul', 1], ['g2mul', 2]], [['g2mul', 3]], [['g2mul', 4]], [['g2div', 1], ['g2div', 2]], [['g2div', 3]]] },
-    { id: 'num', sub: 'math', ico: 'toy/1f522', name: 'מִסְפָּרִים', slots: [[['g2num', 1], ['g2num', 2]], [['g2num', 3]], [['g2miss', 1], ['g2miss', 2]], [['g2miss', 3]]] },
+    { id: 'num', sub: 'math', ico: 'toy/1f522', name: 'מִסְפָּרִים', slots: [[['g2num', 1], ['g2num', 2]], [['g2num', 3], ['g2life', 1]], [['g2miss', 1], ['g2miss', 2]], [['g2miss', 3]]] },
     { id: 'geo', sub: 'math', ico: 'toy/1f4d0', name: 'גֵּאוֹמֶטְרְיָה', slots: [[['geo2poly', 1], ['geo2poly', 2], ['geo2poly', 3], ['geo2poly', 4], ['geo2poly', 5]], [['geo2ruler', 1], ['geo2ruler', 2], ['geo2ruler', 3], ['geo2ruler', 4], ['geo2ruler', 5], ['geo2ruler', 6]], [['geo2solid', 1], ['geo2solid', 2], ['geo2solid', 3], ['geo2solid', 4], ['geo2solid', 5]], [['geo2clock', 1], ['geo2clock', 2], ['geo2clock', 3], ['geo2clock', 4], ['geo2clock', 5], ['geo2data', 1], ['geo2data', 2], ['geo2data', 3]]] },
     { id: 'heb', sub: 'heb', ico: 'toy/1f4d6', name: 'עִבְרִית', slots: [[['heb2words', 1]], [['heb2words', 2]], [['heb2words', 3]], [['heb2root', 1], ['heb2root', 2], ['heb2root', 3]], [['heb2spell', 1], ['heb2spell', 2], ['heb2spell', 3]], [['heb2sent', 1], ['heb2sent', 2], ['heb2sent', 3]]] },
     { id: 'eng', sub: 'eng', ico: 'toy/1f524', name: 'אַנְגְּלִית', slots: [[['eng2words', 1], ['eng2words', 2]], [['eng2words', 3], ['eng2words', 4]], [['eng2words', 5], ['eng2words', 6]], [['eng2talk', 1]], [['eng2talk', 2]]] }
@@ -6459,6 +6593,7 @@ var TrollLogic = (function () {
       return needs(':', +m[1], +m[2], g) ? { kind: 'div', op: ':', nums: [+m[1], +m[2]], rem: true } : null;
     if (/\u05de\u05ea\u05d7\u05dc\u05e7 \u05d1/.test(T)) return { kind: 'free' }; // 'which number is divisible by N?'
     if (g >= 5 && /\u05de\u05de\u05e6\u05e2|\u05e2\u05de\u05d5\u05d3|\u05de\u05d2\u05d3\u05dc/.test(T)) return { kind: 'free' }; // (task "curriculum") the average, the bar chart and the towers of grade 5: a sum and a division, on a free sheet
+    if (q.padFree) return { kind: 'free' }; // (task "curriculum") a story with a calculation in it: a free sheet
     if ((q.rtl && !fromKey) || T.indexOf('→') >= 0) return null;
     if (/[⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(T)) return { kind: 'free' };
     ops = T.match(/[+−×:]/g) || [];

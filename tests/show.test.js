@@ -14,7 +14,7 @@ const rnd = L.seeded ? L.seeded(7) : Math.random;
 
 t('grade 2 arithmetic: every exercise in every format has a scene', () => {
   L.setGrade(2);
-  const miss = {}, seen = {}; let all = 0, got = 0;
+  const miss = {}, seen = {}; let all = 0, got = 0, nofilm = 0;
   for (const tp of L.TOPICS) {
     if (tp.g !== 2 || tp.sub) continue;
     for (let lv = 1; lv <= tp.levels.length; lv++) for (let i = 0; i < 250; i++) {
@@ -24,6 +24,8 @@ t('grade 2 arithmetic: every exercise in every format has a scene', () => {
       for (const q of list) {
         all++;
         const p = T.pick(q), key = q.fmt + '/' + q.ex.kind;
+        // Task "curriculum" (approved): the tile g2life (estimation, two steps, money) has the window of steps and no film yet.
+        if (!p && tp.id === 'g2life' && /^choice\/(est2|two2|money)$/.test(key)) { nofilm++; continue; }
         if (!p) { miss[key] = (miss[key] || 0) + 1; continue; }
         const sc = T.scene(q);
         if (!sc && p[0] === 'story' && q.st.cmp && (q.st.a === q.st.b || q.st.a > 99)) continue; // "how many more" when both have the same: nothing to mark, the window of steps opens
@@ -43,6 +45,7 @@ t('grade 2 arithmetic: every exercise in every format has a scene', () => {
   }
   console.log('   scenes: ' + got + ' of ' + all + '  ' + JSON.stringify(seen));
   assert.deepStrictEqual(miss, {}, 'no scene for: ' + JSON.stringify(miss));
+  assert.strictEqual(nofilm, 750, 'only the three new houses open the steps without a film');
 });
 
 t('hops never writes the stop that is asked for', () => {
