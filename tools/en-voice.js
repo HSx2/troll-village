@@ -1,0 +1,94 @@
+// The English that the game says aloud, as ready-made sound files (assets/envoice/, the voice en-US-MichelleNeural of Azure Speech).
+//   node tools/en-voice.js list        counts ("list all" prints every text that gets a file, with its key and a house that says it)
+//   node tools/en-voice.js make        makes the files that are missing, then writes assets/envoice/index.js (the keys of the files that exist)
+//   node tools/en-voice.js index       writes assets/envoice/index.js from the files that exist (no network)
+// WHERE THE TEXTS COME FROM: the game itself. Every house of every English tile (packs/eng*.js) is asked for DRAWS exercises with a fixed
+// seed; what an exercise lets the child hear (q.say.text) and what its "show me" scene says (scene.say[].text, assets/show/eng.js) are collected.
+// THE SET IS NOT ONE CLOSED LIST: a few houses say ROWS of words drawn at random ("red, blue, green", "fish. foot, house, lemon"), thousands
+// of them. A row needs no file: the game says it part by part (see enParts below and speakEn in index.html: the same cut), each part
+// being a word that has a file. So a text gets a file when it is not such a row: every single word or sentence, and every text with a comma
+// or a full stop inside whose parts are not all said alone somewhere ("Quiet, please.", the little stories).
+// A text with no file and no parts with files (one that the fixed seed did not draw) is said by the device's own voice, as before.
+// The file of a text: enKey(text) + '.mp3'. enKey is written twice, here and in index.html, and tests/en-voice.test.js holds them equal.
+// The key of Azure is read from the file named in AZURE_SPEECH_FILE (default: azure-speech.txt in the home folder; line 1 the key,
+// line 2 the region). It is never written anywhere. Free tier: 20 requests a minute, so one request every 3.2 s; a run that stopped is
+// simply started again: files that exist are skipped.
+const fs = require('fs'), vm = require('vm'), path = require('path'), os = require('os');
+const root = path.join(__dirname, '..'), OUT = path.join(root, 'assets', 'envoice'), DRAWS = 1500, QUIET = 4000, MOST = 60000, SEED = 11, VOICE = 'en-US-MichelleNeural';
+function enKey(t) { // cyrb53 of the trimmed text, in base 36
+  t = String(t).trim(); var h1 = 0xdeadbeef, h2 = 0x41c6ce57, i, c;
+  for (i = 0; i < t.length; i++) { c = t.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+function enParts(t) { // the parts of a row: cut after a comma or a full stop that is followed by more; [] when the text is one piece
+  var p = String(t).trim().split(/[.,] +/); if (p.length < 2) return [];
+  p[p.length - 1] = p[p.length - 1].replace(/[.,]$/, ''); return p.map(function (x) { return x.trim(); });
+}
+function load() {
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), ctx = { console }; ctx.window = ctx; ctx.TROLL_PACKS = []; vm.createContext(ctx);
+  fs.readdirSync(path.join(root, 'packs')).filter(f => /^eng\d+\.js$/.test(f)).sort().forEach(f => vm.runInContext(fs.readFileSync(path.join(root, 'packs', f), 'utf8'), ctx));
+  vm.runInContext(/<script id="logic">([\s\S]*?)<\/script>/.exec(html)[1] + ';this.L=TrollLogic;', ctx);
+  html.replace(/<script src="assets\/show\/(\w+)\.js"><\/script>/g, (m, f) => { vm.runInContext(fs.readFileSync(path.join(root, 'assets', 'show', f + '.js'), 'utf8'), ctx, { filename: f }); });
+  return ctx;
+}
+function texts(draws, seed) { // Map text -> the first house that says it
+  const ctx = load(), L = ctx.L, T = ctx.TrollShow, m = new Map(), add = (t, w) => { t = String(t).trim(); if (t && !m.has(t)) m.set(t, w); };
+  for (let g = 1; g <= 6; g++) {
+    const tiles = L.TOPICS.filter(tp => tp.g === g && tp.sub === 'eng'); if (!tiles.length) continue;
+    L.setGrade(g); const rnd = L.seeded((seed || SEED) + g);
+    for (const tp of tiles) for (let lv = 1; lv <= tp.levels.length; lv++) for (let i = 0, last = 0; draws ? i < draws : i < DRAWS || (i - last < QUIET && i < MOST); i++) { // (no number given: a house is asked until QUIET draws in a row said nothing new)
+      const q = L.makeQuestion(tp.id, lv, rnd), what = tp.id + ' L' + lv, n0 = m.size;
+      if (q.say) add(q.say.text, what);
+      let sc = null; try { sc = q.fmt === 'order' ? null : T.scene(q); } catch (e) {}
+      if (sc && sc.say) sc.say.forEach(o => add(o.text, what));
+      if (m.size > n0) last = i;
+    }
+  }
+  return m;
+}
+function fileSet(all) { // the texts that get a file (see the head of this file)
+  const one = new Set([...all.keys()].filter(s => !enParts(s).length)), out = new Map();
+  for (const [s, w] of all) { const p = enParts(s); if (!p.length || !p.every(x => one.has(x))) out.set(s, w); }
+  return out;
+}
+function have() { return fs.existsSync(OUT) ? new Set(fs.readdirSync(OUT).filter(f => /^[0-9a-z]+\.mp3$/.test(f) && fs.statSync(path.join(OUT, f)).size > 500).map(f => f.slice(0, -4))) : new Set(); }
+function canSay(text, keys) { if (keys.has(enKey(text))) return true; const p = enParts(text); return p.length > 0 && p.every(x => keys.has(enKey(x))); } // as speakEn decides it
+function writeIndex() {
+  const k = [...have()].sort();
+  fs.writeFileSync(path.join(OUT, 'index.js'), '// made by tools/en-voice.js: the keys of the English texts that have a sound file here (key + ".mp3"; the voice ' + VOICE + ')\nwindow.TROLL_ENVOICE = "' + k.join(' ') + '";\n');
+  return k.length;
+}
+module.exports = { enKey, enParts, texts, fileSet, have, canSay, OUT, VOICE };
+if (require.main === module) (async () => {
+  const cmd = process.argv[2] || 'list';
+  if (cmd === 'index') { console.log('index:', writeIndex(), 'files'); return; }
+  const all = texts(), files = fileSet(all), list = [...files.keys()], chars = list.reduce((a, s) => a + s.length, 0), keys = new Map();
+  list.forEach(s => { const k = enKey(s); if (keys.has(k)) throw new Error('two texts with one key: ' + s + ' / ' + keys.get(k)); keys.set(k, s); });
+  console.log('texts the game said:', all.size, '| rows said part by part:', all.size - files.size, '| texts with a file:', list.length, '(' + chars + ' characters)', '| files that exist:', list.filter(s => have().has(enKey(s))).length);
+  if (cmd === 'list') { if (process.argv[3] === 'all') list.forEach(s => console.log(enKey(s), JSON.stringify(s), files.get(s))); return; }
+  if (cmd !== 'make') throw new Error('list | make | index');
+  const f = process.env.AZURE_SPEECH_FILE || path.join(os.homedir(), 'azure-speech.txt'), cfg = fs.readFileSync(f, 'utf8').replace(/^﻿/, '').split(/\r?\n/).map(s => s.trim());
+  fs.mkdirSync(OUT, { recursive: true });
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'), done = have();
+  let made = 0, used = 0, failed = 0;
+  for (const s of list) {
+    const k = enKey(s); if (done.has(k)) continue;
+    const rate = s.split(/\s+/).length <= 2 ? '-12%' : '-8%'; // a single word a little slower than a sentence
+    // (the silence before and after is cut to a fixed short one: a word is then about 0.8 s and not 1.9 s, so a row of words does not drag and a scene keeps its pace)
+    const ssml = '<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="http://www.w3.org/2001/mstts" xml:lang="en-US"><voice name="' + VOICE + '"><mstts:silence type="Leading-exact" value="40ms"/><mstts:silence type="Tailing-exact" value="120ms"/><prosody rate="' + rate + '">' + esc(s) + '</prosody></voice></speak>';
+    let ok = false;
+    for (let tr = 0; tr < 4 && !ok; tr++) {
+      try {
+        const r = await fetch('https://' + cfg[1] + '.tts.speech.microsoft.com/cognitiveservices/v1', { method: 'POST', headers: { 'Ocp-Apim-Subscription-Key': cfg[0], 'Content-Type': 'application/ssml+xml', 'X-Microsoft-OutputFormat': 'audio-24khz-48kbitrate-mono-mp3', 'User-Agent': 'tts-files' }, body: ssml });
+        if (r.ok) { const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > 500) { fs.writeFileSync(path.join(OUT, k + '.mp3'), buf); ok = true; made++; used += s.length; } }
+        else if (r.status === 429) await new Promise(z => setTimeout(z, 20000));
+        else console.log('refused', r.status, JSON.stringify(s));
+      } catch (e) { console.log('error', e.message, JSON.stringify(s)); }
+      await new Promise(z => setTimeout(z, 3200));
+    }
+    if (!ok) failed++;
+    if (ok && made % 50 === 0) { console.log('made', made, 'characters', used); writeIndex(); }
+  }
+  console.log('made', made, 'files,', used, 'characters; failed', failed, '; index:', writeIndex(), 'files');
+})().catch(e => { console.error('FAILED', e.message); process.exit(1); });

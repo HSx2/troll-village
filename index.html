@@ -6,7 +6,7 @@
 <title>עולם הטרולים</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#7fdcff">
-<meta name="version" content="1.6.0">
+<meta name="version" content="1.8.0">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/app/apple-180.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -3221,6 +3221,7 @@ body.toy .goldmap .mnode.rec .mcard{box-shadow:0 0 0 3px #fff,0 0 0 5px #c9971a,
 <script src="assets/show/heb.js"></script>
 <script src="assets/show/eng.js"></script>
 <script src="assets/show/film.js"></script>
+<script src="assets/envoice/index.js"></script>
 <script id="logic">
 var TrollLogic = (function () {
   'use strict';
@@ -10494,11 +10495,45 @@ var TrollModels = (function () {
       enVoice = us.filter(function (v) { return /natural|google|samantha|aria|jenny/i.test(v.name); })[0] || us[0] || es[0] || null;
     } catch (e) { enVoice = null; }
   }
-  // English is heard before it is read: the device reads the word out when the exercise opens. Without an English voice,
-  // or with the sound switched off, the word is written on the card instead.
-  function canEn() { return !!(tts && enVoice && !muted()); }
-  function speakEn(text) {
-    if (!canEn()) return;
+  // English is heard before it is read: the word is said when the exercise opens. With the sound switched off, or when there is
+  // nothing to say it with, the word is written on the card instead.
+  // Task "envoice": English is said by ready-made sound files, one voice on every device (assets/envoice/<key>.mp3, made by
+  // tools/en-voice.js; assets/envoice/index.js lists the keys that exist in window.TROLL_ENVOICE). A text is said by its own file; a ROW
+  // of words ("red, blue, green", "fish. foot, house, lemon") by the files of its parts, one after the other; a text that has neither,
+  // or a file that does not load or play, by the device's own English voice as before. enKey and enParts are written a second time in
+  // tools/en-voice.js: tests/en-voice.test.js holds the two equal.
+  var EN_KEYS = {}, EN_ANY = false, enRun = 0, enAud = null;
+  String(window.TROLL_ENVOICE || '').split(' ').forEach(function (k) { if (k) { EN_KEYS[k] = 1; EN_ANY = true; } });
+  function enKey(t) { // cyrb53 of the trimmed text, in base 36
+    t = String(t).trim(); var h1 = 0xdeadbeef, h2 = 0x41c6ce57, i, c;
+    for (i = 0; i < t.length; i++) { c = t.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+  }
+  function enParts(t) { // the parts of a row: cut after a comma or a full stop that is followed by more; [] when the text is one piece
+    var p = String(t).trim().split(/[.,] +/); if (p.length < 2) return [];
+    p[p.length - 1] = p[p.length - 1].replace(/[.,]$/, ''); return p.map(function (x) { return x.trim(); });
+  }
+  function enFiles(text) { // the files that say a text, each with the pause after it (ms); null when it has none
+    text = String(text == null ? '' : text).trim(); if (!text) return null;
+    if (EN_KEYS[enKey(text)]) return [{ k: enKey(text), gap: 0 }];
+    var p = enParts(text), seps = text.match(/[.,] +/g) || [], out = [], i;
+    for (i = 0; i < p.length; i++) { if (!EN_KEYS[enKey(p[i])]) return null; out.push({ k: enKey(p[i]), gap: seps[i] && seps[i].charAt(0) === '.' ? 420 : 170 }); }
+    return out.length ? out : null;
+  }
+  // canEn(text): can this text be said now? (without a text: can English be said at all?)
+  function canEn(text) { return !muted() && !!((text == null ? EN_ANY : enFiles(text)) || (tts && enVoice)); }
+  // ONE sound element says everything: a phone lets a page start a sound by itself (a scene that speaks on a timer) only on an element that a
+  // tap has already played, so the first tap anywhere plays this one silently once (enOpen).
+  var enEl = null, enOpened = false;
+  function enOpen() {
+    if (enOpened || !EN_ANY) return; enOpened = true;
+    try { enEl = enEl || new Audio(); if (enAud) return; enEl.muted = true; enEl.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; var pr = enEl.play(); if (pr && pr.then) pr.then(function () { if (!enAud) { enEl.pause(); } enEl.muted = false; }, function () { enEl.muted = false; }); else enEl.muted = false; } catch (e) {}
+  }
+  try { ['pointerdown', 'keydown'].forEach(function (ev) { document.addEventListener(ev, enOpen, { capture: true, passive: true }); }); } catch (e) {}
+  function enStop() { enRun++; if (enAud) { try { enAud.onended = enAud.onerror = null; enAud.pause(); } catch (e) {} enAud = null; } }
+  function enDevice(text) { // the device's own English voice
+    if (!tts || !enVoice || muted()) { duck(false); return; }
     try {
       tts.cancel();
       var u = new SpeechSynthesisUtterance(text);
@@ -10506,6 +10541,26 @@ var TrollModels = (function () {
       u.onstart = function () { duck(true); }; u.onend = u.onerror = function () { if (!tts.pending) duck(false); };
       tts.speak(u);
     } catch (e) {}
+  }
+  function speakEn(text) {
+    if (muted()) return;
+    var fl = enFiles(text); enStop(); // (a new call stops the one that is heard)
+    if (!fl) { enDevice(text); return; }
+    if (tts) try { tts.cancel(); } catch (e) {}
+    var me = enRun, i = 0, heard = false, a;
+    try { a = enEl = enEl || new Audio(); a.muted = false; fl.slice(1).forEach(function (f) { var w = new Audio(); w.preload = 'auto'; w.src = 'assets/envoice/' + f.k + '.mp3'; }); } catch (e) { enDevice(text); return; } // (the later parts of a row are fetched meanwhile)
+    function next() {
+      if (me !== enRun) return;
+      if (i >= fl.length) { enAud = null; duck(false); return; }
+      var f = fl[i++], over = false;
+      function bad() { if (over || me !== enRun) return; over = true; a.onended = a.onerror = null; enAud = null; if (heard) next(); else { enRun++; enDevice(text); } } // nothing was heard yet: the device says the whole text
+      enAud = a; a.onerror = bad;
+      a.onended = function () { if (over || me !== enRun) return; over = true; heard = true; if (i < fl.length) setTimeout(next, f.gap); else next(); };
+      duck(true);
+      var pr; try { a.src = 'assets/envoice/' + f.k + '.mp3'; pr = a.play(); } catch (e) { bad(); return; }
+      if (pr && pr.catch) pr.catch(bad);
+    }
+    next();
   }
   if (tts) { findVoice(); try { tts.addEventListener('voiceschanged', findVoice); } catch (e) {} }
   if (/say=1/.test(hash)) document.body.classList.add('cansay'); // layout check of the speaker buttons
@@ -10520,7 +10575,7 @@ var TrollModels = (function () {
       .replace(/(\d),(\d{3})/g, '$1$2').replace(/[^\u0590-\u05ff0-9.,?!:\/ -]/g, ' ').replace(/\s+/g, ' ').trim();
   }
   function duck(on) { for (var k in bgm) bgm[k].volume = on ? 0.05 : 0.2; }
-  function hush() { if (tts) try { tts.cancel(); } catch (e) {} duck(false); }
+  function hush() { enStop(); if (tts) try { tts.cancel(); } catch (e) {} duck(false); }
   function speak(text) {
     if (isBoy()) text = L.forBoy(text);
     if (!tts || !heVoice || muted()) return;
@@ -10779,8 +10834,8 @@ var TrollModels = (function () {
         if (q.svg) card.appendChild(h('span', { class: 'qsvg', html: q.svg }));
         if (q.say) {
           var srow = h('div', { class: 'qsrow', dir: 'ltr' }); // the spoken English on a line of its own, above the Hebrew question
-          if (canEn() || /say=1/.test(hash)) srow.appendChild(h('button', { class: 'qsay', 'aria-label': 'לִשְׁמֹעַ שׁוּב', on: { click: function () { speakEn(q.say.text); } } }, icon('sound', 'xl')));
-          if (q.say.show || !canEn()) srow.appendChild(h('span', { class: 'qen', text: q.say.text }));
+          if (canEn(q.say.text) || /say=1/.test(hash)) srow.appendChild(h('button', { class: 'qsay', 'aria-label': 'לִשְׁמֹעַ שׁוּב', on: { click: function () { speakEn(q.say.text); } } }, icon('sound', 'xl')));
+          if (q.say.show || !canEn(q.say.text)) srow.appendChild(h('span', { class: 'qen', text: q.say.text }));
           card.appendChild(srow);
         }
         var pv = padOf(q), tall = pv && (pv.op === '×' || pv.b >= 10); // a long addition or multiplication is written in columns, ones under ones
@@ -13692,11 +13747,11 @@ var TrollModels = (function () {
       else { exEl = h('div', { class: 'gex xex', dir: 'ltr', html: body }); qbox.appendChild(exEl); }
       var media = h('div', { class: 'xmedia' });
       if (q.say) { // English that is heard: the button says it again; it is written when the exercise shows it, or when the device has no English voice
-        var srow = h('div', { class: 'xsay', dir: 'ltr' }), heard = canEn() || /say=1/.test(hash);
+        var srow = h('div', { class: 'xsay', dir: 'ltr' }), heard = canEn(q.say.text) || /say=1/.test(hash);
         if (heard) srow.appendChild(h('button', { class: 'qsay', 'aria-label': 'לִשְׁמֹעַ שׁוּב', on: { click: function () { speakEn(q.say.text); } } }, icon('sound', 'l')));
         if (q.say.show || !heard) srow.appendChild(h('span', { class: 'qen', text: q.say.text }));
         media.appendChild(srow);
-        if (o.mode === 'trial' && canEn() && !sandbox) later(function () { if (root.isConnected && q === item) speakEn(q.say.text); }, 350);
+        if (o.mode === 'trial' && canEn(q.say.text) && !sandbox) later(function () { if (root.isConnected && q === item) speakEn(q.say.text); }, 350);
       }
       if (q.pic) media.appendChild(h('div', { class: 'xemo', 'data-pic': '', text: q.pic }));
       if (q.svg) media.appendChild(h('div', { class: 'xpic', html: q.svg }));
