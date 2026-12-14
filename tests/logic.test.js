@@ -8,7 +8,7 @@ const strip = s => s.replace(/[\u2066\u2069\u0591-\u05C7]/g, ''); // drop direct
 const ev = s => Function('return (' + s.replace(/,/g, '').replace(/×/g, '*').replace(/:/g, '/').replace(/−/g, '-') + ')')();
 
 const SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
-const evx = s => ev(s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, c => '**' + SUPS.indexOf(c)));
+const evx = s => ev(s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, c => '**' + SUPS.indexOf(c)).replace(/(\d+) (\d+)\/(\d+)/g, '($1+$2/$3)')); // (2 1/3: a mixed number)
 const near = (a, b) => Math.abs(a - b) < 1e-9;
 const isPrime = x => { if (x < 2) return false; for (let i = 2; i * i <= x; i++) if (x % i === 0) return false; return true; };
 t('every topic and level: distinct options, one correct, maths is right', () => {
@@ -27,7 +27,8 @@ t('every topic and level: distinct options, one correct, maths is right', () => 
       continue;
     }
     assert.strictEqual(q.options.length, 4, s);
-    if (frac) assert(q.g >= 4 && q.options.every(o => /^\d+(\/[1-9]\d*|\.\d+)?$/.test(o)), s);
+    // grade 5 also answers with a mixed number (2 1/3), a named point (א..ד), two neighbours (2 ו-3) or one of four exercises (48 × 21)
+    if (frac) assert(q.g >= 4 && q.options.every(o => /^\d+(\/[1-9]\d*|\.\d+)?$/.test(o) || (q.g === 5 && (/^\d+ \d+\/[1-9]\d*$/.test(o) || /^[א-ד]$/.test(o) || /^\d+ ו-\d+$/.test(strip(o)) || /^\d+(\.\d+)? [+×] \d+(\.\d+)?$/.test(strip(o))))), s);
     else {
       assert(q.options.every(o => Number.isInteger(o) && o >= 0), s);
       assert(q.answer >= 0 && q.answer <= (q.g >= 4 ? 1000000 : 10000), s);
@@ -69,6 +70,24 @@ t('every topic and level: distinct options, one correct, maths is right', () => 
       else if (/שוה ל-1/.test(text)) { assert(near(val(q.answer), 1) && q.options.filter(o => near(val(o), 1)).length === 1, s); checked++; }
       else if (/גדול מ-1/.test(text)) { assert(val(q.answer) > 1 && q.options.filter(o => val(o) > 1).length === 1, s); checked++; }
       else if (/קטן מ-1/.test(text)) { assert(val(q.answer) < 1 && q.options.filter(o => val(o) < 1).length === 1, s); checked++; }
+      // ---- grade 5, second round: the picture of an exercise is checked through q.chk (what the picture shows)
+      else if (q.chk && q.chk.k === 'chart') { const c = q.chk, sum = c.vals.reduce((a, b) => a + b, 0); assert.strictEqual(q.answer, c.v === 0 ? sum : c.v === 1 ? Math.max(...c.vals) - Math.min(...c.vals) : c.vals[c.i] + c.vals[c.j], s); assert(q.svg && q.svg.length > 100 && new Set(c.vals).size === 4, s); checked++; }
+      else if (q.chk && q.chk.k === 'level') { const c = q.chk; assert.strictEqual(q.answer * c.vals.length, c.vals.reduce((a, b) => a + b, 0), s); assert(c.vals.every(x => x >= 1 && x <= 10) && new Set(c.vals).size > 1 && q.svg, s); checked++; }
+      else if (q.chk && q.chk.k === 'fline') { const c = q.chk; assert(q.svg && c.at % c.d !== 0, s);
+        if (c.pts) { assert.strictEqual(c.pts.filter(p => p[1] === q.answer).length, 1, s); assert.strictEqual(c.pts.find(p => p[1] === q.answer)[0], c.at, s); assert(near(evx(c.label), c.at / c.d) && new Set(c.pts.map(p => p[0])).size === 4, s); }
+        else { assert(near(evx(q.answer), c.at / c.d), s); assert.strictEqual(q.options.filter(o => near(evx(o), c.at / c.d)).length, 1, s); }
+        checked++; }
+      else if ((mm = /בין אילו שני מספרים שלמים נמצא (\d+)\/(\d+)/.exec(text))) { const lo = Math.floor(mm[1] / mm[2]); assert.strictEqual(strip(q.answer), lo + ' ו-' + (lo + 1), s); assert(mm[1] % mm[2] !== 0, s); checked++; }
+      else if ((mm = /לאיזה מספר שלם קרוב יותר (\d+\.\d+)/.exec(text))) { assert.strictEqual(q.answer, Math.round(+mm[1]), s); assert(Math.abs(+mm[1] % 1 - 0.5) > 0.005, s); checked++; }
+      else if ((mm = /לאיזה מספר קרוב יותר (\d+\.\d+)/.exec(text))) { const v = +mm[1], best = q.options.slice().sort((a, b) => Math.abs(a - v) - Math.abs(b - v)); assert.strictEqual(best[0], q.answer, s); assert(Math.abs(best[1] - v) - Math.abs(best[0] - v) > 0.005, s); checked++; }
+      else if ((mm = /תוצאה גדולה מ-(\d+)/.exec(text))) { const big = q.options.filter(o => evx(strip(o)) > +mm[1]); assert(big.length === 1 && big[0] === q.answer, s); assert(q.options.every(o => Math.abs(evx(strip(o)) - mm[1]) >= 0.5), s); checked++; }
+      else if (/התוצאה הגדולה ביותר/.test(text)) { const vals = q.options.map(o => evx(strip(o))).sort((a, b) => b - a); assert(near(evx(strip(q.answer)), vals[0]) && vals[0] > vals[1] * 1.2, s); checked++; }
+      else if ((mm = /□ × (\d+) נמצא בין ([\d,]+) ל-([\d,]+)/.exec(text))) { const lo = +mm[2].replace(/,/g, ''), hi = +mm[3].replace(/,/g, ''), inR = q.options.filter(o => o * mm[1] > lo && o * mm[1] < hi); assert(inR.length === 1 && inR[0] === q.answer, s); checked++; }
+      else if ((mm = /בערך כמה זה (\d+) × (\d+)/.exec(text))) { const p = mm[1] * mm[2], best = q.options.slice().sort((a, b) => Math.abs(a - p) - Math.abs(b - p)); assert.strictEqual(best[0], q.answer, s); assert.strictEqual(q.answer, Math.round(mm[1] / 10) * 10 * Math.round(mm[2] / 10) * 10, s); checked++; }
+      else if ((mm = /הממצע של המספרים ([\d, ]+)\?/.exec(text))) { const v = mm[1].split(', ').map(Number); assert.strictEqual(q.answer * v.length, v.reduce((a, b) => a + b, 0), s); assert(v.length >= 3 && v.every(x => x >= 1), s); checked++; }
+      else if ((mm = /הממצע של (\d+) מספרים הוא (\d+)\. (?:שנים|שלושה) מהם: ([\d, ]+)\. מה המספר הנוסף/.exec(text))) { const v = mm[3].split(', ').map(Number); assert.strictEqual(v.length, mm[1] - 1, s); assert.strictEqual(q.answer + v.reduce((a, b) => a + b, 0), mm[1] * mm[2], s); checked++; }
+      else if ((mm = /הממצע של (\d+) מספרים הוא (\d+)\. מה הסכום שלהם/.exec(text))) { assert.strictEqual(q.answer, mm[1] * mm[2], s); checked++; }
+      else if ((mm = /יכול להיות הממצע של ([\d, ]+)\?/.exec(text))) { const v = mm[1].split(', ').map(Number), lo = Math.min(...v), hi = Math.max(...v), inR = q.options.filter(o => o > lo && o < hi); assert(inR.length === 1 && inR[0] === q.answer, s); assert.strictEqual(q.answer * v.length, v.reduce((a, b) => a + b, 0), s); checked++; }
       else if (q.g === 1 || q.g >= 4) assert.fail('unverified new exercise: ' + s);
     } else if (text.includes('→')) {
       const seq = text.split(' → ').map(x => x === '?' ? q.answer : +x.replace(/,/g, ''));
@@ -112,7 +131,7 @@ t('tiles: every grade has its own tiles, every house sits in exactly one; the ch
   assert.deepStrictEqual(Array.from(L.topicsFor(L.newState(1))), ['g1n', 'g1a', 'g1b', 'g1c']);
   assert.deepStrictEqual(Array.from(L.topicsFor(L.newState(2))), ['g2add', 'g2sub', 'g2mul', 'g2div', 'g2num', 'g2miss']);
   assert.strictEqual(L.topicsFor(L.newState(3)).length, 7); assert.strictEqual(L.topicsFor(L.newState(4)).length, 6);
-  assert.deepStrictEqual(Array.from(L.challengeFor(L.newState(4))), ['g5dec', 'g5frac', 'g5ops']);
+  assert.deepStrictEqual(Array.from(L.challengeFor(L.newState(4))), ['g5dec', 'g5frac', 'g5ops', 'g5avg']);
   for (const grade of [1, 2, 3, 4]) {
     const s0 = L.newState(grade), mine = L.topicsFor(s0), ch = L.challengeFor(s0);
     assert.strictEqual(s0.v, 4); assert(ch.length >= 3 && !L.challengeOpen(s0), 'the gate starts closed');
@@ -880,7 +899,7 @@ t('friendship: only houses and bridges count, it never goes down, and level 6 is
   assert.deepStrictEqual(J6(L.journey(vet)), { houses: 2, bridges: 1, points: 4 }); assert.strictEqual(hs + 2 * bs, 4); assert.strictEqual(L.friend(vet).level, 2);
   assert.strictEqual(vet.mem, undefined); assert.deepStrictEqual(keysOf(vet).filter(k => /yesterday|sameDay|away|doneLast|hero/.test(k)), [], 'nothing dated is said to a veteran');
   // 8. calibration against the real content: a change of the content forces a look at FRIEND
-  const want = { 1: [54, 13], 2: [61, 16], 3: [77, 21], 4: [78, 19] };
+  const want = { 1: [56, 14], 2: [61, 16], 3: [80, 22], 4: [81, 20] }; // (task "curriculum", 2026-12-14: a tile of data in a grade adds its houses and its bridge)
   for (let g = 1; g <= 4; g++) {
     let st = LP.newState(g), maths = LP.newState(g), least = 1e9;
     for (const sub of LP.SUBS) {
@@ -1093,12 +1112,13 @@ console.log('all ' + n + ' passed (players)');
     num9: 'choice:-|add|sub tf:add|sub cmp:add|sub', add12: 'choice:add tf:add cmp:add', add13: 'choice:add tf:add cmp:add', sub12: 'choice:sub tf:sub cmp:sub', add14: 'choice:add tf:add cmp:add', sub13: 'cmp:free',
     mul9: 'choice:mul tf:mul cmp:mul', mul10: 'choice:mul tf:mul cmp:mul', mul11: 'choice:mul tf:mul cmp:mul', div9: 'choice:div+rem', div10: 'choice:div tf:div cmp:div', div11: 'choice:div tf:div cmp:div',
     num10: 'choice:free', num11: 'choice:-|free', num12: 'choice:free tf:free cmp:free', ord5: 'choice:free tf:free cmp:free', ord6: 'choice:free tf:free cmp:free', miss9: 'choice:free',
-    add15: 'choice:dec', add16: 'choice:dec', sub14: 'choice:dec', miss11: 'choice:free', frac10: 'cmp:free', frac11: 'choice:free', mul12: 'use:mul', div12: 'choice:div tf:div cmp:div', ord7: 'choice:free tf:free cmp:free'
+    add15: 'choice:dec', add16: 'choice:dec', sub14: 'choice:dec', miss11: 'choice:free', frac10: 'cmp:free', frac11: 'choice:free', mul12: 'use:mul', div12: 'choice:div tf:div cmp:div', ord7: 'choice:free tf:free cmp:free',
+    frac14: 'choice:free', num17: 'choice:free', num18: 'choice:free', num19: 'choice:free', num20: 'choice:free' // (task "curriculum": mixed numbers, the bar chart and the average)
   };
   const HANDS = ['line', 'build', 'array', 'pairs'], kindStr = k => k ? k.kind + (k.rem ? '+rem' : '') : '-';
   const tiles = L.TOPICS.filter(tp => !tp.sub), seen = {}, samples = [];
   let kinds = 0, sheets = 0, houses = 0; const byG = {}, housesWith = new Set();
-  t('the sheet: every house in every format gets exactly the sheet of the spec (154 kinds of 306)', () => {
+  t('the sheet: every house in every format gets exactly the sheet of the spec (159 kinds of 315)', () => {
     for (const tp of tiles) tp.src.forEach((s, i) => {
       const house = s[0] + s[1], per = {}; houses++;
       const note = (f, q) => { const k = L.padKind(q); (per[f] = per[f] || new Set()).add(kindStr(k)); if (samples.length < 90000 && Math.random() < 0.25) samples.push(q); return k; };
@@ -1122,8 +1142,8 @@ console.log('all ' + n + ' passed (players)');
       seen[house] = 1;
     });
     console.log('   sheet kinds: ' + sheets + ' of ' + kinds + ', houses ' + housesWith.size + ' of ' + houses + ', by grade ' + JSON.stringify(byG));
-    assert.strictEqual(kinds, 306); assert.strictEqual(sheets, 154); assert.strictEqual(houses, 98); assert.strictEqual(housesWith.size, 61);
-    assert.deepStrictEqual(byG, { 1: 3, 2: 42, 3: 52, 4: 44, 5: 13 });
+    assert.strictEqual(kinds, 315); assert.strictEqual(sheets, 159); assert.strictEqual(houses, 107); assert.strictEqual(housesWith.size, 66);
+    assert.deepStrictEqual(byG, { 1: 3, 2: 42, 3: 52, 4: 44, 5: 18 });
     Object.keys(PAD).forEach(hs => assert(seen[hs], 'no such house: ' + hs));
   });
   t('the sheet: nothing that had it loses it, grade 1 and the hands-on formats get nothing new, and the answer is never read', () => {
@@ -1437,7 +1457,7 @@ t('difficulty: the score of an exercise is read from what is in it, and orders t
     if (spread < 0.3) flat.push(tp.id + '.' + (i + 1));
   });
   for (const id of ['g1a', 'g1b', 'g1c', 'g2add', 'g2sub', 'g2mul', 'g2div', 'g2miss']) assert(!flat.some(x => x.indexOf(id + '.') === 0), 'every house of ' + id + ' has easier and harder exercises: ' + flat.join(' '));
-  assert(flat.length <= 14, 'houses of arithmetic whose exercises all score alike: ' + flat.length + ' (' + flat.join(' ') + ')');
+  assert(flat.length <= 17, 'houses of arithmetic whose exercises all score alike: ' + flat.length + ' (' + flat.join(' ') + ')');
   const q1 = L.scoreOf(fakeQ('1 + 1 = ?')), q2 = L.scoreOf(fakeQ('4 + 1 = ?')), q3 = L.scoreOf(fakeQ('3 + 2 = ?')), q4 = L.scoreOf(fakeQ('4 + 5 = ?'));
   assert(q1 < q2 && q2 < q3 && q3 < q4 && q4 - q1 >= 1, 'addition to 10: ' + [q1, q2, q3, q4].join(' '));
   // the format moves the score: hands-on and "right or not?" under four answers, a story and the equals sign on the left over it
