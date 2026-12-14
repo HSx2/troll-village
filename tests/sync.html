@@ -163,8 +163,9 @@ async function run() {
 
   // ---- 1. a stale device cannot push over a higher number, although it saved later by the clock ----
   c = await cloudDoc();
+  for (var w0 = 0; w0 < 20 && r3(c, idA).n !== rev(idA); w0++) { await wait(500); c = await cloudDoc(); } // (the home screen may have saved once more, e.g. the celebration of a rank: its upload is given up to 10 s)
   var N = r3(c, idA).n, newer = JSON.parse(c['s3_' + idA]), tNew = Date.now();
-  check(rev(idA) === N, 'device A holds the number of the cloud copy (' + N + ')');
+  check(rev(idA) === N, 'device A holds the number of the cloud copy (' + N + ', the device has ' + rev(idA) + ')');
   newer.coins += 777;
   var f1 = {}; f1['s3_' + idA] = JSON.stringify(newer); f1['t3_' + idA] = tNew; f1['r3_' + idA] = (N + 5) + ':' + tNew;
   check((await cloudPatch(f1)).ok, 'another device wrote number ' + (N + 5));
