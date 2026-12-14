@@ -1539,9 +1539,9 @@ t('items: what a player did with a single item makes it easier or harder for tha
 t('ranks: fourteen steps by experience points + success stars; the success stars start from the stars of the houses and never fall below them', () => {
   assert.strictEqual(L.RANKS.length, 14); assert.strictEqual(L.RANKS[0].min, 0); assert.strictEqual(L.RANKS[1].min, 40);
   for (let i = 2; i < 14; i++) { const r = (L.RANKS[i].min - L.RANKS[i - 1].min) / (L.RANKS[i - 1].min - L.RANKS[i - 2].min); assert(r > 1.5 && r < 1.7, 'step ' + (i + 1) + ' asks ' + r + ' times the one before'); }
-  assert.deepStrictEqual([0, 39, 40, 104, 105, 4569, 4570, 30019, 30020, 1e9].map(x => L.rankOf(x).n), [1, 1, 2, 2, 3, 9, 10, 13, 14, 14]);
+  assert.deepStrictEqual([0, 39, 40, 99, 100, 4499, 4500, 29999, 30000, 1e9].map(x => L.rankOf(x).n), [1, 1, 2, 2, 3, 9, 10, 13, 14, 14]);
   assert.deepStrictEqual([-5, NaN, 'x', null].map(x => L.rankOf(x).n), [1, 1, 1, 1], 'a broken number is the first rank');
-  let r = L.rankOf(60); assert.deepStrictEqual([r.n, r.min, r.next], [2, 40, 105]); assert(Math.abs(r.part - 20 / 65) < 1e-9); assert.strictEqual(L.rankOf(99999).next, null); assert.strictEqual(L.rankOf(99999).part, 1);
+  let r = L.rankOf(60); assert.deepStrictEqual([r.n, r.min, r.next], [2, 40, 100]); assert(Math.abs(r.part - 20 / 60) < 1e-9); assert.strictEqual(L.rankOf(99999).next, null); assert.strictEqual(L.rankOf(99999).part, 1);
   const s = L.newState(2); assert.strictEqual(L.rankScore(s), 0); assert.deepStrictEqual([s.ss, s.rk], [0, 0], 'a new player: no success stars, no rank celebrated');
   s.xp = 30; s.stars = 12; assert.strictEqual(L.succStars(s), 12, 'before the field: the stars of the houses'); assert.strictEqual(L.rankScore(s), 42);
   s.ss = 20; assert.strictEqual(L.rankScore(s), 50); s.stars = 25; assert.strictEqual(L.succStars(s), 25, 'never below the stars of the houses');
