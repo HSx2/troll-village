@@ -8333,7 +8333,7 @@ var TrollModels = (function () {
         var hc = window.TrollCamp3D && window.TrollCamp3D.homeCrest ? window.TrollCamp3D.homeCrest(o.home) : null, p = hc && hc.p ? hc.p : o.home === 'tent' ? [0, 1.75, 0.5] : [0, 1.9, 0.95], sc = CAMP3.tent[3], g = c3tl(p[0], p[2]), q = V3.p(g[0], p[1] * sc, g[1]);
         x = V3.left + q[0]; y = V3.top + q[1]; sz = (hc && hc.d ? hc.d : 0.62) * sc * q[2];
       } else { var t = R(o.tent); if (!t || !t.width) { e.style.display = 'none'; return; } x = t.left - vr.left + t.width / 2; y = t.top - vr.top + t.height * .34; sz = t.height * .36; }
-      sz = Math.max(26, Math.min(72, sz));
+      sz = Math.max(36, Math.min(84, sz * 1.5)); // a little wider than its plaque: the emblem is the face of the home
       e.style.display = ''; e.style.setProperty('--rs', sz.toFixed(1) + 'px'); e.style.left = (x - sz / 2).toFixed(1) + 'px'; e.style.top = (y - sz / 2).toFixed(1) + 'px';
     }
     api.stage = function (st3) { // the 3D picture has come (or has gone): the troll glides to the home spot of that ground, and the life goes on there
