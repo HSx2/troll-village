@@ -312,7 +312,7 @@ var Troll3D = (function () {
   var Rc0 = 0, AL0 = 0, EA = 16 * U, EH = 0.085; Rc0 = (EA * EA + EH * EH) / (2 * EH); AL0 = Math.asin(EA / Rc0);
   var L1 = 0.28, L2 = 0.28, MB = [-14.4, -7.2, 0, 7.2, 14.4];
   function cpOf(ch) { return ch ? Array.from(ch).map(function (c) { return c.codePointAt(0).toString(16); }).filter(function (c) { return c !== 'fe0f'; }).join('-') : ''; }
-  function buildTroll(R, s, o) { var body = s.body || '#ff8fb1', hairC = s.hairColor || '#8e5cff', hs = s.hair >= 0 && s.hair <= 5 ? s.hair | 0 : 0, i;
+  function buildTroll(R, s, o) { var body = s.body || '#ff8fb1', hairC = s.hairColor || '#8e5cff', hs = s.hair >= 0 && s.hair <= 10 ? [0, 1, 2, 3, 4, 5, 3, 1, 2, 5, 3][s.hair | 0] : 0, i; // task "looks": the five new hairstyles (6-10) have no model yet, each shows as the nearest of the six
     var cBody = C(body), cLo = C(tone(body, -0.13)), cHi = C(tone(body, 0.1)), cLt = C(shade(body, 0.45)), deep = tone(body, -0.48), limbC = soft(body, -0.15), tmp = new THREE.Color(), bl = C(BLUSH);
     function bodyCol(k, x, y, z) { tmp.copy(cLo).lerp(cBody, ss(0.1, 1.1, y)).lerp(cHi, ss(1.1, 2.2, y)); if (z > 0) { var dx = x / (36 * U), dy = (y - Y(218)) / (22 * U), w = 1 - dx * dx - dy * dy; if (w > 0) tmp.lerp(cLt, 0.5 * Math.min(1, w * 1.6)); } return tmp; }
     R.bone('root', null, 0, 0, 0); R.bone('core', 'root', 0, 0, 0); R.bone('body', 'core', 0, 0.5, 0); R.bone('face', 'body', 0, Y(180), 0.6);

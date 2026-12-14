@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <meta charset="utf-8">
 <title>running</title>
-<!-- The cart (dressing room and shop), driven through its real buttons: every category opens, every item of the catalogue is
-     reachable by the paging arrows, a tap tries an item on before it is bought, buying takes the fixed price once, an owned item
+<!-- The cart (dressing room and shop), driven through its real buttons: six groups, each opens its categories, every item of the
+     catalogue is a card of its category (the cards scroll inside their area, there are no pages), a tap tries an item on before it is bought, buying takes the fixed price once, an owned item
      is worn and taken off, a move and a celebration can be chosen, an item that costs too much becomes the savings goal and the
      camp shows its meter, and every troll (of 30) is reachable by taps and can wear what the child owns.
      Result in document.title: CART OK n / CART FAIL ...
@@ -25,24 +25,23 @@ function q(x, s) { return scr(x).querySelector(s); }
 function qa(x, s) { return [].slice.call(scr(x).querySelectorAll(s)); }
 function coins(x) { return +(/\d+/.exec(x.d.querySelector('.screen:not(.out) .coinchip').textContent) || [0])[0]; }
 function cardOf(x, v) { return qa(x, '.citem').filter(function (b) { return b.getAttribute('data-v') === v; })[0]; }
-function arrows(x) { var a = qa(x, '.cfoot .parr'); return { prev: a[0], next: a[1] }; }
-// turn the pages until the card is there (from the first page)
-function find(x, v) {
-  var a = arrows(x), n = 0;
-  while (!a.prev.disabled && !a.prev.classList.contains('gone') && n++ < 40) a.prev.click();
-  n = 0;
-  while (!cardOf(x, v) && !a.next.disabled && !a.next.classList.contains('gone') && n++ < 40) a.next.click();
-  return cardOf(x, v);
+// task "looks": the first row of the cart is six groups, the second row the categories of the open group. LEAVES: the keys of the categories of each group.
+var LEAVES = [['hair', 'hairColor', 'hp', 'body', 'pt'], ['eyes', 'br', 'ns', 'mt', 'er', 'sh'], ['acc', 'hat', 'hand'], ['pet'], ['move', 'party'], ['home']];
+function tab(x, key) { // open a category by its key, through the buttons
+  var g = LEAVES.findIndex(function (l) { return l.indexOf(key) >= 0; });
+  qa(x, '.ctabs .ctab')[g].click();
+  var sb = q(x, '.csubr .ctab[data-k="' + key + '"]'); if (sb) sb.click();
+  return LEAVES[g].length > 1 ? !!sb && q(x, '.csubr .ctab[data-k="' + key + '"]').classList.contains('on') : !q(x, '.csubr .ctab');
 }
-function allCards(x) { // every card of the open category, page by page
-  var a = arrows(x), seen = [], n = 0, inside = true, gr = q(x, '.cgridw').getBoundingClientRect();
-  while (!a.prev.disabled && !a.prev.classList.contains('gone') && n++ < 40) a.prev.click();
-  for (n = 0; n < 40; n++) {
-    qa(x, '.citem').forEach(function (b) { var r = b.getBoundingClientRect(); seen.push(b.getAttribute('data-v')); if (r.top < gr.top - 1 || r.bottom > gr.bottom + 1 || r.width < 48 || r.height < 48) inside = false; });
-    if (a.next.disabled || a.next.classList.contains('gone')) break;
-    a.next.click();
-  }
-  return { seen: seen, inside: inside, pages: n + 1 };
+// the cards scroll, so every card of the open category is in the page: find one by its value
+function find(x, v) { return cardOf(x, v); }
+function inView(x, c) { var r = c.getBoundingClientRect(), gr = q(x, '.cgridw').getBoundingClientRect(); return r.top >= gr.top - 1 && r.bottom <= gr.bottom + 1; }
+function allCards(x) { // every card of the open category; none is narrow, low or cut at the sides, and scrolling brings the last one whole into view
+  var seen = [], inside = true, gw = q(x, '.cgridw'), gr = gw.getBoundingClientRect(), cards = qa(x, '.citem'), tops = {};
+  cards.forEach(function (b) { var r = b.getBoundingClientRect(); seen.push(b.getAttribute('data-v')); tops[Math.round(r.top)] = 1; if (r.left < gr.left - 1 || r.right > gr.right + 1 || r.width < 48 || r.height < 48) inside = false; });
+  if (!inView(x, cards[0]) || gw.scrollWidth > gw.clientWidth + 1) inside = false;
+  gw.scrollTop = gw.scrollHeight; if (!inView(x, cards[cards.length - 1])) inside = false; gw.scrollTop = 0;
+  return { seen: seen, inside: inside, pages: Object.keys(tops).length, scrolls: gw.scrollHeight > gw.clientHeight + 1 };
 }
 function hasPic(el, cp) { return !!el.querySelector('image[href$="' + cp + '.png"],img[src$="' + cp + '.png"]'); }
 (async function () {
@@ -51,18 +50,26 @@ function hasPic(el, cp) { return !!el.querySelector('image[href$="' + cp + '.png
     // ---- every category, every item, on a small phone and on a laptop
     for (var size of [[360, 640], [1366, 650]]) {
       x = await frame('demo&s=dress&tab=3&coins=5000&many=1', size[0], size[1]); L = x.w.TrollLogic;
-      var tabs = qa(x, '.ctab'), slots = ['hair', 'hairColor', 'body', 'acc', 'hat', 'hand', 'pet', 'move', 'party', 'home']; // task "houses": the homes are the tenth; task "animals": the glasses are among the accessories
-      check(tabs.length === 10 && !tabs.some(function (b) { return /מִשְׁקָפַיִם/.test(b.getAttribute('aria-label')); }), size + ': ten categories, none of them the glasses');
-      for (i = 0; i < tabs.length; i++) {
-        tabs[i].click();
-        var all = allCards(x), want = L.ITEMS.filter(function (it) { return (it.slot === slots[i] || (slots[i] === 'acc' && it.slot === 'face')) && (!it.off || x.w.__tv.state.items.indexOf(it.id) >= 0); }).map(function (it) { return it.id; }); // for sale, or owned
-        if (i < 3) check(all.seen.length === (i === 0 ? L.HAIR_STYLES : i === 1 ? L.HAIR_COLORS.length : L.BODIES.length) && all.inside, size + ': category ' + slots[i] + ' shows all its ' + all.seen.length + ' choices');
-        else check(want.every(function (id) { return all.seen.indexOf(id) >= 0; }) && all.seen.length === want.length + (slots[i] === 'acc' ? 0 : 1) && all.inside && new Set(all.seen).size === all.seen.length,
-          size + ': category ' + slots[i] + ': all ' + want.length + ' items are reachable by the arrows, in ' + all.pages + ' pages, none cut');
+      var groups = qa(x, '.ctabs .ctab'), scrolled = 0, big48 = function (b) { return b.offsetWidth >= 48 && b.offsetHeight >= 48; }, dim = function (l) { return l.length ? Math.min.apply(null, l.map(function (b) { return b.offsetWidth; })) + 'x' + Math.min.apply(null, l.map(function (b) { return b.offsetHeight; })) : '-'; }; // the size in the layout: the screen may still be growing in
+      check(groups.length === 6 && !qa(x, '.ctab').some(function (b) { return /מִשְׁקָפַיִם/.test(b.getAttribute('aria-label')); }) && groups.every(big48) && groups.every(function (b) { return !!b.querySelector('.ti svg'); }), size + ': six groups, each a picture of at least 48 px (' + dim(groups) + '), none of them the glasses');
+      check(q(x, '.ctabs .ctab.on') === groups[2] && q(x, '.csubr .ctab.on').getAttribute('data-k') === 'acc', size + ': the cart opens on the accessories, inside the group of the clothes');
+      for (var g = 0; g < LEAVES.length; g++) for (i = 0; i < LEAVES[g].length; i++) {
+        var key = LEAVES[g][i], okTab = tab(x, key), subs = qa(x, '.csubr .ctab');
+        check(okTab && subs.length === (LEAVES[g].length > 1 ? LEAVES[g].length : 0) && subs.every(big48) && subs.every(function (b) { return !!b.querySelector('.ti svg, .ti .tsw'); }) && qa(x, '.ctabs .ctab.on').length === 1 && qa(x, '.ctabs .ctab')[g].classList.contains('on'),
+          size + ': category ' + key + ' opens in group ' + (g + 1) + ' with ' + subs.length + ' sub-categories, each a picture of at least 48 px (' + dim(subs) + ')');
+        var all = allCards(x), want = L.ITEMS.filter(function (it) { return (it.slot === key || (key === 'acc' && it.slot === 'face')) && (!it.off || x.w.__tv.state.items.indexOf(it.id) >= 0); }).map(function (it) { return it.id; }); // for sale, or owned
+        var free = key === 'hair' ? L.HAIR_STYLES : key === 'hairColor' ? L.HAIR_COLORS.length : key === 'body' ? L.BODIES.length : L.LOOKS[key];
+        if (all.scrolls) scrolled++;
+        if (free) check(all.seen.length === free && all.inside && new Set(all.seen).size === free, size + ': category ' + key + ' shows all its ' + all.seen.length + ' choices');
+        else check(want.every(function (id) { return all.seen.indexOf(id) >= 0; }) && all.seen.length === want.length + (key === 'acc' ? 0 : 1) && all.inside && new Set(all.seen).size === all.seen.length,
+          size + ': category ' + key + ': all ' + want.length + ' items are cards, in ' + all.pages + ' rows' + (all.scrolls ? ' that scroll' : '') + ', none cut');
       }
-      check(scr(x).scrollHeight <= scr(x).clientHeight + 1 && q(x, '.cgridc').scrollHeight <= q(x, '.cgridw').clientHeight + 1, size + ': nothing scrolls');
-      var tr = tabs.map(function (b) { return b.getBoundingClientRect(); }), rows = {}, box = q(x, '.ctabs').getBoundingClientRect(); tr.forEach(function (r) { var k = Math.round(r.top / 4), o = rows[k] = rows[k] || [1e9, -1e9]; o[0] = Math.min(o[0], r.left); o[1] = Math.max(o[1], r.right); });
-      check(Object.keys(rows).every(function (k) { return Math.abs(rows[k][0] - box.left) < 3 && Math.abs(rows[k][1] - box.right) < 3; }), size + ': the categories fill their rows (' + Object.keys(rows).length + ' rows)');
+      check(L.HAIR_STYLES === 11 && L.BODIES.length === 13 && L.HAIR_COLORS.length === 13, size + ': 11 hairstyles, 13 colours of the body and 13 of the hair');
+      tab(x, 'hat');
+      check(scr(x).scrollHeight <= scr(x).clientHeight + 1 && scr(x).scrollWidth <= scr(x).clientWidth + 1 && !q(x, '.cfoot .parr') && !q(x, '.cpg') && (size[0] > 400 || (scrolled > 0 && q(x, '.cgridw').scrollHeight > q(x, '.cgridw').clientHeight + 1)),
+        size + ': the screen does not scroll; the cards scroll inside their area (' + scrolled + ' categories are longer than it), with no arrows and no page counter');
+      var tr = qa(x, '.ctabs .ctab').map(function (b) { return b.getBoundingClientRect(); }), rows = {}, box = q(x, '.ctabs').getBoundingClientRect(); tr.forEach(function (r) { var k = Math.round(r.top / 4), o = rows[k] = rows[k] || [1e9, -1e9]; o[0] = Math.min(o[0], r.left); o[1] = Math.max(o[1], r.right); });
+      check(Object.keys(rows).length === 1 && Object.keys(rows).every(function (k) { return Math.abs(rows[k][0] - box.left) < 3 && Math.abs(rows[k][1] - box.right) < 3; }), size + ': the groups are one full row');
       x.f.remove();
     }
     // ---- try before buying, buy at the fixed price, take off, wear again
@@ -83,18 +90,18 @@ function hasPic(el, cp) { return !!el.querySelector('image[href$="' + cp + '.png
     c = cardOf(x, 'guitar'); c.click(); b = qa(x, '.cbtn'); b[0].click();
     check(cardOf(x, 'guitar').classList.contains('worn') && hasPic(q(x, '.cprev'), '1f3b8') && coins(x) === before - 190, 'worn again without paying again');
     // what the demo player already owned is still owned and wearable: the kitten (worn), the top hat (worn), the scarf and the wand
-    qa(x, '.ctab')[6].click(); check(/שֶׁלִּי/.test(find(x, 'kitty').querySelector('.cpr').textContent), 'an item owned before is still owned (kitten)');
-    qa(x, '.ctab')[3].click(); c = find(x, 'scarf'); check(/שֶׁלִּי/.test(c.querySelector('.cpr').textContent), 'an accessory owned before is still owned (scarf)');
+    tab(x, 'pet'); check(/שֶׁלִּי/.test(find(x, 'kitty').querySelector('.cpr').textContent), 'an item owned before is still owned (kitten)');
+    tab(x, 'acc'); c = find(x, 'scarf'); check(/שֶׁלִּי/.test(c.querySelector('.cpr').textContent), 'an accessory owned before is still owned (scarf)');
     c.click(); qa(x, '.cbtn')[0].click(); check(cardOf(x, 'scarf').classList.contains('worn'), 'and it can be worn');
-    qa(x, '.ctab')[4].click(); check(find(x, 'tophat').classList.contains('worn'), 'what was worn before is still worn (top hat)');
+    tab(x, 'hat'); check(find(x, 'tophat').classList.contains('worn'), 'what was worn before is still worn (top hat)');
     // ---- a move and a celebration: shown on the troll before buying; chosen after
-    qa(x, '.ctab')[7].click(); c = find(x, 'spin'); c.click();
+    tab(x, 'move'); c = find(x, 'spin'); c.click();
     check(q(x, '.cprev').classList.contains('mv-spin') && !!q(x, '.cprev .troll.cheer'), 'a tap on a move makes the troll do it');
     await wait(1300);
     check(!q(x, '.cprev').classList.contains('mv-spin') && !q(x, '.cprev .troll.cheer'), 'the move is done once and stops');
     before = coins(x); qa(x, '.cbtn')[0].click();
     check(coins(x) === before - 550 && cardOf(x, 'spin').classList.contains('worn'), 'the move is bought and chosen');
-    qa(x, '.ctab')[8].click(); c = find(x, 'pstar'); var sparks = x.d.querySelectorAll('#fx .spark').length; c.click();
+    tab(x, 'party'); c = find(x, 'pstar'); var sparks = x.d.querySelectorAll('#fx .spark').length; c.click();
     check(x.d.querySelectorAll('#fx .spark').length > sparks, 'a tap on a celebration sets it off once');
     qa(x, '.cbtn')[0].click(); check(cardOf(x, 'pstar').classList.contains('worn'), 'the celebration is bought and chosen');
     x.f.remove();
@@ -198,7 +205,7 @@ function hasPic(el, cp) { return !!el.querySelector('image[href$="' + cp + '.png
       check(q(x, '.cths').scrollWidth <= q(x, '.cths').clientWidth + 1, size + ': the strip of trolls does not scroll');
       c = find(x, 'tophat'); c.click(); b = qa(x, '.cbtn');
       check(b.length === 1 && /שֶׁלִּי/.test(c.querySelector('.cpr').textContent), size + ': another troll can wear what the child owns');
-      b[0].click(); check(hasPic(q(x, '.cprev'), '1f3a9') && cardOf(x, 'tophat').classList.contains('worn'), size + ': and it is on that troll');
+      b[0].click(); check(!!q(x, '.cprev svg.troll .hatc') && !hasPic(q(x, '.cprev'), '1f3a9') && cardOf(x, 'tophat').classList.contains('worn'), size + ': and it is on that troll, drawn on its head');
       qa(x, '.cacts .btn')[1].click(); check(!!q(x, '.cprev svg'), size + ': the surprise outfit works');
       x.f.remove();
     }
@@ -248,6 +255,32 @@ function hasPic(el, cp) { return !!el.querySelector('image[href$="' + cp + '.png
     check(hx.w.TrollLogic.homeOf(hx.w.__tv.state) === 'tent' && hx.w.__tv.state.items.indexOf('castle') >= 0 && /tent\.png/.test(q(hx, '.cprev .chome').getAttribute('src')), 'cancelled: the tent is back, the castle stays owned');
     hx.f.remove();
   } catch (e) { fails.push('homes: ' + e.message); }
+  try { // ---- task "looks": the free choices of the face and the body, the patterns, the hats that are drawn, and the card the cart opens on
+    var lx = await frame('demo&s=dress&tab=13&coins=50', 360, 640), LL = lx.w.TrollLogic, st = function () { return lx.w.__tv.state; }, was = JSON.stringify(st().dress[5] || {}), lc;
+    check(q(lx, '.csubr .ctab.on').getAttribute('data-k') === 'eyes' && qa(lx, '.citem').length === LL.LOOKS.eyes && qa(lx, '.citem.worn').length === 1 && cardOf(lx, '1').classList.contains('worn'), 'looks: the eyes open with the eyes the troll was born with marked (' + was + ')');
+    cardOf(lx, '4').click();
+    check(st().dress[5].eyes === 4 && coins(lx) === 50 && cardOf(lx, '4').classList.contains('worn') && !qa(lx, '.cbtn').length && /#2f8de4/.test(q(lx, '.ctabs .ctab.on .plook').innerHTML), 'looks: a tap chooses other eyes at once, for free, and the face on the button of the group has them');
+    tab(lx, 'ns'); cardOf(lx, '3').click(); tab(lx, 'sh'); cardOf(lx, '1').click(); tab(lx, 'pt'); cardOf(lx, '3').click(); tab(lx, 'hp'); cardOf(lx, '2').click();
+    check(st().dress[5].lk === '0300132' && Object.keys(st().dress[5]).filter(function (k) { return LL.LOOKS[k]; }).join() === 'eyes', 'looks: the nose, the shape and the two patterns are saved as one short text (' + st().dress[5].lk + ')');
+    check(JSON.stringify(st().dress[5]).length <= 200 && /#2f8de4/.test(q(lx, '.ctabs .ctab .plook').innerHTML) && /clip-path/.test(q(lx, '.cprev').innerHTML), 'looks: the record of the troll still fits in 200 characters, and the troll shows the choices');
+    tab(lx, 'ns'); check(cardOf(lx, '3').classList.contains('worn') && qa(lx, '.citem.worn').length === 1, 'looks: the chosen nose is marked when its category opens again');
+    cardOf(lx, '0').click(); tab(lx, 'sh'); cardOf(lx, '0').click(); tab(lx, 'pt'); cardOf(lx, '0').click(); tab(lx, 'hp'); cardOf(lx, '0').click();
+    check(st().dress[5].lk === undefined, 'looks: back to the first kind everywhere: the short text is gone, the troll is as it was');
+    tab(lx, 'hair'); lc = cardOf(lx, '10'); lc.click();
+    check(/כּוֹכָבִים/.test(q(lx, '.kmsg').textContent) && st().dress[5].hair !== 10, 'looks: a new hairstyle is opened by stars, like the hairstyles of before');
+    tab(lx, 'hairColor'); qa(lx, '.citem')[12].click(); check(st().dress[5].hairColor === LL.HAIR_COLORS[12], 'looks: the thirteenth colour of the hair can be chosen');
+    tab(lx, 'body'); qa(lx, '.citem')[12].click(); check(st().dress[5].body === LL.BODIES[12], 'looks: the thirteenth colour of the body can be chosen');
+    tab(lx, 'hat');
+    var hats = qa(lx, '.citem').slice(1), drawn = hats.filter(function (c) { return !!c.querySelector('.cpic .ppart svg') && !c.querySelector('.cpic img'); }).length;
+    check(hats.length === 16 && drawn === 16, 'hats: each of the sixteen cards shows the hat as it is drawn on the head (' + drawn + ')');
+    lc = cardOf(lx, 'ufo'); lc.click();
+    check(!!q(lx, '.cprev svg.troll .hatc') && !hasPic(q(lx, '.cprev'), '1f6f8') && /scale\(1 0?\.5\)/.test(q(lx, '.cprev').innerHTML), 'hats: a hat that was tapped sits on the head, drawn, and presses the hair down');
+    lx.f.remove();
+    lx = await frame('demo&s=dress&tab=4&coins=10&goal=ufo&sel=ufo', 360, 640);
+    lc = q(lx, '.citem.pick');
+    check(!!lc && lc.getAttribute('data-v') === 'ufo' && inView(lx, lc) && q(lx, '.cgridw').scrollTop > 0, 'the cart that opens on an item far down the list scrolls to it (' + Math.round(q(lx, '.cgridw').scrollTop) + ' px)');
+    lx.f.remove();
+  } catch (e) { fails.push('looks: ' + (e && e.stack || e)); }
   document.title = fails.length ? 'CART FAIL ' + fails.join(' | ') : 'CART OK ' + checks;
 })();
 </script>

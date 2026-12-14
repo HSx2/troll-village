@@ -247,6 +247,27 @@ t('prize accessories: one new item each time until all are collected', () => {
   assert.deepStrictEqual(Array.from(ld.items), ['none', 'bow', 'wand']);
   for (let i = 0; i < 200; i++) assert(L.ACCESSORIES.indexOf(L.trollFromId(i).acc) < 6);
 });
+t('looks: a troll is born as before; the new choices are optional, saved short, and junk is dropped', () => {
+  assert(L.HAIR_STYLES === 11 && L.BODIES.length === 13 && L.HAIR_COLORS.length === 13 && new Set(L.BODIES).size === 13 && new Set(L.HAIR_COLORS).size === 13);
+  for (let i = 0; i < 3000; i++) { // born only with the six hairstyles and the eight colours of before, and with no new field
+    const tr = L.trollFromId(i);
+    assert(tr.hair < 6 && L.BODIES.indexOf(tr.body) < 8 && L.HAIR_COLORS.indexOf(tr.hairColor) < 8 && tr.eyes < 3 && (tr.gold ? Object.keys(tr).length === 8 : Object.keys(tr).length === 7), 'troll ' + i);
+  }
+  assert.strictEqual(JSON.stringify(L.trollFromId(7)), '{"id":7,"name":"פּוֹפִּי צַחְקָן","body":"#ffa77a","hairColor":"#14c8b4","hair":3,"acc":"flower","eyes":0}');
+  const old = '{"owned":[4],"buddy":4,"dress":{"4":{"hair":2,"hand":"lolly"}}}'; // a save of before loads as it was
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(L.loadState(old).dress[4])), { hair: 2, hand: 'lolly' });
+  let d = {}; L.lookPut(d, 'ns', 3); L.lookPut(d, 'hp', 5); L.lookPut(d, 'eyes', 4);
+  assert.deepStrictEqual(d, { lk: '0300005', eyes: 4 });
+  const back = L.loadState(JSON.stringify({ owned: [4], buddy: 4, dress: { 4: d } })).dress[4];
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(back)), { eyes: 4, lk: '0300005' }, 'saved and loaded');
+  const spec = L.lookApply(L.trollFromId(4), back);
+  assert(spec.ns === 3 && spec.hp === 5 && spec.eyes === 4 && spec.br === undefined && spec.lk === undefined);
+  L.lookPut(d, 'ns', 0); L.lookPut(d, 'hp', 0); assert.deepStrictEqual(d, { eyes: 4 }, 'back to the look of before: the field is gone');
+  L.lookPut(d, 'ns', 6); L.lookPut(d, 'zz', 1); L.lookPut(d, 'br', 1.5); assert.deepStrictEqual(d, { eyes: 4 }, 'a kind that does not exist is not written');
+  for (const junk of [{ eyes: 7 }, { eyes: '3' }, { eyes: -1 }, { lk: '9999999' }, { lk: '030000' }, { lk: 300005 }, { lk: '0000000' }, { lk: '03000a5' }, { br: 3, ns: 2 }])
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(L.loadState(JSON.stringify({ owned: [4], buddy: 4, dress: { 4: junk } })).dress[4] || {})), {}, JSON.stringify(junk));
+  assert.deepStrictEqual(L.lookApply({ id: 1, eyes: 2 }, { eyes: 9, lk: 'zzzzzzz' }), { id: 1, eyes: 2 }, 'the record of another player is read the same careful way');
+});
 console.log('all ' + n + ' passed');
 t('exercises do not repeat: inside a round, or versus the previous round of the same level', () => {
   let worst = 0;
