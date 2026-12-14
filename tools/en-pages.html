@@ -23,6 +23,12 @@ h1{font-size:20px;margin:0;padding:16px 20px 0}
 #sheet div.small svg{width:44px;margin:0 auto}
 </style>
 <script src="../assets/en/kit.js"></script>
+<script src="../assets/en/kit-animals.js"></script>
+<script src="../assets/en/kit-food.js"></script>
+<script src="../assets/en/kit-people.js"></script>
+<script src="../assets/en/kit-home.js"></script>
+<script src="../assets/en/kit-things.js"></script>
+<script src="../assets/en/kit-world.js"></script>
 <script src="../assets/en/page.js"></script>
 <script src="../assets/en/pages.js"></script>
 </head>
@@ -46,10 +52,11 @@ h1{font-size:20px;margin:0;padding:16px 20px 0}
     return '<div><div class="ph">' + h + '</div><div class="cap">' + pg.id + ' · ' + mode + '</div></div>';
   }
   if (view === 'objects') {
-    g.hidden = true; var sh = document.getElementById('sheet'); sh.hidden = false; var names = q.only ? q.only.split(',') : Object.keys(EnKit.OBJ), body = '';
+    g.hidden = true; var sh = document.getElementById('sheet'); sh.hidden = false; var VAR = { kid: 'stand walk run jump sit sleep eat drink read write sing dance swim climb clap wave throw kick run-g read-g'.split(' '), feel: 'happy sad angry tired scared surprised sick hot cold'.split(' '), num: '1 2 3 4 5 6 7 8 9 10'.split(' '), time: 'morning noon evening night'.split(' '), balloon: ['red', 'blue', 'yellow', 'green'], paint: ['orange', 'purple', 'pink', 'black', 'white', 'brown'], car: ['red', 'blue'], cap: ['green'], crayon: ['yellow'], cup: ['blue'], tshirt: ['purple'] };
+    var names = [], body = ''; (q.only ? q.only.split(',') : Object.keys(EnKit.OBJ)).forEach(function (k) { if (q.file && EnKit.OBJ[k].file !== q.file) return; if (VAR[k] && !q.only) VAR[k].forEach(function (v) { names.push(k + ':' + v); }); else names.push(k); });
     if (q.cols) sh.style.gridTemplateColumns = 'repeat(' + q.cols + ',1fr)';
-    names.forEach(function (k) { body += '<div><svg viewBox="-4 -2 108 104">' + EnKit.OBJ[k].draw() + '</svg>' + k + '</div>'; });
-    names.slice(0, 20).forEach(function (k) { body += '<div class="small"><svg viewBox="-4 -2 108 104">' + EnKit.OBJ[k].draw() + '</svg>44 px</div>'; });
+    names.forEach(function (k) { body += '<div><svg viewBox="-4 -2 108 104">' + EnKit.obj(k) + '</svg>' + k + '</div>'; });
+    if (q.small) names.slice(0, 20).forEach(function (k) { body += '<div class="small"><svg viewBox="-4 -2 108 104">' + EnKit.obj(k) + '</svg>44 px</div>'; });
     sh.innerHTML = '<svg width="0" height="0" style="position:absolute">' + EnKit.defs() + '</svg>' + body;
   } else {
     var ids = q.ids ? q.ids.split(',') : view === 'sheet' ? ['animals1', 'where', 'likes', 'family'] : EnPages.map(function (p) { return p.id; }), mode = q.mode || (view === 'all' ? 'both' : 'learn');
