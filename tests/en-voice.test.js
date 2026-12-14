@@ -43,8 +43,24 @@ t('every English text of 400 exercises a house (another seed) can be said from t
   assert.deepStrictEqual(miss.slice(0, 8).map(s => s + ' (' + all.get(s) + ')'), [], miss.length + ' texts have no sound file: run node tools/en-voice.js make');
   console.log('   ' + all.size + ' texts');
 });
+// task "enlearn": the pages of the English track. Every text of TrollEnPages.spoken() has a file of its own; a sound and the name of a letter
+// are found by their mark, so the sound /æ/, the name of the letter A and the word "a" are three different files.
+t('the pages: every text of spoken() has its file; a sound, a name and a word of one spelling are three files', () => {
+  const m = new RegExp('\\n  function enMark\\(p\\) \\{[\\s\\S]*?\\n  \\}').exec(html.replace(/\r\n/g, '\n')); assert(m, 'index.html has no enMark');
+  const mark = vm.runInContext('(' + m[0].trim() + ')', ctx), pg = E.pages(), T = require(path.join(root, 'assets', 'en', 'pages.js')), sp = T.spoken(), have = new Set(P.keys);
+  const miss = sp.filter(o => !have.has(P.enKey(mark(o.as ? o : o.text)))).map(o => (o.as || 'text') + ' ' + o.text);
+  assert.deepStrictEqual(miss.slice(0, 8), [], miss.length + ' texts of the pages have no sound file: run node tools/en-voice.js make');
+  for (const o of sp) { assert.strictEqual(mark(o.as ? o : o.text), E.enMark(o.as ? o : o.text)); assert(pg.has(E.enMark(o.as ? o : o.text))); const f = P.enFiles(mark(o.as ? o : o.text)); assert(f && f.length === 1, 'one file, not a row of parts: ' + o.text); }
+  const a = [{ text: 'a', as: 'sound', ipa: 'æ' }, { text: 'A', as: 'letter' }, 'a', 'A', { text: 'I', as: 'letter' }, 'I', { text: 'i', as: 'sound', ipa: 'ɪ' }].map(x => P.enKey(mark(x)));
+  assert.strictEqual(new Set(a).size, a.length); a.slice(0, 2).concat(a.slice(4)).forEach(k => assert(have.has(k)));
+  assert.strictEqual(mark({ text: 'c', as: 'sound', ipa: 'k' }), mark({ text: 'k', as: 'sound', ipa: 'k' }), 'one sound, one file');
+  assert(/ph="ˈeɪ">A</.test(pg.get('<A>').say) && /ph="ˈaɪ">I</.test(pg.get('<I>').say) && /ph="æ">a</.test(pg.get('/æ/').say) && /ph="g">g</.test(pg.get('/ɡ/').say) && /ph="ɝ"/.test(pg.get('/ɜr/').say), 'names and sounds are said from their IPA');
+  assert.strictEqual(sp.filter(o => o.as === 'letter').length, 26);
+  assert(/function enSayPart\(p\) \{ if \(typeof p === 'string'\) speakEn\(p\); else speakEn\(enMark\(p\), /.test(html), 'the pages speak through speakEn, the device is the fallback');
+  console.log('   ' + sp.length + ' texts of the pages, ' + sp.filter(o => o.as === 'sound').length + ' sounds');
+});
 if (process.argv[2] === 'full') t('full: every text of the tool\'s own set has its file, and no file is left over', () => {
-  const files = E.fileSet(E.texts()), want = new Set([...files.keys()].map(E.enKey)), have = new Set(P.keys);
+  const files = E.fileSet(E.texts()), want = new Set([...files.keys()].concat([...E.pages().keys()]).map(E.enKey)), have = new Set(P.keys);
   assert.deepStrictEqual([...files.keys()].filter(s => !have.has(E.enKey(s))).slice(0, 8), [], 'texts without a file');
   assert.deepStrictEqual(P.keys.filter(k => !want.has(k)).slice(0, 8), [], 'files that no text asks for');
   console.log('   ' + files.size + ' texts with a file');

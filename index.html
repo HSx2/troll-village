@@ -9943,8 +9943,12 @@ var TrollModels = (function () {
   }
   function openSub(x) { curSub = x; if (x === 'eng') enTrack(); else topics(); }
   // What is spoken: a text, or a sound { text, as: 'sound', ipa, tts } / the name of a letter { text, as: 'letter' } (TrollEnPages.spoken() lists
-  // them all). This is the one place where a recorded voice comes in; until then the voice of the device says p.tts for a sound.
-  function enSayPart(p) { speakEn(typeof p === 'string' ? p : p.as === 'sound' ? p.tts || p.text : p.text); }
+  // them all). The ready-made file of a sound or of a name is found by its mark (enMark; tools/en-voice.js makes the files and holds the same
+  // function); without a file the voice of the device says p.tts for a sound and the letter itself for a name.
+  function enMark(p) {
+    return typeof p === 'string' ? p : p.as === 'sound' ? '/' + p.ipa + '/' : p.as === 'letter' ? '<' + p.text + '>' : p.text;
+  }
+  function enSayPart(p) { if (typeof p === 'string') speakEn(p); else speakEn(enMark(p), p.as === 'sound' ? p.tts || p.text : p.text); }
   function enSay(x) {
     var a = Array.isArray(x) ? x : [x], t = 0, my = ++enSeq;
     a.forEach(function (p, i) { if (typeof p === 'string') p = TrollEnPages.plain(p); if (!i) enSayPart(p); else later(function () { if (my === enSeq) enSayPart(p); }, t); t += 700 + 70 * (typeof p === 'string' ? p : p.text).length; });
@@ -10542,18 +10546,18 @@ var TrollModels = (function () {
       tts.speak(u);
     } catch (e) {}
   }
-  function speakEn(text) {
+  function speakEn(text, alt) { // alt: what the device's voice says when the text has no file (a sound of the English pages: its file is named by a mark, see enMark)
     if (muted()) return;
     var fl = enFiles(text); enStop(); // (a new call stops the one that is heard)
-    if (!fl) { enDevice(text); return; }
+    if (!fl) { enDevice(alt || text); return; }
     if (tts) try { tts.cancel(); } catch (e) {}
     var me = enRun, i = 0, heard = false, a;
-    try { a = enEl = enEl || new Audio(); a.muted = false; fl.slice(1).forEach(function (f) { var w = new Audio(); w.preload = 'auto'; w.src = 'assets/envoice/' + f.k + '.mp3'; }); } catch (e) { enDevice(text); return; } // (the later parts of a row are fetched meanwhile)
+    try { a = enEl = enEl || new Audio(); a.muted = false; fl.slice(1).forEach(function (f) { var w = new Audio(); w.preload = 'auto'; w.src = 'assets/envoice/' + f.k + '.mp3'; }); } catch (e) { enDevice(alt || text); return; } // (the later parts of a row are fetched meanwhile)
     function next() {
       if (me !== enRun) return;
       if (i >= fl.length) { enAud = null; duck(false); return; }
       var f = fl[i++], over = false;
-      function bad() { if (over || me !== enRun) return; over = true; a.onended = a.onerror = null; enAud = null; if (heard) next(); else { enRun++; enDevice(text); } } // nothing was heard yet: the device says the whole text
+      function bad() { if (over || me !== enRun) return; over = true; a.onended = a.onerror = null; enAud = null; if (heard) next(); else { enRun++; enDevice(alt || text); } } // nothing was heard yet: the device says the whole text
       enAud = a; a.onerror = bad;
       a.onended = function () { if (over || me !== enRun) return; over = true; heard = true; if (i < fl.length) setTimeout(next, f.gap); else next(); };
       duck(true);

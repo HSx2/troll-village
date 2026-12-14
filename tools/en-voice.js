@@ -10,6 +10,12 @@
 // or a full stop inside whose parts are not all said alone somewhere ("Quiet, please.", the little stories).
 // A text with no file and no parts with files (one that the fixed seed did not draw) is said by the device's own voice, as before.
 // The file of a text: enKey(text) + '.mp3'. enKey is written twice, here and in index.html, and tests/en-voice.test.js holds them equal.
+// THE PAGES OF THE ENGLISH TRACK (assets/en/pages.js) are a closed list: TrollEnPages.spoken(). Every text of it gets a file of its own.
+//   a text            { text }                         the file of the text, as above (many are shared with the houses)
+//   a sound           { text, as: 'sound', ipa }       the sound of a letter or a blended syllable, said from its IPA (<phoneme>), slower;
+//                                                      its file is enKey('/' + ipa + '/'): the sound /æ/, the name of the letter A and the word "a" are three files
+//   a name of a letter { text, as: 'letter' }          said from the IPA of the name ("ay", "bee"); its file is enKey('<' + text + '>')
+// enMark gives that text of the key; it is written twice, here and in index.html, and tests/en-voice.test.js holds them equal.
 // The key of Azure is read from the file named in AZURE_SPEECH_FILE (default: azure-speech.txt in the home folder; line 1 the key,
 // line 2 the region). It is never written anywhere. Free tier: 20 requests a minute, so one request every 3.2 s; a run that stopped is
 // simply started again: files that exist are skipped.
@@ -24,6 +30,20 @@ function enKey(t) { // cyrb53 of the trimmed text, in base 36
 function enParts(t) { // the parts of a row: cut after a comma or a full stop that is followed by more; [] when the text is one piece
   var p = String(t).trim().split(/[.,] +/); if (p.length < 2) return [];
   p[p.length - 1] = p[p.length - 1].replace(/[.,]$/, ''); return p.map(function (x) { return x.trim(); });
+}
+function enMark(p) { return typeof p === 'string' ? p : p.as === 'sound' ? '/' + p.ipa + '/' : p.as === 'letter' ? '<' + p.text + '>' : p.text; } // the text whose key names the file
+const NAMES = { A: 'ˈeɪ', B: 'ˈbi', C: 'ˈsi', D: 'ˈdi', E: 'ˈi', F: 'ˈɛf', G: 'ˈdʒi', H: 'ˈeɪtʃ', I: 'ˈaɪ', J: 'ˈdʒeɪ', K: 'ˈkeɪ', L: 'ˈɛl', M: 'ˈɛm', N: 'ˈɛn', O: 'ˈoʊ', P: 'ˈpi', Q: 'ˈkju', R: 'ˈɑɹ', S: 'ˈɛs', T: 'ˈti', U: 'ˈju', V: 'ˈvi', W: 'ˈdʌbəlˌju', X: 'ˈɛks', Y: 'ˈwaɪ', Z: 'ˈzi' };
+const azIpa = s => s.replace(/ɜr/g, 'ɝ').replace(/r/g, 'ɹ').replace(/ɡ/g, 'g').replace(/ː/g, ''); // the signs that the engine knows for American English
+function pages() { // Map mark -> { say: what is sent between <prosody>, rate, n: the characters that are counted, what }
+  global.EnKit = require(path.join(root, 'assets', 'en', 'kit.js')); global.EnKit.FILES.forEach(f => require(path.join(root, 'assets', 'en', 'kit-' + f + '.js')));
+  const T = require(path.join(root, 'assets', 'en', 'pages.js')), m = new Map(), esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  for (const o of T.spoken()) {
+    const k = enMark(o.as ? o : o.text); if (m.has(k)) continue;
+    if (o.as === 'sound') m.set(k, { say: '<phoneme alphabet="ipa" ph="' + azIpa(o.ipa) + '">' + esc(o.text) + '</phoneme>', rate: '-22%', n: o.text.length, what: 'the sound of ' + o.text });
+    else if (o.as === 'letter') { if (!NAMES[o.text]) throw new Error('no name for the letter ' + o.text); m.set(k, { say: '<phoneme alphabet="ipa" ph="' + NAMES[o.text] + '">' + o.text + '</phoneme>', rate: '-12%', n: 1, what: 'the name of ' + o.text }); }
+    else m.set(k, { say: esc(o.text), rate: o.text.split(/\s+/).length <= 2 ? '-12%' : '-8%', n: o.text.length, what: 'a page' });
+  }
+  return m;
 }
 function load() {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), ctx = { console }; ctx.window = ctx; ctx.TROLL_PACKS = []; vm.createContext(ctx);
@@ -59,14 +79,15 @@ function writeIndex() {
   fs.writeFileSync(path.join(OUT, 'index.js'), '// made by tools/en-voice.js: the keys of the English texts that have a sound file here (key + ".mp3"; the voice ' + VOICE + ')\nwindow.TROLL_ENVOICE = "' + k.join(' ') + '";\n');
   return k.length;
 }
-module.exports = { enKey, enParts, texts, fileSet, have, canSay, OUT, VOICE };
+module.exports = { enKey, enParts, enMark, pages, texts, fileSet, have, canSay, OUT, VOICE };
 if (require.main === module) (async () => {
   const cmd = process.argv[2] || 'list';
   if (cmd === 'index') { console.log('index:', writeIndex(), 'files'); return; }
-  const all = texts(), files = fileSet(all), list = [...files.keys()], chars = list.reduce((a, s) => a + s.length, 0), keys = new Map();
+  const all = process.env.EN_ONLY ? new Map() : texts(), files = fileSet(all), pg = pages(), extra = [...pg.keys()].filter(s => !files.has(s)), list = [...files.keys()].concat(extra), chars = list.reduce((a, s) => a + (pg.has(s) && !files.has(s) ? pg.get(s).n : s.length), 0), keys = new Map();
+  if (process.env.EN_ONLY) { const only = process.env.EN_ONLY.split('|'); list.splice(0, list.length, ...only); } // EN_ONLY='/s/|<A>': a few named texts of the pages, to try the engine (the houses are not asked)
   list.forEach(s => { const k = enKey(s); if (keys.has(k)) throw new Error('two texts with one key: ' + s + ' / ' + keys.get(k)); keys.set(k, s); });
-  console.log('texts the game said:', all.size, '| rows said part by part:', all.size - files.size, '| texts with a file:', list.length, '(' + chars + ' characters)', '| files that exist:', list.filter(s => have().has(enKey(s))).length);
-  if (cmd === 'list') { if (process.argv[3] === 'all') list.forEach(s => console.log(enKey(s), JSON.stringify(s), files.get(s))); return; }
+  console.log('texts the game said:', all.size, '| rows said part by part:', all.size - files.size, '| texts of the pages:', pg.size, '(' + extra.length + ' of them not said by a house)', '| texts with a file:', list.length, '(' + chars + ' characters)', '| files that exist:', list.filter(s => have().has(enKey(s))).length);
+  if (cmd === 'list') { if (process.argv[3] === 'all') list.forEach(s => console.log(enKey(s), JSON.stringify(s), files.get(s) || pg.get(s).what)); return; }
   if (cmd !== 'make') throw new Error('list | make | index');
   const f = process.env.AZURE_SPEECH_FILE || path.join(os.homedir(), 'azure-speech.txt'), cfg = fs.readFileSync(f, 'utf8').replace(/^﻿/, '').split(/\r?\n/).map(s => s.trim());
   fs.mkdirSync(OUT, { recursive: true });
@@ -74,14 +95,14 @@ if (require.main === module) (async () => {
   let made = 0, used = 0, failed = 0;
   for (const s of list) {
     const k = enKey(s); if (done.has(k)) continue;
-    const rate = s.split(/\s+/).length <= 2 ? '-12%' : '-8%'; // a single word a little slower than a sentence
+    const P = !files.has(s) && pg.get(s), rate = P ? P.rate : s.split(/\s+/).length <= 2 ? '-12%' : '-8%'; // a single word a little slower than a sentence; a sound slower still
     // (the silence before and after is cut to a fixed short one: a word is then about 0.8 s and not 1.9 s, so a row of words does not drag and a scene keeps its pace)
-    const ssml = '<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="http://www.w3.org/2001/mstts" xml:lang="en-US"><voice name="' + VOICE + '"><mstts:silence type="Leading-exact" value="40ms"/><mstts:silence type="Tailing-exact" value="120ms"/><prosody rate="' + rate + '">' + esc(s) + '</prosody></voice></speak>';
+    const ssml = '<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="http://www.w3.org/2001/mstts" xml:lang="en-US"><voice name="' + VOICE + '"><mstts:silence type="Leading-exact" value="40ms"/><mstts:silence type="Tailing-exact" value="120ms"/><prosody rate="' + rate + '">' + (P ? P.say : esc(s)) + '</prosody></voice></speak>';
     let ok = false;
     for (let tr = 0; tr < 4 && !ok; tr++) {
       try {
         const r = await fetch('https://' + cfg[1] + '.tts.speech.microsoft.com/cognitiveservices/v1', { method: 'POST', headers: { 'Ocp-Apim-Subscription-Key': cfg[0], 'Content-Type': 'application/ssml+xml', 'X-Microsoft-OutputFormat': 'audio-24khz-48kbitrate-mono-mp3', 'User-Agent': 'tts-files' }, body: ssml });
-        if (r.ok) { const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > 500) { fs.writeFileSync(path.join(OUT, k + '.mp3'), buf); ok = true; made++; used += s.length; } }
+        if (r.ok) { const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > 500) { fs.writeFileSync(path.join(OUT, k + '.mp3'), buf); ok = true; made++; used += P ? P.n : s.length; } }
         else if (r.status === 429) await new Promise(z => setTimeout(z, 20000));
         else console.log('refused', r.status, JSON.stringify(s));
       } catch (e) { console.log('error', e.message, JSON.stringify(s)); }

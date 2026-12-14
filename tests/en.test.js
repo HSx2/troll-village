@@ -194,6 +194,15 @@ t('the save: an old save loads unchanged, the new field is optional, goes round,
   assert(/"en":\{"d":\{"farm":2/.test(JSON.stringify(b2)));
 });
 
+t('the page before this field (v1.8.0) loads a save that has it: nothing breaks, nothing else changes, but that page does not keep the field', () => {
+  let old; try { old = require('child_process').execSync('git show v1.8.0:index.html', { cwd: root, maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] }).toString(); } catch (e) { console.log('   (no tag v1.8.0 here: not checked)'); return; }
+  const c2 = {}; vm.createContext(c2); vm.runInContext(/<script id="logic">([\s\S]*?)<\/script>/.exec(old)[1] + ';this.L=TrollLogic;', c2); const O = c2.L;
+  const s1 = L.loadState(JSON.stringify(Object.assign(L.newState(2), { coins: 40, xp: 77, en: { d: { farm: 2, pets: 1 }, w: { cow: 100003 }, n: 3 } }))), o = O.loadState(JSON.stringify(s1));
+  const rest = x => { const c = JSON.parse(JSON.stringify(x)); delete c.en; return JSON.stringify(c); };
+  assert.strictEqual(rest(o) === rest(s1), true, 'everything else is read as it was'); assert(!('en' in o), 'the old page drops the field: a device that still runs it and saves, sends the save on without the English pages');
+  assert(JSON.stringify(L.loadState(JSON.stringify(o))) === JSON.stringify(o), 'and what the old page saved loads here unchanged: the pages simply begin again');
+  for (let g = 1; g <= 4; g++) { const a = JSON.stringify(O.loadState(JSON.stringify(O.newState(g)))); assert(JSON.stringify(L.loadState(a)) === a, 'a save of the old page, grade ' + g); }
+});
 t('the game: the files are loaded only when English is opened, the service worker knows them, the houses stay reachable', () => {
   const sw = require('../sw.js'), files = ['kit.js'].concat(EnKit.FILES.map(f => 'kit-' + f + '.js'), ['page.js', 'pages.js']);
   files.forEach(f => { assert(sw.OPTIONAL.indexOf('assets/en/' + f) >= 0, f + ' is in the list of the service worker'); assert(!new RegExp('<script[^>]*src="assets/en/' + f).test(html), f + ' is not loaded with the page'); assert(fs.existsSync(path.join(root, 'assets/en', f))); });
