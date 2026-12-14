@@ -6,7 +6,7 @@
 <title>עולם הטרולים</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#7fdcff">
-<meta name="version" content="1.4.0">
+<meta name="version" content="1.4.1">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/app/apple-180.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2559,6 +2559,7 @@ body.toy .fheart .gchip .ic{width:12px;height:12px}
 /* task "no ceiling": the plate of the stars of a level-5 troll (a .hbadge: the looks of the house badges), and the halo of a veteran. Nothing moves. */
 .hbadge.gpl.g1 .hbp .ic{color:#f0a400}
 .vtr .gpl{margin-top:1px}
+.campv.c3on .fheart{inset-inline-end:auto;inset-inline-start:-6%}.campv.c3on .fheart .gchip{inset-inline-end:auto;inset-inline-start:0}
 .fheart .gchip.gpw{height:auto;padding:0;background:none;box-shadow:none;display:block;line-height:0}
 .vtr.vglow.vh1 .vta::before,.vbig.vglow.vh1 .vart::before{inset:-16% -30% -8%;background:radial-gradient(closest-side,rgba(255,255,255,1),rgba(226,234,248,.95) 52%,rgba(190,206,235,.5) 78%,rgba(190,206,235,0))}
 .vtr.vglow.vh2 .vta::before,.vbig.vglow.vh2 .vart::before{inset:-20% -36% -10%;background:radial-gradient(closest-side,rgba(255,250,190,1),rgba(255,204,60,.9) 50%,rgba(255,160,20,.45) 76%,rgba(255,160,20,0))}
@@ -8733,7 +8734,9 @@ var TrollModels = (function () {
     if (stacked) { pts = L3.ext.filter(function (q) { return q[1] > 0; }).concat([[L3.boat[0], 0.5, L3.boat[1]]]); for (var ri = 0; ri < 40; ri++) { var rt = ri / 40 * Math.PI * 2, rc = Math.cos(rt), rs = Math.sin(rt), rho = L3.SHORE / Math.pow(Math.pow(Math.abs(rc), L3.E) + Math.pow(Math.abs(rs), L3.E), 1 / L3.E); pts.push([L3.A * rho * rc, rs > 0 ? -0.45 : 0, L3.B * rho * rs]); } // (the bank of the near shore dives under the water: its foot is lower than the ring)
       x0 += 3; x1 -= 3; y1 = (jr ? Math.min(jr[1], vh + 12) : vh) - 4; yTop = br ? Math.min(br[3] + 4, vh * 0.4) : 0; }
     var e = [1e9, 1e9, -1e9, -1e9]; pts.forEach(function (q) { var u = unit(q[0], q[1], q[2]); e[0] = Math.min(e[0], u[0]); e[2] = Math.max(e[2], u[0]); e[1] = Math.min(e[1], u[1]); e[3] = Math.max(e[3], u[1]); });
-    var ppu = Math.min(bh / L3.TH, (x1 - x0) / (e[2] - e[0]), (y1 - y0) / (e[3] - e[1])); if (stacked) ppu = Math.min(ppu, Math.max((y1 - yTop) / (e[3] - e[1]), 37)); ppu = Math.max(ppu, 0.38 * bh / L3.TH); // (stacked: the tops of the trees stay under the bubble too, as long as that leaves the troll about 85 px. A floor: on a very low screen the picture is cut rather than made tiny)
+    var ppu = Math.min(bh / L3.TH, (x1 - x0) / (e[2] - e[0]), (y1 - y0) / (e[3] - e[1])); if (stacked) ppu = Math.min(ppu, Math.max((y1 - yTop) / (e[3] - e[1]), 37));
+    if (stacked && br) { var hcr = window.TrollCamp3D && window.TrollCamp3D.homeCrest ? window.TrollCamp3D.homeCrest(L.homeOf(state)) : { p: [0, 2.5, 1.2], d: 1 }, cgp = c3tl(hcr.p[0], hcr.p[2]), cu = unit(cgp[0], (hcr.p[1] + hcr.d * 0.55) * L3.tent[3], cgp[1]); ppu = Math.min(ppu, Math.max((y1 - yTop) / (e[3] - cu[1]), 30)); } // the shield of the home stays whole under the bubble (the tops of the trees may go behind it), as long as that leaves the troll about 70 px
+    ppu = Math.max(ppu, 0.38 * bh / L3.TH); // (stacked: the tops of the trees stay under the bubble too, as long as that leaves the troll about 85 px. A floor: on a very low screen the picture is cut rather than made tiny)
     var hxv = (x0 + x1) / 2 - (e[0] + e[2]) / 2 * ppu, spare = Math.max(0, (y1 - (stacked ? yTop : y0)) - (e[3] - e[1]) * ppu), hyv = y1 - e[3] * ppu - spare * 0.5, F = ppu * D; // (stacked: in the middle of the room under the bubble; when the room is short the tops of the trees go behind the bubble, the shore stays whole)
     var br0 = rel(bud), V = { left: -mL, top: 0, W: Math.round(vw + mL + mR), H: Math.round(vh + mB), hx: hxv + mL, hy: hyv, F: F, D: D, ppu0: ppu, K: ppu * L3.TH / bh, ox: hxv - (br0[0] + br0[2]) / 2, oy: hyv - br0[3], bh: bh, stacked: stacked, skip: {}, rects: [] };
     V.p = function (x, y, z) { var u = unit(x, y, z); return [V.hx + u[0] * ppu, V.hy + u[1] * ppu, u[2] * ppu]; };
