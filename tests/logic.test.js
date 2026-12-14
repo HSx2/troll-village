@@ -39,7 +39,18 @@ t('every topic and level: distinct options, one correct, maths is right', () => 
     if (q.rtl) {
       let mm;
       const val = o => evx(String(o));
-      if ((mm = /שארית בתרגיל (\d+) : (\d+)/.exec(text))) { assert.strictEqual(mm[1] % mm[2], q.answer, s); checked++; }
+      // ---- task "curriculum", third round (estimation, two steps and money of grade 2; percent of grade 5): q.chk says what the exercise asks.
+      // calc: the answer is the value of the expression, and every number of it is written in the question (or drawn, for the coins);
+      // near: the answer is the whole ten nearest to the exact result; val: exactly one option has the value.
+      if (q.chk && q.chk.k === 'calc') { assert(near(evx(q.chk.e), q.answer), s); if (!q.svg) (q.chk.e.match(/\d+/g) || []).forEach(n => assert(new RegExp('(^|\\D)' + n + '(\\D|$)').test(text) || (/%/.test(text) && +n <= 20), s)); else assert(q.svg.length > 100, s); checked++; }
+      else if (q.chk && q.chk.k === 'near') { const v = evx(q.chk.e), best = q.options.slice().sort((a, b) => Math.abs(a - v) - Math.abs(b - v)); assert(text.includes(q.chk.e), s); assert.strictEqual(best[0], q.answer, s); assert(q.answer % 10 === 0 && Math.abs(best[1] - v) - Math.abs(best[0] - v) >= 4, s); checked++; }
+      else if (q.chk && q.chk.k === 'val') { assert(near(val(q.answer), q.chk.v), s); assert.strictEqual(q.options.filter(o => near(val(o), q.chk.v)).length, 1, s);
+        if ((mm = /שוה ל-(\d+)%/.exec(text))) assert(near(mm[1] / 100, q.chk.v), s);
+        else if ((mm = /קרוב יותר (\d+)/.exec(text))) assert(Math.abs(mm[1] - q.answer) < 5 && q.answer % 10 === 0, s);
+        else if ((mm = /הם (\d+) מתוך (\d+)/.exec(text))) assert(near(mm[1] / mm[2] * 100, q.answer), s);
+        else assert(q.svg && q.svg.split('#3aa0ff').length - 1 === q.answer, s);
+        checked++; }
+      else if ((mm = /שארית בתרגיל (\d+) : (\d+)/.exec(text))) { assert.strictEqual(mm[1] % mm[2], q.answer, s); checked++; }
       else if ((mm = /פעמים שלמות נכנס (\d+) בתוך (\d+)/.exec(text))) { assert.strictEqual(Math.floor(mm[2] / mm[1]), q.answer, s); checked++; }
       else if (/הכי גדול/.test(text)) { assert(near(Math.max(...q.options.map(val)), val(q.answer)), s); checked++; }
       else if (/הכי קטן/.test(text)) { assert(near(Math.min(...q.options.map(val)), val(q.answer)), s); checked++; }
@@ -109,7 +120,7 @@ t('levels are ordered by grade; grade 1 and grade 4 exist; every topic knows how
     const gs = tp.levels.map(l => l.g);
     assert.deepStrictEqual(gs, gs.slice().sort(), tp.id);
     assert.strictEqual(tp.shift, gs.filter(g => g === 1).length, tp.id);
-    assert(gs.includes(4), tp.id);
+    assert(gs.includes(4) || tp.id === 'life', tp.id); // 'life' is the ninth list (task "curriculum"): only the three new houses of grade 2
   }
   for (const id of ['mul', 'div', 'frac', 'ord']) assert(!L.SRC.find(t => t.id === id).levels.some(l => l.g === 1), 'no ' + id + ' in grade 1');
 });
@@ -129,7 +140,7 @@ t('tiles: every grade has its own tiles, every house sits in exactly one; the ch
   }
   assert.strictEqual(Object.keys(seen).length, L.SRC.reduce((n, t) => n + t.levels.length, 0), 'every house is in a tile');
   assert.deepStrictEqual(Array.from(L.topicsFor(L.newState(1))), ['g1n', 'g1a', 'g1b', 'g1c']);
-  assert.deepStrictEqual(Array.from(L.topicsFor(L.newState(2))), ['g2add', 'g2sub', 'g2mul', 'g2div', 'g2num', 'g2miss']);
+  assert.deepStrictEqual(Array.from(L.topicsFor(L.newState(2))), ['g2add', 'g2sub', 'g2mul', 'g2div', 'g2num', 'g2miss', 'g2life']); // g2life: estimation, two steps and money (task "curriculum", approved)
   assert.strictEqual(L.topicsFor(L.newState(3)).length, 7); assert.strictEqual(L.topicsFor(L.newState(4)).length, 6);
   assert.deepStrictEqual(Array.from(L.challengeFor(L.newState(4))), ['g5dec', 'g5frac', 'g5ops', 'g5avg']);
   for (const grade of [1, 2, 3, 4]) {
@@ -169,11 +180,17 @@ t('tiles: every grade has its own tiles, every house sits in exactly one; the ch
 t('grade 2 is locked: its tiles, houses, exercises and explanations do not change when other grades are edited', () => {
   // Grade 2 is the grade that matters most to the family. If this fails, a change meant for another grade touched grade 2:
   // undo it, or (only when grade 2 was changed on purpose) print the new fingerprint and update it here.
-  const crypto = require('crypto'), h = crypto.createHash('sha1');
-  for (const id of L.topicsFor(L.newState(2))) { const tl = L.TOPICS.find(x => x.id === id);
-    h.update(id + tl.name + tl.world);
-    tl.levels.forEach((d, i) => { h.update(d.name); for (let k = 1; k <= 60; k++) { const q = L.makeQuestion(id, i + 1, L.seeded(k)); h.update(JSON.stringify([q.text, q.answer, q.options, q.hint, q.ex, q.fmt])); } }); }
-  assert.strictEqual(h.digest('hex'), 'bd7ee985dc9cedb55407498340725fdda2ecaf5e');
+  // Task "curriculum" (approved by the owner): grade 2 got a seventh tile, g2life (estimation, problems in two steps, money). The six tiles
+  // that existed keep their OLD fingerprint, untouched: it is still taken over them alone, in their order. The new tile has a fingerprint of its own.
+  const crypto = require('crypto'), all = Array.from(L.topicsFor(L.newState(2)));
+  assert.deepStrictEqual(all.slice(0, 6), ['g2add', 'g2sub', 'g2mul', 'g2div', 'g2num', 'g2miss']); assert.deepStrictEqual(all.slice(6), ['g2life']);
+  const print = ids => { const h = crypto.createHash('sha1');
+    for (const id of ids) { const tl = L.TOPICS.find(x => x.id === id);
+      h.update(id + tl.name + tl.world);
+      tl.levels.forEach((d, i) => { h.update(d.name); for (let k = 1; k <= 60; k++) { const q = L.makeQuestion(id, i + 1, L.seeded(k)); h.update(JSON.stringify([q.text, q.answer, q.options, q.hint, q.ex, q.fmt])); } }); }
+    return h.digest('hex'); };
+  assert.strictEqual(print(all.slice(0, 6)), 'bd7ee985dc9cedb55407498340725fdda2ecaf5e');
+  assert.strictEqual(print(['g2life']), 'c08e0eb3912740632537241804e95f5317ce6580');
 });
 t('level is clamped per topic', () => {
   assert.strictEqual(L.makeQuestion('frac', 99, Math.random).level, L.maxLevel('frac'));
@@ -502,7 +519,7 @@ t('world: milestone missions and rescued heroes', () => {
     assert(hero.hero && hero.acc === 'crown' && L.HEROES.includes(hero.name), tp.id);
   }
   const ids = new Set(); for (const tp of L.TOPICS.filter(x => x.g <= 4)) ids.add(L.heroId(tp.id, tp.g));
-  assert.strictEqual(ids.size, 23);
+  assert.strictEqual(ids.size, 24); // 24 since grade 2 got the tile g2life (task "curriculum")
   for (let i = 0; i < 500; i++) assert(L.rollTroll([], Math.random).id < L.HERO_BASE);
 });
 t('challenge stage mixes in at most two review questions from open levels', () => {
@@ -920,7 +937,7 @@ t('friendship: only houses and bridges count, it never goes down, and level 6 is
   assert.deepStrictEqual(J6(L.journey(vet)), { houses: 2, bridges: 1, points: 4 }); assert.strictEqual(hs + 2 * bs, 4); assert.strictEqual(L.friend(vet).level, 2);
   assert.strictEqual(vet.mem, undefined); assert.deepStrictEqual(keysOf(vet).filter(k => /yesterday|sameDay|away|doneLast|hero/.test(k)), [], 'nothing dated is said to a veteran');
   // 8. calibration against the real content: a change of the content forces a look at FRIEND
-  const want = { 1: [56, 14], 2: [65, 17], 3: [80, 22], 4: [81, 20] }; // (task "curriculum", 2026-12-14: a tile of data in a grade adds its houses and its bridge)
+  const want = { 1: [56, 14], 2: [68, 18], 3: [80, 22], 4: [81, 20] }; // (task "curriculum", 2026-12-14: a tile of data in a grade adds its houses and its bridge)
   for (let g = 1; g <= 4; g++) {
     let st = LP.newState(g), maths = LP.newState(g), least = 1e9;
     for (const sub of LP.SUBS) {
@@ -1134,12 +1151,13 @@ console.log('all ' + n + ' passed (players)');
     mul9: 'choice:mul tf:mul cmp:mul', mul10: 'choice:mul tf:mul cmp:mul', mul11: 'choice:mul tf:mul cmp:mul', div9: 'choice:div+rem', div10: 'choice:div tf:div cmp:div', div11: 'choice:div tf:div cmp:div',
     num10: 'choice:free', num11: 'choice:-|free', num12: 'choice:free tf:free cmp:free', ord5: 'choice:free tf:free cmp:free', ord6: 'choice:free tf:free cmp:free', miss9: 'choice:free',
     add15: 'choice:dec', add16: 'choice:dec', sub14: 'choice:dec', miss11: 'choice:free', frac10: 'cmp:free', frac11: 'choice:free', mul12: 'use:mul', div12: 'choice:div tf:div cmp:div', ord7: 'choice:free tf:free cmp:free',
-    frac14: 'choice:free', num17: 'choice:free', num18: 'choice:free', num19: 'choice:free', num20: 'choice:free' // (task "curriculum": mixed numbers, the bar chart and the average)
+    frac14: 'choice:free', num17: 'choice:free', num18: 'choice:free', num19: 'choice:free', num20: 'choice:free', life2: 'choice:free', life3: 'choice:-|free', num22: 'choice:free' // (third round: stories in two steps, change and prices, a percent of a quantity)
+    // (task "curriculum": mixed numbers, the bar chart and the average)
   };
   const HANDS = ['line', 'build', 'array', 'pairs'], kindStr = k => k ? k.kind + (k.rem ? '+rem' : '') : '-';
   const tiles = L.TOPICS.filter(tp => !tp.sub), seen = {}, samples = [];
   let kinds = 0, sheets = 0, houses = 0; const byG = {}, housesWith = new Set();
-  t('the sheet: every house in every format gets exactly the sheet of the spec (159 kinds of 315)', () => {
+  t('the sheet: every house in every format gets exactly the sheet of the spec (162 kinds of 320)', () => {
     for (const tp of tiles) tp.src.forEach((s, i) => {
       const house = s[0] + s[1], per = {}; houses++;
       const note = (f, q) => { const k = L.padKind(q); (per[f] = per[f] || new Set()).add(kindStr(k)); if (samples.length < 90000 && Math.random() < 0.25) samples.push(q); return k; };
@@ -1163,8 +1181,8 @@ console.log('all ' + n + ' passed (players)');
       seen[house] = 1;
     });
     console.log('   sheet kinds: ' + sheets + ' of ' + kinds + ', houses ' + housesWith.size + ' of ' + houses + ', by grade ' + JSON.stringify(byG));
-    assert.strictEqual(kinds, 315); assert.strictEqual(sheets, 159); assert.strictEqual(houses, 107); assert.strictEqual(housesWith.size, 66);
-    assert.deepStrictEqual(byG, { 1: 3, 2: 42, 3: 52, 4: 44, 5: 18 });
+    assert.strictEqual(kinds, 320); assert.strictEqual(sheets, 162); assert.strictEqual(houses, 112); assert.strictEqual(housesWith.size, 69); // +5 houses (task "curriculum", third round), 3 of them with a free sheet
+    assert.deepStrictEqual(byG, { 1: 3, 2: 44, 3: 52, 4: 44, 5: 19 });
     Object.keys(PAD).forEach(hs => assert(seen[hs], 'no such house: ' + hs));
   });
   t('the sheet: nothing that had it loses it, grade 1 and the hands-on formats get nothing new, and the answer is never read', () => {
