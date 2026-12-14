@@ -3111,6 +3111,19 @@ body.toy .goldmap .mnode.rec .mcard{box-shadow:0 0 0 3px #fff,0 0 0 5px #c9971a,
 /* task "animals": nine categories in the cart (the glasses moved into the accessories): one row of nine, or on a phone five and four that fill their rows */
 .ctabs{grid-template-columns:repeat(9,minmax(0,1fr))}
 @media (max-width:640px){.ctabs{grid-template-columns:repeat(20,minmax(0,1fr))}.ctab{grid-column:span 4}.ctab:nth-child(n+6){grid-column:span 5}}
+#doorup,body.toy #doorup{z-index:62;background:rgba(30,22,64,.9)}
+#doorup .h2{color:#fff;background:none;box-shadow:none;padding:0 8px;text-align:center;text-shadow:0 2px 0 rgba(12,34,96,.6)}
+.drstage{position:relative;display:grid;place-items:center;width:clamp(150px,44vmin,300px);height:clamp(150px,44vmin,300px)}
+.drstage .drglow{position:absolute;inset:-6%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,226,110,.95),rgba(255,226,110,0))}
+.drtroll{position:relative;width:86%;height:86%}.drtroll svg{width:100%;height:100%}
+.drcap{position:absolute;right:-2%;top:-2%;width:34%;height:34%;transform:rotate(14deg)}.drcap img{width:100%;height:100%;object-fit:contain}
+@media (max-height:420px){.drstage{width:120px;height:120px}#doorup .h2{font-size:22px}#doorup .btn{min-height:48px}}
+/* task "houses": ten categories (the homes): one row of ten, or on a phone five and five. In that category the home stands behind a smaller troll */
+.ctabs{grid-template-columns:repeat(10,minmax(0,1fr))}
+@media (max-width:640px){.ctabs{grid-template-columns:repeat(20,minmax(0,1fr))}.ctab:nth-child(n+6){grid-column:span 4}}
+.cpic .hpic{transform:scale(1.4)}
+.cprev .chome{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%}
+.cprev .chome~svg.troll{inset:auto;left:2%;bottom:0;width:44%;height:50%}
 /* ==== task "island-fit": on a phone the button of the dressing room stands in the corner of the sea under the bubble (campView moves it); a bubble that has just grown never covers it ==== */
 .campv.c3on .cdress{z-index:4}
 </style>
@@ -5349,6 +5362,16 @@ var TrollLogic = (function () {
     Object.keys(PET_PRICE).forEach(function (id) { ITEM[id].price = PET_PRICE[id]; });
     ITEMS.sort(function (a, b) { return a.price - b.price; });
   })();
+  // ---- task "houses": the homes of the troll in the camp. The tent is free and is nobody's item: it simply stands there while no home is chosen.
+  // The seven others are items of the slot "home" with their own fixed prices, outside the ladder above (HOME_PRICE, 500 to 5000: they are what a
+  // child with thousands of coins saves for). The chosen one is state.fx.home (see FX_SLOTS): absent in older saves = the tent. The id of a home is
+  // also the name of its 3D model (assets/map3d/camp3d.js, HOMES) and of its picture (assets/home/<id>.png).
+  var HOME_PRICE = { hut: 500, wood: 800, stone: 1200, stone2: 1800, castle: 2700, palace: 3800, ship: 5000 };
+  [['hut', 'צְרִיף'], ['wood', 'בֵּית עֵץ'], ['stone', 'בֵּית אֶבֶן'], ['stone2', 'בֵּית אֶבֶן מְפֹאָר'], ['castle', 'טִירָה'], ['palace', 'אַרְמוֹן'], ['ship', 'חֲלָלִית']].forEach(function (x) {
+    var it = { slot: 'home', id: x[0], e: '', name: x[1], price: HOME_PRICE[x[0]] }; ITEMS.push(it); ITEM[it.id] = it;
+  });
+  ITEMS.sort(function (a, b) { return a.price - b.price; });
+  function homeOf(state) { return fxOf(state, 'home') || 'tent'; } // the home that stands in the camp: the chosen one while it is owned, or the tent
   var EMOJI_SLOTS = ['hat', 'face', 'hand', 'pet'];
   // ---- task "pets": seven pets are living toy animals. PET3: item id -> [the animal of assets/map3d/pets3d.js, its colour variant]; the item gets
   // .pet3 (the animal: the name of its pictures assets/pets/<animal>.webp and <animal>_s.webp) and .pv (the variant). Ids, names and prices of the items
@@ -5390,7 +5413,7 @@ var TrollLogic = (function () {
   // ---- state.fx: an OPTIONAL saved field (absent in older saves, ignored by older pages): { move, party } are the ids of the
   // equipped victory move and celebration effect, { goal } is the one item the child is saving for, { told } the goal whose
   // "you can afford it" offer was already shown at the end of a stage. Missing = today's behaviour: one jump, no effect, no goal.
-  var FX_SLOTS = ['move', 'party'];
+  var FX_SLOTS = ['move', 'party', 'home'];
   function fxOf(state, slot) { // the equipped item of that slot, only while it is owned
     var id = state && state.fx && state.fx[slot], it = ITEM[id];
     return it && it.slot === slot && (state.items || []).indexOf(id) >= 0 ? id : '';
@@ -6024,7 +6047,7 @@ var TrollLogic = (function () {
     MALE: MALE, forBoy: forBoy,
     RANKS: RANKS, succStars: succStars, rankSum: rankSum, rankScore: rankScore, rankOf: rankOf,
     RACE: RACE, racePoints: racePoints, raceRank: raceRank, raceDone: raceDone,
-    ITEMS: ITEMS, ITEM: ITEM, EMOJI_SLOTS: EMOJI_SLOTS, PET3: PET3, PET_MAX: PET_MAX, forSale: forSale, petsOf: petsOf, petsAdd: petsAdd, petPut: petPut, petDrop: petDrop, buy: buy, priceOf: priceOf, fxOf: fxOf, setFx: setFx, goalOf: goalOf, setGoal: setGoal, roundReward: roundReward,
+    ITEMS: ITEMS, ITEM: ITEM, EMOJI_SLOTS: EMOJI_SLOTS, PET3: PET3, PET_MAX: PET_MAX, forSale: forSale, petsOf: petsOf, petsAdd: petsAdd, petPut: petPut, petDrop: petDrop, buy: buy, homeOf: homeOf, HOME_PRICE: HOME_PRICE, priceOf: priceOf, fxOf: fxOf, setFx: setFx, goalOf: goalOf, setGoal: setGoal, roundReward: roundReward,
     loadProfiles: loadProfiles, addProfile: addProfile, removeProfile: removeProfile,
     newCode: newCode, mergeCloud: mergeCloud, revSeed: revSeed, cloudNum: cloudNum, stampOf: stampOf, linkKey: linkKey, CODE_RE: CODE_RE,
     explain: explain, hop: hop, startLevel: startLevel, span: span, setGrade: setGrade, topicsFor: topicsFor, challengeFor: challengeFor, challengeOpen: challengeOpen, nextStep: nextStep, tileOf: tileOf, SRC: SRC, ownTopic: ownTopic, shiftOf: shiftOf, toFmt: toFmt, formatsFor: formatsFor, semOf: semOf,
@@ -7741,7 +7764,7 @@ var TrollModels = (function () {
       try {
         var V = campView(w.cfg); if (!V) { campFlat(); return; }
         if (cinst) { var o = cinst; cinst = null; o.dispose(); }
-        w.Vc = V; cinst = window.TrollCamp3D.attach(w.cfg.view, { V: V, L: CAMP3, q: q ? +q[1] : null, auto: !sandbox || /[#&]probe=1/.test(hash), rm: reduced, soft: /[#&]m3soft=1/.test(hash), t0: w.t0, skip: V.skip, troll: w.cfg.troll, pets: petActors(buddyId()), spec: /[#&]troll3=0/.test(hash) ? null : w.cfg.spec, staged: true,
+        w.Vc = V; cinst = window.TrollCamp3D.attach(w.cfg.view, { V: V, L: CAMP3, q: q ? +q[1] : null, auto: !sandbox || /[#&]probe=1/.test(hash), rm: reduced, soft: /[#&]m3soft=1/.test(hash), t0: w.t0, skip: V.skip, troll: w.cfg.troll, home: L.homeOf(state), pets: petActors(buddyId()), spec: /[#&]troll3=0/.test(hash) ? null : w.cfg.spec, staged: true,
           onReady: function (i) { if (cw === w && cur === w.el) { w.cfg.stage({ V: w.Vc, inst: i }); w.V = w.Vc; mist(w.cfg.view, false); if (!TM.camp) { TM.camp = Math.round(performance.now() - w.t0); TM.campT = i.stats().t; } TM.campLast = Math.round(performance.now() - w.t0); requestAnimationFrame(function () { if (cw === w) campLay(); }); } campDone(); }, onHide: function () { if (cw === w) w.cfg.stage(null); }, onFlat: function () { cinst = null; no = true; if (cw === w) campFlat(); else campDone(); }, onPet: w.cfg.onPet });
         if (!cinst) { no = true; campFlat(); }
       } catch (e) { var i = cinst; cinst = null; no = true; try { if (i) i.dispose(); } catch (e2) {} campFlat(); }
@@ -7919,7 +7942,7 @@ var TrollModels = (function () {
     cur = el; app.appendChild(el); build(el);
     if (TOY) document.body.setAttribute('data-k', el.classList.contains('map') || el.classList.contains('camp') ? 'map' : el.classList.contains('rmap') ? 'panel' : 'calm'); // which ground the world layer shows
     if (!raceRound && race && race.on && race.t0 && !race.over) quitRace();
-    if (here === 'home' || (el.classList.contains('map') && !el.classList.contains('endm'))) later(function () { if (cur === el) rankCheck(); }, 700);
+    if (here === 'home' || (el.classList.contains('map') && !el.classList.contains('endm'))) later(function () { if (cur === el) { rankCheck(); if (here === 'home') doorCheck(); } }, 700);
     if (old) { sfx.whoosh(); old.classList.add('out'); setTimeout(function () { old.remove(); }, 320); }
   }
   function btn(text, cls, fn) { return h('button', { class: 'btn ' + (cls || ''), text: text, on: { click: function () { sfx.tap(); fn(); } } }); }
@@ -8047,7 +8070,7 @@ var TrollModels = (function () {
       if (!dbgTrick && !swap && !lifeDbg) campHello(paint, bud);
       // the dressing room: a round button with a shirt beside the companion (a tap on the companion itself still reads its bubble aloud)
       var dressB = TOY && state.owned.length ? iconBtn('dress', 'לְהַלְבִּישׁ', function () { dress(); }, 'cdress') : null;
-      var tentE = mapImg(ART.tent, 'ctent'), fireE = h('span', { class: 'cfire', 'aria-hidden': 'true' }, mapImg(ART.fire)), petE = PETS.el(bs, 0, 'cpet'), pet2E = PETS.el(bs, 1, 'cpet');
+      var tentE = L.homeOf(state) === 'tent' ? mapImg(ART.tent, 'ctent') : homePic(L.homeOf(state), 'ctent'), fireE = h('span', { class: 'cfire', 'aria-hidden': 'true' }, mapImg(ART.fire)), petE = PETS.el(bs, 0, 'cpet'), pet2E = PETS.el(bs, 1, 'cpet');
       var cgE = h('div', { class: 'cground' }, dressB, tentE, pet2E, bud, fireE, petE); // from the start of the row: the dressing room, the tent, the companion, the fire, the pet
       var campV = h('div', { class: 'campv' }, bubble, cgE); grid.appendChild(campV);
 
@@ -10701,14 +10724,14 @@ var TrollModels = (function () {
   ICONS.balloon = 'M128,16a88.1,88.1,0,0,0-88,88c0,23.43,9.4,49.42,25.13,69.5,12.08,15.41,26.5,26,41.91,31.09L96.65,228.85A8,8,0,0,0,104,240h48a8,8,0,0,0,7.35-11.15L149,204.59c15.4-5.07,29.83-15.68,41.91-31.09C206.6,153.42,216,127.43,216,104A88.1,88.1,0,0,0,128,16Zm49.32,87.89A8.52,8.52,0,0,1,176,104a8,8,0,0,1-7.88-6.68,41.29,41.29,0,0,0-33.43-33.43,8,8,0,1,1,2.64-15.78,57.5,57.5,0,0,1,46.57,46.57A8,8,0,0,1,177.32,103.89Z';
   ICONS.move = 'M100,36a28,28,0,1,1,28,28A28,28,0,0,1,100,36ZM227.6,92.57A15.7,15.7,0,0,0,212,80H44a16,16,0,0,0-6.7,30.53l.06,0,53.89,23.73-21.92,83.3a16,16,0,0,0,7.9,20.91A15.83,15.83,0,0,0,84,240a16,16,0,0,0,14.44-9.06L128,180l29.58,51a16,16,0,0,0,29.07-13.35l-21.92-83.3,54-23.76A15.7,15.7,0,0,0,227.6,92.57Z';
   ICONS.confetti = 'M111.49,52.63a15.8,15.8,0,0,0-26,5.77L33,202.78A15.83,15.83,0,0,0,47.76,224a16,16,0,0,0,5.46-1l144.37-52.5a15.8,15.8,0,0,0,5.78-26ZM65.14,161.13l19.2-52.79,63.32,63.32-52.8,19.2ZM160,72a37.8,37.8,0,0,1,3.84-15.58C169.14,45.83,179.14,40,192,40c6.7,0,11-2.29,13.65-7.21A22,22,0,0,0,208,23.94,8,8,0,0,1,224,24c0,12.86-8.52,32-32,32-6.7,0-11,2.29-13.65,7.21A22,22,0,0,0,176,72.06,8,8,0,0,1,160,72ZM136,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm101.66,82.34a8,8,0,1,1-11.32,11.31l-16-16a8,8,0,0,1,11.32-11.32Zm4.87-42.75-24,8a8,8,0,0,1-5.06-15.18l24-8a8,8,0,0,1,5.06,15.18Z';
-  var TABS = [['hair', 'תִּסְרֹקֶת', 'scissors'], ['hairColor', 'צֶבַע שֵׂעָר', 'sw-hair'], ['body', 'צֶבַע גּוּף', 'sw-body'], ['acc', 'אֲבִיזָרִים', 'crown'], ['hat', 'כּוֹבָעִים', 'hat'], ['hand', 'בַּיָּד', 'balloon'], ['pet', 'חַיּוֹת מַחְמָד', 'paw'], ['move', 'תְּנוּעוֹת', 'move'], ['party', 'חֲגִיגוֹת', 'confetti']];
+  var TABS = [['hair', 'תִּסְרֹקֶת', 'scissors'], ['hairColor', 'צֶבַע שֵׂעָר', 'sw-hair'], ['body', 'צֶבַע גּוּף', 'sw-body'], ['acc', 'אֲבִיזָרִים', 'crown'], ['hat', 'כּוֹבָעִים', 'hat'], ['hand', 'בַּיָּד', 'balloon'], ['pet', 'חַיּוֹת מַחְמָד', 'paw'], ['move', 'תְּנוּעוֹת', 'move'], ['party', 'חֲגִיגוֹת', 'confetti'], ['home', 'בָּתִּים', 'home']];
   // what an item does: the small icon on its card, and the line under the cards when it is tapped
-  var DOES = { look: ['dress', 'לְבוּשׁ לַטְּרוֹל'], pet: ['paw', 'חַיָּה שֶׁבָּאָה גַּם לַמַּחֲנֶה וְגַם לַמַּפָּה'], move: ['move', 'תְּנוּעַת נִצָּחוֹן אַחֲרֵי תְּשׁוּבָה נְכוֹנָה'], party: ['confetti', 'חֲגִיגָה בְּסוֹף שָׁלָב'] };
+  var DOES = { look: ['dress', 'לְבוּשׁ לַטְּרוֹל'], pet: ['paw', 'חַיָּה שֶׁבָּאָה גַּם לַמַּחֲנֶה וְגַם לַמַּפָּה'], move: ['move', 'תְּנוּעַת נִצָּחוֹן אַחֲרֵי תְּשׁוּבָה נְכוֹנָה'], party: ['confetti', 'חֲגִיגָה בְּסוֹף שָׁלָב'], home: ['home', 'הַבַּיִת שֶׁל הַטְּרוֹל בַּמַּחֲנֶה'] };
   function doesOf(it) { return DOES[it.slot] || DOES.look; }
   // task "animals": the glasses and masks (the slot "face") have no category of their own any more: their cards are among the accessories, by price. The
   // items, their slot and what a troll wears did not change. inTab: does the item belong to the category with this key.
   function inTab(it, key) { return it.slot === key || (key === 'acc' && it.slot === 'face'); }
-  var TAB_OLD = [0, 1, 2, 3, 4, 3, 5, 6, 7, 8]; // the layout checks name a category by its number of before (&tab=5 was the glasses, 6 the hand, 7 the pets, 8, 9)
+  var TAB_OLD = [0, 1, 2, 3, 4, 3, 5, 6, 7, 8, 9]; // the layout checks name a category by its number of before (&tab=5 was the glasses, 6 the hand, 7 the pets, 8, 9)
   function tabOf(it) { for (var i = 0; i < TABS.length; i++) if (TABS[i][0] === it.slot) return i; return 3; }
   function icoImg(e, cls) { var cp = cpOf(e); if (!cls && TOY && IC_OF[cp]) return icon(IC_OF[cp], 't'); return ICO[cp] ? h('img', { class: cls || 'ico', src: icoSrc(cp), alt: e, draggable: 'false' }) : h('span', { class: 'emo', text: e }); }
   // code-drawn pieces (accessories, hairstyles): the viewBox hugs the drawing, measured once the piece is in the page
@@ -10722,7 +10745,8 @@ var TrollModels = (function () {
   }
   function partEl(kind, id, color) { var w = h('span', { class: 'ppart', html: A.partSVG(kind, id, color) }); if (w.firstChild) w.firstChild.setAttribute('data-k', kind + '-' + id); return w; }
   // the picture of a shop item by itself
-  function itemPic(it) { return it.pet3 ? PETS.pic(it.id, 'pimg') : it.slot === 'acc' ? (it.id === 'none' ? icoImg('🚫', 'pimg') : partEl('acc', it.id)) : icoImg(it.e, 'pimg'); }
+  function homePic(id, cls) { return h('img', { class: cls || 'pimg hpic', src: 'assets/home/' + (id || 'tent') + '.png', alt: '', draggable: 'false' }); } // task "houses": the picture of a home ('' = the tent)
+  function itemPic(it) { return it.slot === 'home' ? homePic(it.id) : it.pet3 ? PETS.pic(it.id, 'pimg') : it.slot === 'acc' ? (it.id === 'none' ? icoImg('🚫', 'pimg') : partEl('acc', it.id)) : icoImg(it.e, 'pimg'); }
   // the celebration effects of the end-of-stage screen (items of the slot "party"): one shot, built from the particles the game already has
   function partyFx(id, x, y) {
     if (id === 'prain') confetti(60);
@@ -10755,7 +10779,7 @@ var TrollModels = (function () {
       gridw.appendChild(grid);
       function arrow(t, label, fn) { return h('button', { class: 'parr', 'aria-label': label, on: { click: function () { sfx.tap(); fn(); } } }, icon(t)); }
       function owns(it) { return state.items.indexOf(it.id) >= 0 || (it.slot === 'acc' && base.acc === it.id); }
-      function isFx(key) { return key === 'move' || key === 'party'; }
+      function isFx(key) { return key === 'move' || key === 'party' || key === 'home'; }
       function wornVal(key) { if (isFx(key)) return L.fxOf(state, key); var v = specOf(id)[key]; return v == null ? '' : v; }
       function wears(o) { if (o.key !== 'pet') return wornVal(o.key) === o.val; var ps = L.petsOf(state.dress[id]); return o.val ? ps.indexOf(o.val) >= 0 : !ps.length; } // task "pets": up to two pets are worn
       function cur1() {
@@ -10764,7 +10788,7 @@ var TrollModels = (function () {
         else if (pick && !isFx(pick.key)) { s[pick.key] = pick.val; resolve(s); }
         return s;
       }
-      function prevSet(html) { prev.innerHTML = html; PETS.stage(prev, pick && pick.key === 'pet' ? pick.val : ''); } // the pet that was tapped stands alive beside the troll
+      function prevSet(html) { prev.innerHTML = html; if (TABS[tab][0] === 'home') prev.insertBefore(homePic(pick && pick.key === 'home' ? pick.val : L.homeOf(state) === 'tent' ? '' : L.homeOf(state), 'chome'), prev.firstChild); PETS.stage(prev, pick && pick.key === 'pet' ? pick.val : ''); } // the pet that was tapped stands alive beside the troll
       function say(text, ic) { msg.textContent = ''; if (ic) msg.appendChild(icon(ic, 't')); msg.appendChild(document.createTextNode((ic ? ' ' : '') + (text || ''))); } // ic: an icon before the line
       var prevT = 0;
       function drawPrev(celebrate, move) {
@@ -10788,7 +10812,8 @@ var TrollModels = (function () {
         else if (key === 'hairColor') L.HAIR_COLORS.forEach(function (c, i) { list.push({ key: key, val: c, name: '', label: TABS[1][1] + ' ' + (i + 1), pic: sw(c) }); });
         else if (key === 'body') L.BODIES.forEach(function (c, i) { list.push({ key: key, val: c, name: '', label: TABS[2][1] + ' ' + (i + 1), pic: sw(c) }); });
         else {
-          if (key !== 'acc') list.push({ key: key, val: '', name: 'בְּלִי', pic: icoImg('🚫', 'pimg') });
+          if (key === 'home') list.push({ key: key, val: '', name: 'אֹהֶל', pic: homePic('') }); // the tent: free, it stands there while no home is chosen
+          else if (key !== 'acc') list.push({ key: key, val: '', name: 'בְּלִי', pic: icoImg('🚫', 'pimg') });
           var gl0 = L.goalOf(state); // task "animals": an item that is no longer for sale is a card only for the child who owns it, or who was already saving for it
           L.ITEMS.filter(function (it) { return inTab(it, key) && (!it.off || owns(it) || (!!gl0 && gl0.id === it.id)); }).sort(function (a, b) { return (b.pet3 ? 1 : 0) - (a.pet3 ? 1 : 0); }).forEach(function (it) { list.push({ key: it.slot, val: it.id, name: it.name, item: it.id === 'none' ? null : it, pic: itemPic(it) }); }); // task "pets": the living animals first, each group by price
         }
@@ -12091,6 +12116,36 @@ var TrollModels = (function () {
     // with a rank before it: the old plate trembles for a moment, then it turns into the new one
     if (o) { fr.classList.add('shake'); sfx.pop(); setTimeout(function () { if (ov.parentNode) boom(); }, 950); } else boom();
   }
+  // ---- the door that is already open, said once (Yaniv, 2026-12-14: a child who had passed the summary test, or crossed a bridge, before the doors
+  // existed never heard what it opened). On the home screen, once for a player on this device and for this door (the key "door" of the device keeps
+  // player:door): a passed test or, in a grade without a test, a crossed bridge = "grade X is open", with the way into it; a crossed bridge in a grade
+  // with a test = "the summary test opens grade X", with the way to the test. A child who already plays in the next grade is told nothing.
+  function doorNow() {
+    var g = state.grade, next = L.challengeFor(state, 'math');
+    if (!next.length || next.some(function (id) { return L.topicStars(state, id) > 0; })) return null;
+    if (L.challengeOpen(state, 'math')) return { k: 'o' + g, open: true };
+    if (L.examOn(state) && L.topicsFor(state, 'math').some(function (id) { return L.bossDone(state, id, g); })) return { k: 't' + g, open: false };
+    return null;
+  }
+  function doorCheck() {
+    var dbg = sandbox && /[#&]door=1/.test(hash);
+    if ((sandbox && !dbg) || (!profiles.cur && !dbg) || !state || !state.owned.length || tv.round || race || document.getElementById('rankup') || document.getElementById('podium') || document.getElementById('doorup')) return;
+    var d = doorNow(); if (!d && dbg) d = { k: 'dbg', open: !/[#&]doort=1/.test(hash) }; // (the layout check: &door=1, and &doort=1 for the way to the test)
+    if (!d) return;
+    var key = profiles.cur + ':' + d.k, seen = {};
+    try { seen = JSON.parse(lsGet('door') || '{}') || {}; } catch (e) { seen = {}; }
+    if (seen[key] && !dbg) return;
+    seen[key] = 1; lsSet('door', JSON.stringify(seen));
+    var gh = GRADE_HE[state.grade + 1], tr = h('div', { class: 'drtroll', html: myTroll('cheer') });
+    var ov = h('div', { class: 'rov', id: 'doorup', 'data-fit': '1' },
+      h('h2', { class: 'h2', text: d.open ? 'כִּתָּה ' + gh + ' נִפְתְּחָה!' : 'הַמִּבְחָן הַמְּסַכֵּם פּוֹתֵחַ אֶת כִּתָּה ' + gh }),
+      h('div', { class: 'drstage' }, h('i', { class: 'drglow' }), tr, h('span', { class: 'drcap' }, gimg('cap'))));
+    function close() { ov.remove(); }
+    var goB = h('button', { class: 'btn nxt xopenb', on: { click: function () { sfx.pop(); close(); if (d.open) { curSub = 'math'; topics(true); } else examMap(); } } }, d.open ? 'אֶל כִּתָּה ' + gh : 'אֶל הַמִּבְחָן', ' ', icon('next', 't'));
+    ov.appendChild(h('div', { class: 'row' }, btn('אַחַר כָּךְ', 'b2', close), goB));
+    document.body.appendChild(ov);
+    sfx.levelup(); if (d.open) confetti(80); trollAct(tr, 'jump');
+  }
   function rankCheck() {
     if (sandbox || !profiles.cur || !state || !state.owned.length || tv.round || race || document.getElementById('rankup') || document.getElementById('podium')) return;
     var n = rankNow().n, was = state.rk || 0;
@@ -13080,7 +13135,7 @@ var TrollModels = (function () {
     if (scr === 'hint') { tv.born = 0; var q0 = tv.round.current(), all = cur.querySelectorAll('[data-v]'); for (var n = 0; n < all.length; n++) if (all[n].getAttribute('data-v') !== String(q0.answer)) { all[n].click(); break; }
       if (!all.length && tv.flub) tv.flub(); }
   } else if (scr === 'topics') topics(/&ch/.test(hash));
-  else if (scr === 'dress') dress(/[#&]new=1/.test(hash) ? { id: state.owned[state.owned.length - 1] } : /[#&]tr=(\d+)/.test(hash) ? +/[#&]tr=(\d+)/.exec(hash)[1] : null, TAB_OLD[+((/tab=(\d)/.exec(hash) || [])[1] || 3)], (/[#&]sel=(\w+)/.exec(hash) || [])[1], (/[#&]pg=(\w+)/.exec(hash) || [])[1]);
+  else if (scr === 'dress') dress(/[#&]new=1/.test(hash) ? { id: state.owned[state.owned.length - 1] } : /[#&]tr=(\d+)/.test(hash) ? +/[#&]tr=(\d+)/.exec(hash)[1] : null, TAB_OLD[+((/tab=(\d+)/.exec(hash) || [])[1] || 3)], (/[#&]sel=(\w+)/.exec(hash) || [])[1], (/[#&]pg=(\w+)/.exec(hash) || [])[1]);
   else if (scr === 'gift') { gift(); if (/[#&]open=1/.test(hash)) cur.querySelector('.gift').click(); }
   else if (scr === 'subjects') subjects();
   else if (scr === 'village') village(vilDemoCard());

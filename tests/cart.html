@@ -51,8 +51,8 @@ function hasPic(el, cp) { return !!el.querySelector('image[href$="' + cp + '.png
     // ---- every category, every item, on a small phone and on a laptop
     for (var size of [[360, 640], [1366, 650]]) {
       x = await frame('demo&s=dress&tab=3&coins=5000&many=1', size[0], size[1]); L = x.w.TrollLogic;
-      var tabs = qa(x, '.ctab'), slots = ['hair', 'hairColor', 'body', 'acc', 'hat', 'hand', 'pet', 'move', 'party']; // task "animals": the glasses are among the accessories
-      check(tabs.length === 9 && !tabs.some(function (b) { return /מִשְׁקָפַיִם/.test(b.getAttribute('aria-label')); }), size + ': nine categories, none of them the glasses');
+      var tabs = qa(x, '.ctab'), slots = ['hair', 'hairColor', 'body', 'acc', 'hat', 'hand', 'pet', 'move', 'party', 'home']; // task "houses": the homes are the tenth; task "animals": the glasses are among the accessories
+      check(tabs.length === 10 && !tabs.some(function (b) { return /מִשְׁקָפַיִם/.test(b.getAttribute('aria-label')); }), size + ': ten categories, none of them the glasses');
       for (i = 0; i < tabs.length; i++) {
         tabs[i].click();
         var all = allCards(x), want = L.ITEMS.filter(function (it) { return (it.slot === slots[i] || (slots[i] === 'acc' && it.slot === 'face')) && (!it.off || x.w.__tv.state.items.indexOf(it.id) >= 0); }).map(function (it) { return it.id; }); // for sale, or owned
@@ -237,6 +237,17 @@ function hasPic(el, cp) { return !!el.querySelector('image[href$="' + cp + '.png
     c = q(x, '.citem.pick'); check(!!c && /שֶׁלִּי/.test(c.querySelector('.cpr').textContent), 'from the gift to the cart: the new item is open and owned');
     x.f.remove();
   } catch (e) { fails.push('error ' + (e && e.stack || e)); }
+  try { // ---- task "houses": a home is bought, stands behind the troll at once, is the chosen home, and the tent comes back when it is cancelled
+    var hx = await frame('demo&s=dress&tab=10&coins=3000', 360, 640), hc, hb;
+    hc = find(hx, 'castle'); hc.click(); hb = qa(hx, '.cbtn');
+    check(hb.length === 1 && /2700/.test(hb[0].textContent) && /castle\.png/.test(q(hx, '.cprev .chome').getAttribute('src')), 'a home that was tapped stands behind the troll, with one button: buy, with the price');
+    hb[0].click();
+    check(coins(hx) === 300 && hx.w.TrollLogic.homeOf(hx.w.__tv.state) === 'castle' && cardOf(hx, 'castle').classList.contains('worn'), 'the castle is bought and is the home (' + coins(hx) + ' coins left)');
+    find(hx, 'ship').click(); check(/חוֹסֶכֶת|חוֹסֵךְ/.test(qa(hx, '.cbtn')[0].textContent), 'a home that is too dear can be saved for');
+    find(hx, 'castle').click(); qa(hx, '.cbtn')[0].click();
+    check(hx.w.TrollLogic.homeOf(hx.w.__tv.state) === 'tent' && hx.w.__tv.state.items.indexOf('castle') >= 0 && /tent\.png/.test(q(hx, '.cprev .chome').getAttribute('src')), 'cancelled: the tent is back, the castle stays owned');
+    hx.f.remove();
+  } catch (e) { fails.push('homes: ' + e.message); }
   document.title = fails.length ? 'CART FAIL ' + fails.join(' | ') : 'CART OK ' + checks;
 })();
 </script>

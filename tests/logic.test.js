@@ -247,7 +247,7 @@ console.log('all ' + n + ' passed (final)');
 t('shop: catalogue, buying, chest rewards', () => {
   assert(L.ITEMS.length >= 60);
   assert.strictEqual(new Set(L.ITEMS.map(i => i.id)).size, L.ITEMS.length);
-  for (const it of L.ITEMS) assert(['acc', 'hat', 'face', 'hand', 'pet', 'move', 'party'].includes(it.slot) && it.price >= 0 && it.name && (it.slot === 'acc') === (it.e === ''), it.id);
+  for (const it of L.ITEMS) assert(['acc', 'hat', 'face', 'hand', 'pet', 'move', 'party', 'home'].includes(it.slot) && it.price >= 0 && it.name && (it.slot === 'acc' || it.slot === 'home') === (it.e === ''), it.id);
   for (const a of L.ACCESSORIES) assert(L.ITEM[a] && L.ITEM[a].slot === 'acc', a);
   let s = L.newState(); s.coins = 45;
   assert.strictEqual(L.buy(s, 'unicorn').ok, false);           // too expensive
@@ -270,13 +270,24 @@ t('shop: catalogue, buying, chest rewards', () => {
   assert.strictEqual(spent, L.ITEMS.filter(i => i.id !== 'dragon').reduce((a, i) => a + i.price, 0));
   // items that do something: victory moves and celebrations. None of them is a hat, and none touches coins, stars or exercises
   // the price ladder: about half of what is sold costs 10 to 60, the rest climbs to 700, the living animals are dear and the lion (1000) is the dearest thing
-  const sold = L.ITEMS.filter(i => i.price > 0 && L.forSale(i.id)), cheap = sold.filter(i => i.price <= 60);
+  const sold = L.ITEMS.filter(i => i.price > 0 && L.forSale(i.id) && i.slot !== 'home'), cheap = sold.filter(i => i.price <= 60);
   assert(cheap.length >= sold.length * 0.45 && cheap.length <= sold.length * 0.55, 'the cheap half: ' + cheap.length + ' of ' + sold.length);
   assert.strictEqual(Math.min(...sold.map(i => i.price)), 10); assert.strictEqual(Math.max(...sold.map(i => i.price)), 1000);
   assert.strictEqual(sold.filter(i => i.price === 1000).map(i => i.id).join(), 'lion'); assert(sold.filter(i => i.price > 700).every(i => i.slot === 'pet'));
   assert(new Set(sold.filter(i => i.price > 60).map(i => i.price)).size >= 20, 'many steps on the way up');
   assert(sold.reduce((a, i) => a + i.price, 0) > 12000, 'the whole shop costs more than the richest player has');
   for (let i = 1; i < L.ITEMS.length; i++) assert(L.ITEMS[i].price >= L.ITEMS[i - 1].price, 'the catalogue is in the order of the prices');
+  // the homes of the troll: seven of them, 500 to 5000, each dearer than the one before; the tent is free and is not an item. The chosen home is
+  // state.fx.home: only an owned one counts, it survives a reload, and a save without it has the tent
+  const homes = L.ITEMS.filter(i => i.slot === 'home');
+  assert.strictEqual(homes.map(i => i.id).join(), 'hut,wood,stone,stone2,castle,palace,ship'); assert.strictEqual(homes.map(i => i.price).join(), '500,800,1200,1800,2700,3800,5000');
+  assert(!L.ITEM.tent); assert.strictEqual(L.homeOf(L.newState()), 'tent'); assert.strictEqual(L.homeOf(L.loadState('{}')), 'tent');
+  let hs = L.newState(); hs.coins = 2699; assert(!L.buy(hs, 'castle').ok); hs = L.setFx(hs, 'home', 'castle'); assert.strictEqual(L.homeOf(hs), 'tent', 'a home that is not owned is never chosen');
+  hs.coins = 3500; let hb = L.buy(hs, 'castle'); assert(hb.ok && hb.state.coins === 800); hs = L.setFx(hb.state, 'home', 'castle'); assert.strictEqual(L.homeOf(hs), 'castle');
+  hs = L.loadState(JSON.stringify(hs)); assert.strictEqual(L.homeOf(hs), 'castle'); assert(hs.items.includes('castle')); assert.strictEqual(hs.coins, 800);
+  hb = L.buy(hs, 'hut'); hs = L.setFx(hb.state, 'home', 'hut'); assert.strictEqual(L.homeOf(hs), 'hut'); assert(hs.items.includes('castle'), 'the home of before stays owned');
+  hs = L.setFx(hs, 'home', ''); assert.strictEqual(L.homeOf(hs), 'tent'); assert.strictEqual(L.homeOf(L.loadState(JSON.stringify({ v: 4, items: ['castle'], fx: { home: 'lion' } }))), 'tent');
+  for (let k = 0; k < 400; k++) { const g = L.rollItem([], Math.random); assert(!g || L.ITEM[g].slot !== 'home', 'the gift never brings a home'); }
   const acts = L.ITEMS.filter(i => i.slot === 'move' || i.slot === 'party');
   assert(acts.length >= 8 && acts.length <= 12, 'action items: ' + acts.length);
   for (const it of acts) { assert(it.price >= 40 && it.e && !L.EMOJI_SLOTS.includes(it.slot), it.id); assert.strictEqual(Object.keys(it).sort().join(), 'e,id,name,price,slot'); }
