@@ -10057,16 +10057,16 @@ var TrollModels = (function () {
       function buildStart() {
         var q = pg.items[bi]; chunks = T.chunks(q, g); built = 0;
         var order = enMix(chunks.map(function (c, i) { return i; })); if (order.length > 1 && order.every(function (v, i) { return v === i; })) order.push(order.shift());
-        var strip = h('div', { class: 'enp-strip' }), pool = h('div', { class: 'enp-pool' });
+        var strip = h('div', { class: 'enp-strip' }), pool = h('div', { class: 'enp-pool' + (chunks[0].pic ? ' pic' : '') });
         strip.appendChild(h('button', { class: 'enp-spk s', 'aria-label': 'לִשְׁמֹעַ שׁוּב', html: EnPage.SPK, on: { click: function () { enSay(q.say); } } }));
-        var gaps = chunks.map(function () { var x = h('i', { class: 'enp-gap' }); strip.appendChild(x); return x; });
+        var gaps = chunks.map(function (c) { var x = h('i', { class: 'enp-gap' + (c.pic ? ' pic' : '') }); strip.appendChild(x); return x; });
         if (!chunks[0].pic) strip.appendChild(h('b', { class: 'enp-dot', text: '.' }));
         order.forEach(function (j) {
-          var c = chunks[j], b = h('button', { class: 'enp-tile', 'aria-label': c.t, html: EnPage.tileIn(c), on: { click: function () {
+          var c = chunks[j], b = h('button', { class: 'enp-tile' + (c.pic ? ' pic' : ''), 'aria-label': c.t, html: EnPage.tileIn(c), on: { click: function () {
             if (busy || b.disabled) return;
             var need = chunks[built];
             if (c.t !== need.t) { again(b, 'no'); return; } // not this one yet: the tile wobbles and stays
-            sfx.tap(); strip.replaceChild(h('b', { class: 'enp-w', html: EnPage.tileIn(need, built === 0) }), gaps[built]); b.disabled = true; built++; enSay(c.t);
+            sfx.tap(); strip.replaceChild(h('b', { class: 'enp-w' + (need.pic ? ' pic' : ''), html: EnPage.tileIn(need, built === 0) }), gaps[built]); b.disabled = true; built++; enSay(c.t);
             if (built < chunks.length) return;
             busy = true; combo++; doneN++; dotsDraw();
             later(function () { if (cur !== el) return; sfx.correct(combo); draw('yes'); hop(); enSay(q.say); }, 700);
