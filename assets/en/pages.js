@@ -1,0 +1,37 @@
+// Example pages of the English learning track: DATA only. One renderer (page.js) draws every one of them.
+// A new page is a few lines here: a kind, a scene, a title and 4 to 6 items.
+var EnPages = [
+  { id: 'animals1', kind: 'words', scene: 'meadow', sceneOpt: { build: 'barn', fence: 1 }, title: 'חַיּוֹת בַּמֶּשֶׁק', topic: 'animals',
+    items: [{ obj: 'cow', word: 'cow' }, { obj: 'horse', word: 'horse' }, { obj: 'sheep', word: 'sheep' }, { obj: 'pig', word: 'pig' }, { obj: 'hen', word: 'hen' }, { obj: 'duck', word: 'duck' }] },
+  { id: 'animals2', kind: 'words', scene: 'meadow', sceneOpt: { build: 'house' }, title: 'חַיּוֹת בַּבַּיִת', topic: 'animals',
+    items: [{ obj: 'dog', word: 'dog' }, { obj: 'cat', word: 'cat' }, { obj: 'rabbit', word: 'rabbit' }, { obj: 'bird', word: 'bird' }] },
+  { id: 'food1', kind: 'words', scene: 'picnic', title: 'אֹכֶל', topic: 'food',
+    items: [{ obj: 'apple', word: 'apple' }, { obj: 'banana', word: 'banana' }, { obj: 'orange', word: 'orange' }, { obj: 'bread', word: 'bread' }, { obj: 'cheese', word: 'cheese' }, { obj: 'milk', word: 'milk' }] },
+  { id: 'food2', kind: 'words', scene: 'picnic', title: 'עוֹד אֹכֶל', topic: 'food',
+    items: [{ obj: 'pizza', word: 'pizza' }, { obj: 'egg', word: 'egg' }, { obj: 'carrot', word: 'carrot' }, { obj: 'broccoli', word: 'broccoli' }, { obj: 'icecream', word: 'ice cream' }] },
+  { id: 'family', kind: 'words', scene: 'meadow', sceneOpt: { build: 'house' }, title: 'מִשְׁפָּחָה', topic: 'family',
+    items: [{ obj: 'grandmother', word: 'grandmother' }, { obj: 'father', word: 'father' }, { obj: 'mother', word: 'mother' }, { obj: 'brother', word: 'brother' }, { obj: 'baby', word: 'baby' }, { obj: 'sister', word: 'sister' }] },
+  { id: 'body', kind: 'body', scene: 'room', sceneOpt: { norug: 1, nowin: 1, wall: '#d9f0ff', wall2: '#b9e0fb' }, title: 'הַגּוּף', topic: 'body',
+    figure: { H: 66, kind: 'curly', hair: '#a9703f', top: '#ff9a2e', legs: '#3f8fe8', nose: 1 },
+    items: [{ at: [50, 28], r: 5, word: 'head', side: -1 }, { at: [56, 44], r: 4, word: 'eye', side: 1 }, { at: [50, 47], r: 3, word: 'nose', side: -1 }, { at: [50, 51.5], r: 4, word: 'mouth', side: 1 }, { at: [30, 83], r: 5, word: 'hand', side: -1 }, { at: [57, 88.5], r: 6, word: 'foot', side: 1 }] },
+  { id: 'room', kind: 'words', scene: 'room', title: 'בַּחֶדֶר', topic: 'things',
+    items: [{ obj: 'lamp', word: 'lamp' }, { obj: 'clock', word: 'clock' }, { obj: 'chair', word: 'chair' }, { obj: 'ball', word: 'ball' }, { obj: 'book', word: 'book' }, { obj: 'teddy', word: 'teddy bear' }] },
+  { id: 'seasons', kind: 'words', scene: 'seasons', title: 'חֹרֶף וְקַיִץ', topic: 'clothes',
+    items: [{ obj: 'woolhat', word: 'hat' }, { obj: 'sunhat', word: 'sun hat' }, { obj: 'boots', word: 'boots' }, { obj: 'tshirt', word: 'T-shirt' }] },
+  { id: 'clothes', kind: 'words', scene: 'room', title: 'בְּגָדִים', topic: 'clothes',
+    items: [{ obj: 'coat', word: 'coat' }, { obj: 'scarf', word: 'scarf' }, { obj: 'umbrella', word: 'umbrella' }, { obj: 'gloves', word: 'gloves' }, { obj: 'shorts', word: 'shorts' }, { obj: 'sunglasses', word: 'sunglasses' }] },
+  { id: 'where', kind: 'where', scene: 'room', sceneOpt: { norug: 1 }, title: 'אֵיפֹה?', topic: 'where',
+    items: [{ obj: 'book', rel: 'on', of: 'shelf', word: 'book', say: 'The book is *on* the shelf.', ask: 'What is on the shelf?' }, { obj: 'ball', rel: 'on', of: 'table', word: 'ball', say: 'The ball is *on* the table.', ask: 'What is on the table?' },
+      { obj: 'cat', rel: 'under', of: 'table', word: 'cat', say: 'The cat is *under* the table.', ask: 'What is under the table?' }, { obj: 'teddy', rel: 'in', of: 'box', word: 'teddy bear', say: 'The teddy bear is *in* the box.', ask: 'What is in the box?' },
+      { obj: 'dog', rel: 'next', of: 'box', word: 'dog', say: 'The dog is *next to* the box.', ask: 'What is next to the box?' }] },
+  { id: 'likes', kind: 'say', scene: 'picnic', title: 'אֲנִי אוֹהֵב', topic: 'sentences',
+    items: [{ obj: 'apple', word: 'apples', say: 'I *like* apples.', mark: 'like' }, { obj: 'pizza', word: 'pizza', say: 'I *like* pizza.', mark: 'like' }, { obj: 'icecream', word: 'ice cream', say: 'I *like* ice cream.', mark: 'like' },
+      { obj: 'fish', word: 'fish', say: "I *don't like* fish.", mark: 'no' }, { obj: 'broccoli', word: 'broccoli', say: "I *don't like* broccoli.", mark: 'no' }] },
+  { id: 'have', kind: 'say', scene: 'room', title: 'יֵשׁ לִי', topic: 'sentences',
+    items: [{ obj: 'bag', word: 'bag', say: 'I *have* a bag.' }, { obj: 'kite', word: 'kite', say: 'I *have* a kite.' }, { obj: 'pencil', word: 'pencil', say: 'I *have* a pencil.' }, { obj: 'ball', word: 'ball', say: 'I *have* a ball.' }, { obj: 'book', word: 'book', say: 'I *have* a book.' }] },
+  { id: 'plants', kind: 'words', scene: 'meadow', title: 'צְמָחִים', topic: 'plants',
+    items: [{ obj: 'tree', word: 'tree' }, { obj: 'cactus', word: 'cactus' }, { obj: 'flower', word: 'flower' }, { obj: 'mushroom', word: 'mushroom' }] },
+  { id: 'mix1', kind: 'words', scene: 'meadow', sceneOpt: { build: 'house' }, title: 'עִרְבּוּב', topic: 'mix',
+    items: [{ obj: 'horse', word: 'horse' }, { obj: 'mother', word: 'mother' }, { obj: 'tree', word: 'tree' }, { obj: 'apple', word: 'apple' }, { obj: 'ball', word: 'ball' }, { obj: 'scarf', word: 'scarf' }] }
+];
+if (typeof module !== 'undefined') module.exports = EnPages;
