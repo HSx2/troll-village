@@ -1,7 +1,7 @@
 // troll3d.js: THE troll of the game as a living toy character that can turn around. In the game it is the companion on the 3D camp (camp3d.js) and on the 3D
 // maps (map3d.js); every other screen, and every device without 3D, shows the drawn troll (TrollArt.trollSVG) made from the same spec.
 // Needs three.js r147 (classic build, global THREE) and toy3d.js (global Toy: the accumulator and the rounded shapes). Optional: items-data.js (the pictures of the shop items as data URLs).
-//   var t = Troll3D.create(spec, { scale })      spec is THE SAME object TrollArt.trollSVG takes: { id, body, hairColor, hair 0-5, acc, eyes 0-2, hatE, faceE, handE }
+//   var t = Troll3D.create(spec, { scale })      spec is THE SAME object TrollArt.trollSVG takes: { id, body, hairColor, hair 0-10, acc, eyes 0-6, hatE, faceE, handE } + the kinds of task "looks" (br brows, ns nose, mt mouth, er ears, sh body shape, pt body pattern, hp hair pattern; 0 or absent = the usual drawing)
 //   scene.add(t.root);  t.cam = camera;  every frame: t.update(dt)
 //   t.goTo(x, z, {run, face, done})  t.path(pts, loop, run)  t.follow(target)  t.turnTo(heading)  t.lookAt(x, y, z)  t.play(name, done)  t.setMood(name)
 //   t.sit({warm})  t.lie()  t.sleep()  t.stand()  t.carry('book' | 'stick' | 'pebbles' | null)  t.pose({...}) = one frozen frame
@@ -56,6 +56,19 @@ var Troll3D = (function () {
   function surf(x, y) { var r = eggR(y), dr = (eggR(y + 0.01) - eggR(y - 0.01)) / 0.02, zz = Math.sqrt(Math.max(0.0009, r * r - x * x)), nx = x, ny = -r * dr, nz = zz / ZS, l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; nx /= l; ny /= l; nz /= l;
     return { x: x, y: y, z: zz * ZS, nx: nx, ny: ny, nz: nz, yaw: Math.atan2(nx, nz), pit: Math.asin(cl(ny, -1, 1)) }; }
   function sz(x, y) { var r = eggR(y); return ZS * Math.sqrt(Math.max(0.0009, r * r - x * x)); }
+  // task "looks in 3D": the kinds of the features, as in TrollArt (SHAPE, EYE, BROW; 0 = the usual drawing). Every body shape is its own profile:
+  // buildTroll and apply() point EY / ER at the troll's own, so surf() and sz() follow its body. SHP: the right half of the SVG outline, top to bottom
+  var SHP = [null, [[100, 98, 146, 98, 175, 130, 175, 176], [175, 176, 175, 222, 143, 248, 100, 248]], [[100, 88, 140, 88, 155, 134, 155, 182], [155, 182, 155, 224, 134, 246, 100, 246]],
+    [[100, 96, 134, 96, 149, 126, 157, 158], [157, 158, 167, 196, 166, 247, 100, 247]], [[100, 98, 150, 98, 167, 104, 167, 150], [167, 150, 167, 167, 167, 183, 167, 200], [167, 200, 167, 236, 150, 247, 100, 247]]];
+  var SHX = [{ ear: 0, arm: 0, hat: 0 }, { ear: -8, arm: -7, hat: 0 }, { ear: 9, arm: 8, hat: -8 }, { ear: 7, arm: -2, hat: 0 }, { ear: -1, arm: -1, hat: 0 }];
+  var EYE3 = [{}, { pr: 9.5 }, { lash: 1 }, { tall: 1.24 }, { iris: '#2f8de4', pr: 9.5 }, { iris: '#2fae55', pr: 9.5, lash: 1 }, { pr: 10.5, spark: 1 }];
+  var BROW3 = [{}, { w: 1.6, on: 1 }, { w: 0.75, on: 1 }, { w: 1.7, on: 1, hair: 1 }, { w: 1.3, on: 1, len: 7 }], LIP = '#e0245e', NOTOOTH = /^(o|osmall|yawn|tongue|wobble|frown)$/;
+  var EGGS = [{ G: EGG, Y: EY, R: ER }];
+  function eggOf(k) { if (EGGS[k]) return EGGS[k]; var S = SHP[k], G = [], Ys = [], Rs = [], i, j, t, N = 28, M = 6, n = S.length, q;
+    for (j = n - 1; j >= 0; j--) { q = S[j]; for (i = (j === n - 1 ? 0 : 1); i <= N; i++) { t = 1 - i / N; Ys.push(Y(bez(q[1], q[3], q[5], q[7], t))); Rs.push((bez(q[0], q[2], q[4], q[6], t) - 100) * U); } }
+    for (j = n - 1; j >= 0; j--) { q = S[j]; for (i = (j === n - 1 ? 0 : 1); i <= M; i++) { t = 1 - i / M; G.push([(bez(q[0], q[2], q[4], q[6], t) - 100) * U, Y(bez(q[1], q[3], q[5], q[7], t))]); } }
+    return (EGGS[k] = { G: G, Y: Ys, R: Rs }); }
+  function kindOf(v, n) { v = +v; return v > 0 && v < n && v === Math.floor(v) ? v : 0; }
 
   // ---------- shapes ----------
   var US = {};
@@ -106,6 +119,16 @@ var Troll3D = (function () {
     for (j = 0; j < S; j++) { var o = j * 3 + 2, o2 = ((j + 1) % S) * 3 + 2, q = (S + j) * 3 + 2, q2 = (S + (j + 1) % S) * 3 + 2; idx.push(o, o2, q, o2, q2, q); }
     var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
   var qq = new THREE.Quaternion(), UP = new V3(0, 1, 0), DOWN = new V3(0, -1, 0), dd = new V3();
+  function coneG(len, r, seg) { return Toy.lathe([[r, 0], [r * 0.97, len * 0.12], [r * 0.52, len * 0.55], [r * 0.2, len * 0.88], [r * 0.09, len * 0.97], [0.004, len]], seg || 9); }
+  // a flat shape that faces the front (+z), as a fan around its middle: kind 'heart' | 'star' | 'dot', r its size. Laid on the body by decal() or stood on the hair
+  function fanPts(kind, r) { var p = [], i, a;
+    if (kind === 'heart') for (i = 13; i >= 0; i--) { a = 2 * PI * i / 14; var sn = Math.sin(a); p.push([r * 1.05 * sn * sn * sn, r * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 15 + r * 0.12]); }
+    else if (kind === 'star') for (i = 0; i < 10; i++) { a = PI / 2 + i * PI / 5; var q = i % 2 ? r * 0.45 : r; p.push([Math.cos(a) * q, Math.sin(a) * q]); }
+    else for (i = 0; i < 8; i++) { a = i * PI / 4; p.push([Math.cos(a) * r, Math.sin(a) * r]); }
+    return p; }
+  function fan(kind, r) { var p = fanPts(kind, r), n = p.length, pos = [0, 0, 0], nor = [0, 0, 1], idx = [], i; for (i = 0; i < n; i++) { pos.push(p[i][0], p[i][1], 0); nor.push(0, 0, 1); idx.push(0, 1 + i, 1 + (i + 1) % n); }
+    var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); return g; }
+  function flip(g) { var P = g.attributes.position, Nn = g.attributes.normal, I = g.index.array, i, t; for (i = 0; i < P.count; i++) { P.setZ(i, -P.getZ(i)); Nn.setZ(i, -Nn.getZ(i)); } for (i = 0; i < I.length; i += 3) { t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; } return g; }
   function stick(p0, p1, r, r1, seg) { dd.set(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]); var len = dd.length(); qq.setFromUnitVectors(UP, dd.normalize());
     return new THREE.CylinderGeometry(r1 == null ? r : r1, r, len, seg || 5, 1, false).applyMatrix4(new THREE.Matrix4().compose(new V3((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2), qq, new V3(1, 1, 1))); }
 
@@ -189,7 +212,7 @@ var Troll3D = (function () {
       tx: M.T ? M.T[0] : 100, ty: M.T ? M.T[1] : 208, tw: M.T ? M.T[2] : 0, th: M.T ? M.T[3] : 0 }; }
   var FACE = {}; (function () { for (var k in MOODS) FACE[k] = faceOf(k); })();
 
-  // ---------- hair: the six silhouettes of the game as volumes (the front is the SVG's outline; the side and the back are designed here) ----------
+  // ---------- hair: the eleven silhouettes of the game as volumes (the front is the SVG's outline; the side and the back are designed here) ----------
   function hq(p0, c, p1, t) { return [(1 - t) * (1 - t) * p0[0] + 2 * t * (1 - t) * c[0] + t * t * p1[0], (1 - t) * (1 - t) * p0[1] + 2 * t * (1 - t) * c[1] + t * t * p1[1]]; }
   function hairBuild(R, hs, col) { var lt = C(tone(col, 0.3)), dk = C(tone(col, -0.22)), base = C(col), tmp = new THREE.Color(), H = { h: ['hair0', 'hair1', Y(104), Y(40)] }, i;
     function strands(n, tw) { return function (k, x, y, z) { var a = Math.atan2((z - HZ) / ZH, x), s = Math.sin(n * a + tw * y + 0.6); return tmp.copy(base).lerp(s > 0 ? lt : dk, Math.abs(s) * 0.42); }; }
@@ -215,6 +238,26 @@ var Troll3D = (function () {
         R.bone('pig' + n + '0', 'hair0', X(mk(84)), Y(106), HZ); R.bone('pig' + n + '1', 'pig' + n + '0', X(mk(46)), Y(64), HZ);
         R.limb(['pig' + n + '0', 'pig' + n + '1'], [[88, 109, 13], [66, 88, 20], [45, 64, 21.5], [28, 38, 13.5], [18.5, 19, 2.5]].map(function (p) { return [X(mk(p[0])), Y(p[1]), HZ + 0.02, p[2] * U, p[2] * U * 0.62]; }), 8, 2, 0.5, 1, function (t) { return mix(col, tone(col, t > 0.55 ? 0.25 : -0.12), 0.45); }, { noAO: 1, g: 0.4 });
         R.E('pig' + n + '0', X(mk(53)), Y(84), HZ + 0.2, 8.5 * U, 8.5 * U, 7 * U, tone(col, 0.5), 6, 4, NA); });
+    } else if (hs === 6) {                            // a crest of four beads, each a little behind the one below
+      [[98, 26], [68, 23], [40, 19], [16, 13]].forEach(function (b, j) { R.E(H, 0, Y(b[0]), HZ + 0.03 - j * 0.035, b[1] * U, b[1] * U, b[1] * U * 0.86, j % 2 ? tone(col, 0.1) : col, 9, 6, { noAO: 1, g: 0.55 }); });
+    } else if (hs === 7) {                            // long hair: a cap, a curtain down each side of the body and a sheet down the back
+      R.put(H, Toy.lathe([[0.004, Y(126)], [0.78, Y(124)], [0.97, Y(106)], [0.95, Y(86)], [0.85, Y(70)], [0.68, Y(57)], [0.42, Y(49)], [0.004, Y(46)]], 14), TR(0, 0, HZ, 0, 1, 1, ZH - 0.06), strands(9, 0), { noAO: 1, g: 0.6 });
+      [-1, 1].forEach(function (s) { var mk = function (x) { return s < 0 ? x : 200 - x; };
+        R.limb('hair0', [[34, 100, 19], [28, 150, 18], [31, 195, 15], [41, 224, 6]].map(function (p) { return [X(mk(p[0])), Y(p[1]), HZ + 0.05, p[2] * U, p[2] * U * 0.8]; }), 8, 2, 0.6, 1, function (t) { return mix(col, tone(col, t > 0.5 ? -0.14 : 0.16), 0.5); }, { noAO: 1, g: 0.4 }); });
+      R.E('hair0', 0, Y(158), -0.6, 66 * U, 70 * U, 0.26, tone(col, -0.1), 9, 6, { noAO: 1, g: 0.5 });
+    } else if (hs === 8) {                            // two buns on a cap of hair
+      R.put(H, Toy.lathe([[0.004, Y(126)], [0.6, Y(124)], [0.68, Y(104)], [0.6, Y(76)], [0.3, Y(61)], [0.004, Y(58)]], 14), TR(0, 0, HZ, 0, 1, 1, ZH + 0.06), col, { noAO: 1, g: 0.6 });
+      [-1, 1].forEach(function (s) { R.E(H, s * 48 * U, Y(56), HZ + 0.02, 30 * U, 30 * U, 30 * U * 0.84, tone(col, 0.07), 9, 6, { noAO: 1, g: 0.55 }); });
+    } else if (hs === 9) {                            // two low pigtails that hang beside the body, each held by a bead, on a cap of hair
+      R.put(H, Toy.lathe([[0.004, Y(128)], [0.64, Y(126)], [0.72, Y(104)], [0.64, Y(74)], [0.34, Y(57)], [0.004, Y(54)]], 14), TR(0, 0, HZ, 0, 1, 1, ZH + 0.06), col, { noAO: 1, g: 0.6 });
+      [-1, 1].forEach(function (s) { var mk = function (x) { return s < 0 ? x : 200 - x; };
+        R.limb('hair0', [[47, 127, 8], [31, 142, 15], [18, 166, 17.5], [19, 192, 14], [30, 211, 3.5]].map(function (p) { return [X(mk(p[0])), Y(p[1]), HZ + 0.1, p[2] * U, p[2] * U * 0.8]; }), 8, 2, 0.6, 1, function (t) { return mix(col, tone(col, t > 0.55 ? -0.14 : 0.2), 0.45); }, { noAO: 1, g: 0.4 });
+        R.E('hair0', X(mk(45)), Y(127), HZ + 0.16, 9 * U, 9 * U, 8 * U, tone(col, 0.5), 6, 4, NA); });
+    } else if (hs === 10) {                           // a sun of six spikes around a low cap, and one that points back
+      R.put(H, Toy.lathe([[0.004, Y(128)], [0.5, Y(126)], [0.62, Y(112)], [0.66, Y(96)], [0.58, Y(84)], [0.36, Y(77)], [0.004, Y(75)]], 14), TR(0, 0, HZ, 0, 1, 1, ZH), col, { noAO: 1, g: 0.6 });
+      [[20, 96], [30, 50], [68, 18], [132, 18], [170, 50], [180, 96]].forEach(function (tp, j) { var dx = (tp[0] - 100) * U, dy = (106 - tp[1]) * U, Ln = Math.sqrt(dx * dx + dy * dy), a = Math.atan2(dx, dy);
+        R.put(H, coneG(Ln * 0.86, 0.36, 8), TR(dx * 0.14, Y(106) + dy * 0.14, HZ + 0.02, 0, 1, 1, ZH + 0.06, 0, -a), j % 2 ? col : tone(col, 0.1), { noAO: 1, g: 0.4 }); });
+      R.put(H, coneG(0.7, 0.3, 7), TR(0, Y(92), HZ - 0.16, 0, 1, 1, 1, -0.7, 0), tone(col, -0.1), { noAO: 1, g: 0.4 });
     } else {                                          // the flame with three points that leans to the right, and a lock behind
       R.limb(H, spine([[90, 122, 31], [83, 84, 30], [89, 50, 21], [101, 24, 10.5], [113.5, 7, 2.5]]), 9, 2, 0.6, 1, function (t) { return mix(col, tone(col, 0.3), 0.55 * win(t, 0.1, 0.9, 0.3)); }, { noAO: 1, g: 0.5 });
       R.limb(H, spine([[114, 120, 29, 0.03], [121, 74, 24, 0.03], [131, 42, 12.5, 0.03], [141.5, 23, 2.5, 0.03]]), 8, 2, 0.6, 1, col, { noAO: 1, g: 0.5 });
@@ -222,6 +265,43 @@ var Troll3D = (function () {
       R.limb(H, spine([[100, 116, 30, -0.26], [104, 78, 24, -0.36], [112, 50, 12, -0.4], [120, 34, 3, -0.4]], 0.9), 6, 2, 0.6, 1, tone(col, -0.14), { noAO: 1, g: 0.5 });
     }
     R.part = 'body'; }
+
+  // task "looks in 3D": the paints of the hair (TrollArt.hairPaint). 1 streaks, 2 a rainbow, 3 tips of another colour: the colours of the hair's own vertices are
+  // painted again, each keeping how light or dark the hairstyle made it. 4 hearts, 5 stars: small flat shapes stood on the front of the hair, found by looking
+  // from the front at the grid of the SVG pattern (34 px, turned 14 degrees)
+  function hairPaint3(R, n0, n1, i0, i1, kind, col, long) { var P = R.a.p, Cc = R.a.c, I = R.a.i, b = hx(col), bl = (b[0] * 0.3 + b[1] * 0.59 + b[2] * 0.11) / 255 || 0.01, i, j;
+    var lt = C(tone(col, 0.5)), base = C(col), tip = '#' + [b[2], b[0], b[1]].map(function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''), y2 = long ? 228 : 124, cc = new THREE.Color();
+    var RB = ['#ff4f6a', '#ff9f1c', '#ffd23f', '#34c759', '#3aa0ff', '#8e5cff'].map(C), T0 = C(tone(tip, 0.15)), T1 = C(tip), T3 = C(tone(col, -0.15));
+    if (kind <= 3) { for (i = n0; i < n1; i++) { var x = P[i * 3] / U + 100, y = 256 - P[i * 3 + 1] / U, z = P[i * 3 + 2], l = cl((Cc[i * 3] * 0.3 + Cc[i * 3 + 1] * 0.59 + Cc[i * 3 + 2] * 0.11) / bl, 0.62, 1.3), t = cl(y / y2, 0, 1);
+        if (kind === 1) { var u = (x * 0.92 + y * 0.39 + z * 34) / 52; u -= Math.floor(u); cc.copy(u > 0.45 && u < 0.85 ? lt : base); }
+        else if (kind === 2) { cc.copy(RB[Math.min(5, Math.floor(t * 6))]); l = cl(l, 0.8, 1.15); }
+        else cc.copy(t < 0.36 ? T0 : t < 0.58 ? T1 : base).lerp(t < 0.36 ? T1 : t < 0.58 ? base : T3, t < 0.36 ? t / 0.36 : t < 0.58 ? (t - 0.36) / 0.22 : (t - 0.58) / 0.42);
+        Cc[i * 3] = Math.min(1, cc.r * l); Cc[i * 3 + 1] = Math.min(1, cc.g * l); Cc[i * 3 + 2] = Math.min(1, cc.b * l); }
+      return; }
+    function front(px, py) { var X0 = (px - 100) * U, Y0 = (256 - py) * U, best = -1e9, k; for (k = i0; k < i1; k += 3) { var a = I[k] * 3, bb = I[k + 1] * 3, c = I[k + 2] * 3, x1 = P[a] - X0, y1 = P[a + 1] - Y0, x2 = P[bb] - X0, y2b = P[bb + 1] - Y0, x3 = P[c] - X0, y3 = P[c + 1] - Y0;
+        var d = (y2b - y3) * (x1 - x3) + (x3 - x2) * (y1 - y3); if (Math.abs(d) < 1e-9) continue; var w1 = ((y2b - y3) * (-x3) + (x3 - x2) * (-y3)) / d, w2 = ((y3 - y1) * (-x3) + (x1 - x3) * (-y3)) / d, w3 = 1 - w1 - w2; if (w1 < 0 || w2 < 0 || w3 < 0) continue;
+        var zz = w1 * P[a + 2] + w2 * P[bb + 2] + w3 * P[c + 2]; if (zz > best) best = zz; } return best; }
+    var H = { h: ['hair0', 'hair1', Y(104), Y(40)] }, cs = Math.cos(-0.244), sn = Math.sin(-0.244), r = kind === 4 ? 9 : 11.5, n = 0, uu, vv;
+    for (vv = -2; vv < 9 && n < 12; vv++) for (uu = -2; uu < 9 && n < 12; uu++) { var gx = 17 + 34 * uu, gy = 16 + 34 * vv, px = gx * cs - gy * sn, py = gx * sn + gy * cs; if (px < 6 || px > 194 || py < 4 || py > 232) continue;
+      var zc = front(px, py), ok = zc > -1e8, zm = zc, hit = 0; for (j = 0; ok && j < 4; j++) { var zq = front(px + (j === 0 ? -r : j === 1 ? r : 0) * 0.7, py + (j === 2 ? -r : j === 3 ? r : 0) * 0.7); if (zq > -1e8) { hit++; zm = Math.max(zm, zq); } }
+      if (!ok || hit < 3 || zm - zc > 0.16) continue;   // (the shape stands on the hair: its middle and three of its four sides at least)
+      R.put(H, fan(kind === 4 ? 'heart' : 'star', r * U), TR((px - 100) * U, (256 - py) * U, zm + 0.014), '#' + lt.getHexString(), FL); n++; } }
+  // the patterns of the body (TrollArt.patOf) as thin shapes that lie on the body, in the one mesh. 1 stripes: bands around the body; 2 checks: squares around it;
+  // 3 hearts, 4 stars, 5 dots: at the places of the drawing, and a few on the back. col(x, y, z): the body's own colour there (the pattern follows its shading)
+  var PAT_AT = [[100, 113], [58, 130], [142, 130], [41, 172], [159, 172], [47, 210], [153, 210], [74, 232], [126, 232], [100, 236]], PAT_BK = [[100, 124], [62, 150], [138, 150], [100, 180], [58, 206], [142, 206], [100, 228]];
+  function bodyPattern(R, kind, body, col) { var pc = C(tone(body, kind < 3 ? -0.2 : 0.62)), al = kind < 3 ? 0.5 : 0.85, LF = 0.007, i, j, k;
+    function paint(kk, x, y, z) { return col(0, x, y, z).lerp(pc, al); }
+    function rad(y) { return eggR(y) + LF; }
+    if (kind === 1) { for (i = 0; i < 6; i++) { var ya = Y(104 + i * 27 + 8), yb = Y(104 + i * 27 + 21), ym = (ya + yb) / 2; if (eggR(ya) < 0.06 || eggR(yb) < 0.06) continue;
+        R.put('body', Toy.lathe([[rad(yb), yb], [rad(ym) + 0.002, ym], [rad(ya), ya]], 18), TR(0, 0, 0, 0, 1, 1, ZS), paint, EX); } return; }
+    if (kind === 2) { var NS = 16, pos = [], nor = [], idx = [], row = 0, y0, y1;
+      for (y0 = 92; y0 < 250; y0 += 22, row++) { y1 = y0 + 22; var ys = [Y(y1), Y(y0 + 11), Y(y0)]; if (eggR(ys[1]) < 0.08) continue;
+        for (j = 0; j < NS; j++) { if ((j + row) % 2) continue; var b0 = pos.length / 3; for (k = 0; k < 3; k++) for (i = 0; i < 3; i++) { var a = 2 * PI * (j + i / 2) / NS + PI / NS, rr = Math.max(0.004, eggR(ys[k]) > 0.004 ? rad(ys[k]) : 0.004); pos.push(Math.sin(a) * rr, ys[k], Math.cos(a) * rr * ZS); nor.push(Math.sin(a), 0, Math.cos(a)); }
+          for (k = 0; k < 2; k++) for (i = 0; i < 2; i++) { var q = b0 + k * 3 + i; idx.push(q, q + 1, q + 3, q + 1, q + 4, q + 3); } } }
+      var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); R.put('body', g, null, paint, EX); return; }
+    var nm = kind === 3 ? 'heart' : kind === 4 ? 'star' : 'dot', r = (kind === 3 ? 9 : kind === 4 ? 11.25 : 7.65) * U;
+    function at(q, back) { var y = Y(q[1]), lim = eggR(y) - r * 1.15, x = cl((q[0] - 100) * U, -lim, lim); if (lim < r * 0.3) return; var g = decal(fan(nm, r), x, y, LF); R.put('body', back ? flip(g) : g, null, paint, EX); }
+    PAT_AT.forEach(function (q) { at(q, false); }); PAT_BK.forEach(function (q) { at(q, true); }); }
 
   // ---------- the code-drawn accessories of the shop as parts of the model ----------
   var ACC = {
@@ -278,6 +358,8 @@ var Troll3D = (function () {
         R.put(n, g, TR(s * 0.06, 0, -0.42, s * 0.22), function (k, x, y) { return C(Math.abs(x) > 1.12 ? '#cfeaff' : '#ffffff'); }, { noAO: 1, g: 0.25 }); }); }
   };
   // the picture items of the shop that got a model: hats by the code of their emoji (the others are billboards)
+  var HSC = { '1f9e2': 1.5, '1f3a9': 1.7, '1f393': 1.65, '1f452': 1.7, '26d1': 1.5, '1f344': 1.8, '1f383': 1.6, '1f382': 1.5, '1f6f8': 1.5 };   // the hats that cover the head: how much bigger than their model they are worn
+  var HDY = { '1f344': -0.24, '1f393': -0.06, '1f9e2': -0.04 };
   var HAT3 = {
     '1f9e2': function (R) { var y = Y(104), z = 0.12; R.put('body', new THREE.SphereGeometry(0.41, 10, 4, 0, 2 * PI, 0, PI / 2), TR(0, y, z, 0, 1, 0.82, 1, 0.14), '#4f8ef7', { noAO: 1, g: 0.6 });
       R.E('body', -0.06, y + 0.02, z + 0.43, 0.33, 0.045, 0.3, '#3a6fe0', 10, 4, NA, -0.2, 0.2); R.E('body', 0, y + 0.345, z - 0.045, 0.05, 0.035, 0.05, '#3a6fe0', 6, 4, NA); },
@@ -292,7 +374,43 @@ var Troll3D = (function () {
       R.E('body', 0, y + 0.19, z + 0.36, 0.13, 0.13, 0.05, '#ffffff', 8, 4, NA, 0, -0.5); R.put('body', new THREE.BoxGeometry(0.16, 0.05, 0.03), TR(0, y + 0.2, z + 0.395, 0, 1, 1, 1, -0.5), '#f0403c', FL); R.put('body', new THREE.BoxGeometry(0.05, 0.16, 0.03), TR(0, y + 0.2, z + 0.395, 0, 1, 1, 1, -0.5), '#f0403c', FL); },
     '1f344': function (R) { var y = Y(100), z = 0.08, i; R.put('body', Toy.lathe([[0.17, 0], [0.16, 0.3]], 8), TR(0, y, z), '#fff0d2', { noAO: 1, g: 0.5 }); R.put('body', new THREE.SphereGeometry(0.43, 12, 5, 0, 2 * PI, 0, PI / 2), TR(0, y + 0.24, z, 0, 1, 0.8, 1, 0.1), '#f0403c', { noAO: 1, g: 0.5 });
       [[0, 0.3], [0.9, 0.9], [-1.0, 0.8], [2.4, 1.0], [-2.3, 0.95], [0.2, 1.25], [3.3, 0.5]].forEach(function (d) { var a = d[0], e = d[1], r = 0.43; R.E('body', Math.sin(a) * Math.sin(e) * r, y + 0.26 + Math.cos(e) * r * 0.8, z + Math.cos(a) * Math.sin(e) * r, 0.075, 0.075, 0.03, '#ffffff', 6, 3, NA, a, -(PI / 2 - e)); }); },
-    '1f380': function (R) { ACC.bow(R, { x: 0, y: Y(92), z: 0.16, rz: 0, k: 1.25, col: '#e8384f', knot: '#c2263f' }); }
+    '1f380': function (R) { ACC.bow(R, { x: 0, y: Y(93), z: 0.24, rz: 0, k: 2.1, col: '#ff5fa2', knot: '#ff8fc0' }); },
+    // task "looks in 3D": the other drawn hats of TrollArt.HAT
+    '1f4ab': function (R) { var y = Y(90), z = 0.02; R.bone('orbit', 'body', 0, y, z, 'XYZ');   // stars that go round the head (apply() turns the bone)
+      R.put('orbit', new THREE.TorusGeometry(0.78, 0.011, 3, 14), TR(0, y, z, 0, 1, 1, 1, PI / 2), '#ffe27a', FL);
+      [[0.5, 0.2], [2.0, 0.15], [3.5, 0.19], [5.0, 0.14]].forEach(function (q) { R.put('orbit', ext(fanPts('star', q[1]), 0.06, 0), TR(Math.sin(q[0]) * 0.78, y, z + Math.cos(q[0]) * 0.78, q[0]), '#ffd23f', { noAO: 1, g: 0.3 }); }); },
+    '1f308': function (R) { var cs = ['#ff4f6a', '#ff9f1c', '#ffd23f', '#34c759', '#3aa0ff', '#8e5cff'].map(C), pos = [], nor = [], idx = [], i, j, N = 12, cy = Y(132), z = 0.3, w = 2.5 * U;   // a rainbow behind the head, from ear to ear
+      for (i = 0; i < 6; i++) { var r = (70 - i * 5.2) * U, a0 = -Math.asin(28 * U / r), a1 = PI - a0, b0 = pos.length / 3; for (j = 0; j <= N; j++) { var a = a0 + (a1 - a0) * j / N; pos.push(Math.cos(a) * (r - w), cy + Math.sin(a) * (r - w), z, Math.cos(a) * (r + w), cy + Math.sin(a) * (r + w), z); nor.push(0, 0, 1, 0, 0, 1); }
+        for (j = 0; j < N; j++) { var q = b0 + j * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2, q, q + 2, q + 1, q + 1, q + 2, q + 3); } }
+      var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
+      R.put('body', g, null, function (k, x, y) { return cs[cl(Math.round((70 - Math.sqrt(x * x + (y - cy) * (y - cy)) / U) / 5.2), 0, 5)]; }, EX); },
+    '1f352': function (R) { var z = sz(X(70), Y(118)) + 0.12;   // cherries on a clip
+      [[56, 113, '#e0242e'], [83, 118, '#f0383c']].forEach(function (c) { R.E('body', X(c[0]), Y(c[1]), z, 12.5 * U, 12.5 * U, 0.15, c[2], 8, 6, { noAO: 1, g: 0.5 }); R.E('body', X(c[0]) - 0.055, Y(c[1]) + 0.065, z + 0.125, 0.04, 0.024, 0.012, '#ffffff', 4, 3, FL, -0.3, -0.3);
+        R.put('body', stick([X(c[0]), Y(c[1]) + 0.13, z + 0.04], [X(78), Y(82), z - 0.02], 0.017, 0.017, 4), null, '#2f9e44', FL); });
+      R.E('body', X(93), Y(78), z - 0.02, 16 * U, 7 * U, 0.035, '#34c759', 6, 4, NA, 0, 0, -0.32); },
+    '1f340': function (R) { var cx = X(62), cy = Y(100), z = 0.34, i;   // a clover clip
+      R.put('body', stick([cx, cy, z], [X(66), Y(124), z + 0.04], 0.02, 0.02, 4), null, '#1f8f3c', FL);
+      for (i = 0; i < 4; i++) { var a = PI / 4 + i * PI / 2; R.E('body', cx + Math.cos(a) * 9.5 * U, cy + Math.sin(a) * 9.5 * U, z, 10 * U, 10 * U, 0.045, i === 0 || i === 3 ? '#259c3f' : '#34c759', 6, 4, NA); }
+      R.E('body', cx, cy, z + 0.04, 3 * U, 3 * U, 0.02, '#1f8f3c', 4, 3, FL); },
+    '1f33b': function (R) { var cx = X(140), cy = Y(98), z = 0.34, i;   // a sunflower clip
+      for (i = 0; i < 10; i++) { var a = i * PI / 5; R.E('body', cx + Math.sin(a) * 20 * U, cy + Math.cos(a) * 20 * U, z, 7 * U, 12.5 * U, 0.03, i % 2 ? '#ffb000' : '#ffc928', 5, 3, NA, 0, 0, -a); }
+      R.E('body', cx, cy, z + 0.02, 14.5 * U, 14.5 * U, 0.08, '#7a4a1e', 8, 5, { noAO: 1, g: 0.4 }); },
+    '1f383': function (R) { var y = Y(110), z = 0.1, hi = C('#ff8a1f'), lo = C('#c85a08'), t = new THREE.Color();   // a pumpkin
+      R.put('body', new THREE.SphereGeometry(0.5, 16, 5, 0, 2 * PI, 0, PI / 2), TR(0, y, z, 0, 1, 0.95, 1, 0.12), function (k, x, yy, zz) { return t.copy(hi).lerp(lo, Math.cos(8 * Math.atan2(zz - z, x)) > 0.8 ? 0.75 : 0); }, { noAO: 1, g: 0.5 });
+      R.put('body', stick([0, y + 0.43, z - 0.02], [0.09, y + 0.66, z - 0.06], 0.06, 0.04, 5), null, '#2f9e44', FL); },
+    '1f31f': function (R) { var y = Y(104), z = 0.1;   // a glowing star on a band
+      R.put('body', new THREE.TorusGeometry(0.44, 0.035, 4, 12, PI), TR(0, y, z, 0, 1, 1, 1, PI / 2 - 0.22), '#ffc21a', { noAO: 1, g: 0.4 });
+      R.put('body', ext(fanPts('star', 0.36), 0.08, 0.02), TR(0, y + 0.4, z + 0.36, 0, 1, 1, 1, -0.12), '#ffd23f', { noAO: 1, g: 0.3 }); R.put('body', fan('star', 0.18), TR(0, y + 0.4, z + 0.425, 0, 1, 1, 1, -0.12), '#fff3a8', FL); },
+    '1f382': function (R) { var y = Y(104), z = 0.1, m = TR(0, y, z, 0, 1, 1, 1, 0.1), i, cc = ['#5bb8ff', '#ffd23f', '#34c759'];   // a birthday cake
+      R.put('body', Toy.lathe([[0.004, 0], [0.46, 0], [0.48, 0.02], [0.46, 0.045], [0.004, 0.05]], 12), m, '#ffffff', { noAO: 1, g: 0.3 });
+      R.put('body', Toy.lathe([[0.33, 0.04], [0.33, 0.27], [0.004, 0.28]], 12), m, '#ff9ec4', { noAO: 1, g: 0.4 });
+      R.put('body', Toy.lathe([[0.342, 0.2], [0.348, 0.27], [0.28, 0.305], [0.004, 0.31]], 12), m, '#ffffff', { noAO: 1, g: 0.2 });
+      for (i = 0; i < 7; i++) { var a = i * 2 * PI / 7; R.put('body', us(5, 3), m.clone().multiply(TR(Math.sin(a) * 0.34, 0.18, Math.cos(a) * 0.34, 0, 0.05, 0.075, 0.035)), '#ffffff', FL); }
+      for (i = 0; i < 3; i++) { R.put('body', stick([(i - 1) * 0.13, 0.3, 0.02], [(i - 1) * 0.13, 0.5, 0.02], 0.022, 0.022, 4), m, cc[i], FL); R.put('body', us(5, 4), m.clone().multiply(TR((i - 1) * 0.13, 0.555, 0.02, 0, 0.028, 0.05, 0.028)), '#ff9f1c', FL); } },
+    '1f6f8': function (R) { var y = Y(107), z = 0.1, m = TR(0, y, z, 0, 1, 1, 1, 0.12), i;   // a flying saucer
+      R.put('body', Toy.lathe([[0.004, -0.02], [0.3, -0.03], [0.6, 0.03], [0.62, 0.06], [0.58, 0.09], [0.3, 0.14], [0.004, 0.15]], 14), m, function (k) { return C(k < 0.48 ? '#aeb8cc' : '#dfe6f2'); }, { noAO: 1, g: 0.3 });
+      for (i = 0; i < 8; i++) { var a = i * PI / 4 + 0.2; R.put('body', us(5, 3), m.clone().multiply(TR(Math.sin(a) * 0.49, 0.012, Math.cos(a) * 0.49, 0, 0.04, 0.03, 0.04)), '#ffd23f', FL); }
+      R.put('body', new THREE.SphereGeometry(0.3, 10, 4, 0, 2 * PI, 0, PI / 2), m.clone().multiply(TR(0, 0.1, 0, 0, 1, 1.15, 1)), '#7fe3f5', { noAO: 1, g: 0.5 }); R.put('body', us(4, 3), m.clone().multiply(TR(-0.12, 0.3, 0.2, -0.4, 0.05, 0.09, 0.02, -0.5)), '#ffffff', FL); }
   };
   var FACE3 = {
     '1f453': function (R) { ACC.glasses(R, { col: '#2f7de0', r: 19.5 }); },
@@ -312,15 +430,23 @@ var Troll3D = (function () {
   var Rc0 = 0, AL0 = 0, EA = 16 * U, EH = 0.085; Rc0 = (EA * EA + EH * EH) / (2 * EH); AL0 = Math.asin(EA / Rc0);
   var L1 = 0.28, L2 = 0.28, MB = [-14.4, -7.2, 0, 7.2, 14.4];
   function cpOf(ch) { return ch ? Array.from(ch).map(function (c) { return c.codePointAt(0).toString(16); }).filter(function (c) { return c !== 'fe0f'; }).join('-') : ''; }
-  function buildTroll(R, s, o) { var body = s.body || '#ff8fb1', hairC = s.hairColor || '#8e5cff', hs = s.hair >= 0 && s.hair <= 10 ? [0, 1, 2, 3, 4, 5, 3, 1, 2, 5, 3][s.hair | 0] : 0, i; // task "looks": the five new hairstyles (6-10) have no model yet, each shows as the nearest of the six
+  function buildTroll(R, s, o) { var body = s.body || '#ff8fb1', hairC = s.hairColor || '#8e5cff', hs = s.hair >= 0 && s.hair <= 10 ? s.hair | 0 : 0, i;
+    // task "looks in 3D": the kinds of the features, read as TrollArt reads them (the gold troll keeps the usual shape and no pattern)
+    var gold = !!s.gold, shK = gold ? 0 : kindOf(s.sh, 5), SH = SHX[shK], EG = eggOf(shK), eyK = EYE3[kindOf(s.eyes, EYE3.length)], brK = BROW3[kindOf(s.br, BROW3.length)], nsK = kindOf(s.ns, 6), mtK = kindOf(s.mt, 5), erK = kindOf(s.er, 5), ptK = gold ? 0 : kindOf(s.pt, 6), hpK = gold ? 0 : kindOf(s.hp, 6); EY = EG.Y; ER = EG.R;
     var cBody = C(body), cLo = C(tone(body, -0.13)), cHi = C(tone(body, 0.1)), cLt = C(shade(body, 0.45)), deep = tone(body, -0.48), limbC = soft(body, -0.15), tmp = new THREE.Color(), bl = C(BLUSH);
     function bodyCol(k, x, y, z) { tmp.copy(cLo).lerp(cBody, ss(0.1, 1.1, y)).lerp(cHi, ss(1.1, 2.2, y)); if (z > 0) { var dx = x / (36 * U), dy = (y - Y(218)) / (22 * U), w = 1 - dx * dx - dy * dy; if (w > 0) tmp.lerp(cLt, 0.5 * Math.min(1, w * 1.6)); } return tmp; }
     R.bone('root', null, 0, 0, 0); R.bone('core', 'root', 0, 0, 0); R.bone('body', 'core', 0, 0.5, 0); R.bone('face', 'body', 0, Y(180), 0.6);
     // the egg
-    R.put('body', Toy.lathe(EGG, 20), TR(0, 0, 0, 0, 1, 1, ZS), bodyCol, EX);
+    R.put('body', Toy.lathe(EG.G, 20), TR(0, 0, 0, 0, 1, 1, ZS), bodyCol, EX);
+    if (ptK) bodyPattern(R, ptK, body, bodyCol);
     // ears: half hidden by the body, a little turned to the front
     R.part = 'ears';
-    [-1, 1].forEach(function (sg) { R.E('body', sg * 64.5 * U, Y(166), 0, 14 * U, 18 * U, 0.09, tone(body, 0.04), 8, 5, { noAO: 1, g: 0.3 }, sg * 0.42); R.E('body', sg * 65.5 * U, Y(166), 0.066, 6 * U, 9 * U, 0.035, mix(body, tone(body, -0.22), 0.45), 6, 3, FL, sg * 0.42); });
+    [-1, 1].forEach(function (sg) { var ex = sg * (64.5 - SH.ear) * U, ec = tone(body, 0.04), ei = mix(body, tone(body, -0.22), 0.45), eo = { noAO: 1, g: 0.3 };
+      if (erK === 1) { R.put('body', coneG(0.98, 0.25, 8), TR(ex - sg * 0.05, Y(184), 0, 0, 1, 1, 0.42, 0, -sg * 0.5), ec, eo); R.put('body', coneG(0.62, 0.12, 5), TR(ex + sg * 0.03, Y(172), 0.085, 0, 1, 1, 0.3, 0, -sg * 0.5), ei, FL); }   // pointed
+      else if (erK === 2) { R.E('body', ex + sg * 6 * U, Y(163), 0, 22 * U, 26 * U, 0.1, ec, 9, 6, eo, sg * 0.42); R.E('body', ex + sg * 8 * U, Y(163), 0.075, 11 * U, 15 * U, 0.04, ei, 6, 3, FL, sg * 0.42); }   // big
+      else if (erK === 3) { R.E('body', ex - sg * 3 * U, Y(168), 0, 9 * U, 12 * U, 0.07, ec, 7, 4, eo, sg * 0.42); R.E('body', ex - sg * 2 * U, Y(168), 0.05, 4 * U, 6 * U, 0.03, ei, 5, 3, FL, sg * 0.42); }   // small
+      else if (erK === 4) { R.E('body', ex + sg * 10 * U, Y(178), 0, 13 * U, 29 * U, 0.09, ec, 8, 5, eo, sg * 0.3, 0, sg * 0.3); R.E('body', ex + sg * 11 * U, Y(180), 0.065, 6 * U, 17 * U, 0.035, ei, 6, 3, FL, sg * 0.3, 0, sg * 0.3); }   // drooping
+      else { R.E('body', ex, Y(166), 0, 14 * U, 18 * U, 0.09, ec, 8, 5, eo, sg * 0.42); R.E('body', ex + sg * U, Y(166), 0.066, 6 * U, 9 * U, 0.035, ei, 6, 3, FL, sg * 0.42); } });
     // feet (each on its own bone, under the body) with the soles of the sitting troll
     R.part = 'feet';
     [-1, 1].forEach(function (sg) { var n = sg < 0 ? 'legL' : 'legR', x = sg * 26 * U, pad = tone(body, 0.34); R.bone(n, 'core', x, 0.45, 0, 'XYZ');
@@ -330,30 +456,40 @@ var Troll3D = (function () {
     R.part = 'face';
     [-1, 1].forEach(function (sg) { var n = sg < 0 ? 'L' : 'R', cx = sg * 45 * U, cy = Y(189), p = surf(cx, cy); R.bone('cheek' + n, 'face', p.x, p.y, p.z);
       R.put('cheek' + n, decal(disc(13.5 * U, 13.5 * U, 8, 2), cx, cy, 0.012), null, function (k, x, y, z) { var d = Math.sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) / (13.5 * U), c2 = bodyCol(0, x, y, z); return c2.lerp(bl, 0.74 * cl(1 - d * d, 0, 1)); }, EX); });
-    var pr = [7.5, 9.5, 7.5][s.eyes] || 7.5, eyeD = [];
+    var pr = eyK.pr || 7.5, eyeD = [], hl1 = 3.5 * (eyK.spark ? 1.35 : 1), hl2 = eyK.spark ? 2.8 : 1.6;
     [-1, 1].forEach(function (sg) { var n = sg < 0 ? 'L' : 'R', p = surf(sg * 24 * U, Y(160)), fy = p.yaw * 0.45, fp = p.pit * 0.45, nf = [Math.sin(fy) * Math.cos(fp), Math.sin(fp), Math.cos(fy) * Math.cos(fp)], back = Rc0 * Math.cos(AL0) - 0.012;
       var cx = p.x - nf[0] * back, cy = p.y - nf[1] * back, cz = p.z - nf[2] * back, bet = Math.asin(pr * U / Rc0), lc = C(tone(body, -0.1)), ld = C(deep).lerp(C(body), 0.25), lb = C(body);
       eyeD.push({ nf: nf, pr: pr });
       R.bone('eye' + n, 'face', cx, cy, cz); R.bone('pup' + n, 'eye' + n, cx, cy, cz); R.bone('lid' + n, 'eye' + n, cx, cy, cz, 'YXZ', fy); R.bone('lib' + n, 'eye' + n, cx, cy, cz, 'YXZ', fy);
       R.put('eye' + n, cap(Rc0 - 0.006, 10, 2, AL0 + 0.085), TR(cx, cy, cz, fy, 1, 1, 1, -fp), mix(body, deep, 0.42), FL);
       R.put('eye' + n, cap(Rc0, 10, 3, AL0), TR(cx, cy, cz, fy, 1, 1, 1, -fp), '#ffffff', { noAO: 1, g: 0.2 });
-      R.put('pup' + n, cap(Rc0 + 0.012, 9, 2, bet), TR(cx, cy, cz), INK, { noAO: 1, g: 0.5 });
-      R.put('pup' + n, cap(Rc0 + 0.02, 6, 1, Math.asin(3.5 * U / Rc0)), TR(cx, cy, cz, -Math.asin(0.36 * pr * U / Rc0), 1, 1, 1, -Math.asin(0.42 * pr * U / Rc0)), '#ffffff', FL);
-      R.put('pup' + n, cap(Rc0 + 0.02, 4, 1, Math.asin(1.6 * U / Rc0)), TR(cx, cy, cz, Math.asin(0.42 * pr * U / Rc0), 1, 1, 1, Math.asin(0.42 * pr * U / Rc0)), '#ffffff', FL);
+      if (eyK.iris) { R.put('pup' + n, cap(Rc0 + 0.009, 9, 2, bet * 1.1), TR(cx, cy, cz), tone(eyK.iris, -0.4), FL); R.put('pup' + n, cap(Rc0 + 0.012, 9, 2, bet), TR(cx, cy, cz), eyK.iris, { noAO: 1, g: 0.5 }); R.put('pup' + n, cap(Rc0 + 0.016, 7, 1, Math.asin(0.5 * pr * U / Rc0)), TR(cx, cy, cz), INK, FL); }   // a coloured eye: a dark rim, the iris, the pupil
+      else R.put('pup' + n, cap(Rc0 + 0.012, 9, 2, bet), TR(cx, cy, cz), INK, { noAO: 1, g: 0.5 });
+      R.put('pup' + n, cap(Rc0 + 0.02, 6, 1, Math.asin(hl1 * U / Rc0)), TR(cx, cy, cz, -Math.asin(0.36 * pr * U / Rc0), 1, 1, 1, -Math.asin(0.42 * pr * U / Rc0)), '#ffffff', FL);
+      R.put('pup' + n, cap(Rc0 + 0.02, 4, 1, Math.asin(hl2 * U / Rc0)), TR(cx, cy, cz, Math.asin(0.42 * pr * U / Rc0), 1, 1, 1, Math.asin(0.42 * pr * U / Rc0)), '#ffffff', FL);
       R.put('lid' + n, new THREE.SphereGeometry(Rc0 + 0.05, 10, 3, 0, 2 * PI, 0, PI / 2), TR(cx, cy, cz), function (k) { return k < 0.14 ? ld : lc; }, { noAO: 1, g: 0.3 });
       R.put('lib' + n, new THREE.SphereGeometry(Rc0 + 0.046, 8, 2, 0, 2 * PI, PI / 2, PI / 2), TR(cx, cy, cz), function (k) { return k > 0.86 ? ld : lb; }, { noAO: 1, g: 0.2 });
-      if (s.eyes === 2) [[61, 150, -7, -5], [66, 145, -4, -8]].forEach(function (l) { var x0 = sg * (100 - l[0]) * -U * -1, a0 = surf(sg < 0 ? X(l[0]) : -X(l[0]), Y(l[1])), a1 = surf(sg < 0 ? X(l[0] + l[2]) : -X(l[0] + l[2]), Y(l[1] + l[3])); R.put('eye' + n, stick([a0.x, a0.y, a0.z + 0.01], [a1.x, a1.y, a1.z + 0.02], 0.026, 0.02, 4), null, INK, FL); });
+      if (eyK.lash) [[61, 150, -7, -5], [66, 145, -4, -8]].forEach(function (l) { var x0 = sg * (100 - l[0]) * -U * -1, a0 = surf(sg < 0 ? X(l[0]) : -X(l[0]), Y(l[1])), a1 = surf(sg < 0 ? X(l[0] + l[2]) : -X(l[0] + l[2]), Y(l[1] + l[3])); R.put('eye' + n, stick([a0.x, a0.y, a0.z + 0.01], [a1.x, a1.y, a1.z + 0.02], 0.026, 0.02, 4), null, INK, FL); });
       // the closed, laughing eye
       R.bone('joy' + n, 'face', p.x, Y(159), p.z);
       R.limb('joy' + n, [[62, 164], [76, 154.6], [90, 164]].map(function (q) { var a = surf(sg < 0 ? X(q[0]) : -X(q[0]), Y(q[1])); return [a.x, a.y, a.z + 0.03, 3 * U]; }), 4, 3, 1, 1, INK, FL);
       // the brow
-      var bx = sg * 25 * U, bp = surf(bx, Y(135)); R.bone('brow' + n, 'face', bp.x, bp.y, bp.z);
-      R.limb('brow' + n, [-14, 0, 14].map(function (d) { var a = surf(bx + d * U, Y(135) + (1 - d * d / 196) * 2.4 * U); return [a.x, a.y, a.z + 0.024, 2.6 * U]; }), 4, 2, 1, 1, INK, FL); });
-    var np = surf(0, Y(180)); R.E('face', 0, np.y, np.z - 0.015, 8 * U, 6 * U, 0.075, soft(body, -0.27), 8, 5, { noAO: 1, g: 0.3 }); R.E('face', -2.6 * U, np.y + 2.2 * U, np.z + 0.045, 3 * U, 1.8 * U, 0.016, mix(soft(body, -0.27), '#ffffff', 0.5), 4, 3, FL, -0.3, -0.3);
+      var bx = sg * 25 * U, bY = Y(135) + (eyK.tall ? 16 * (eyK.tall - 1) * U : 0), bL = brK.len || 14, bp = surf(bx, bY); R.bone('brow' + n, 'face', bp.x, bp.y, bp.z);   // (tall eyes: the brows sit higher)
+      R.limb('brow' + n, [-bL, 0, bL].map(function (d) { var a = surf(bx + d * U, bY + (1 - d * d / (bL * bL)) * 2.4 * U); return [a.x, a.y, a.z + 0.024, 2.6 * U * (brK.w || 1)]; }), 4, 2, 1, 1, brK.hair ? tone(hairC, -0.35) : INK, FL); });
+    var np = surf(0, Y(180)), nc = soft(body, -0.27), nh = mix(nc, '#ffffff', 0.5), no = { noAO: 1, g: 0.3 };
+    if (nsK === 1) { R.E('face', 0, np.y, np.z - 0.012, 10.5 * U, 10.5 * U, 0.115, nc, 9, 6, no); R.E('face', -3.6 * U, np.y + 4 * U, np.z + 0.078, 4 * U, 2.6 * U, 0.02, nh, 4, 3, FL, -0.3, -0.3); }   // a ball
+    else if (nsK === 2) R.E('face', 0, np.y - U, np.z - 0.012, 4.6 * U, 3.6 * U, 0.05, nc, 6, 4, no);   // a button
+    else if (nsK === 3) { R.put('face', ext([[-10, 6], [-9, 0], [-5, -5], [0, -8], [5, -5], [9, 0], [10, 6], [5, 8], [0, 8.6], [-5, 8]].map(function (q) { return [q[0] * U * 0.86, q[1] * U * 0.86]; }), 0.05, 0.022), TR(0, np.y - U, np.z + 0.012), nc, no); R.E('face', -3.4 * U, np.y + 4.4 * U, np.z + 0.045, 3.4 * U, 1.8 * U, 0.016, nh, 4, 3, FL, -0.3, -0.3); }   // a triangle, the point down
+    else if (nsK === 4) { R.E('face', 0, np.y - U, np.z - 0.02, 13 * U, 8.5 * U, 0.095, nc, 9, 6, no); [-1, 1].forEach(function (sg) { R.E('face', sg * 5 * U, np.y - 1.5 * U, np.z + 0.062, 2.4 * U, 2.4 * U, 0.02, deep, 5, 3, FL); }); R.E('face', -6 * U, np.y + 4.2 * U, np.z + 0.052, 4 * U, 1.8 * U, 0.016, nh, 4, 3, FL, -0.3, -0.3); }   // a snout with two holes
+    else if (nsK === 5) { R.put('face', ext(fanPts('heart', 8.2 * U), 0.05, 0.022), TR(0, np.y, np.z + 0.012), nc, no); R.E('face', -5 * U, np.y + 4.6 * U, np.z + 0.046, 2.6 * U, 1.6 * U, 0.014, nh, 4, 3, FL, -0.3, -0.3); }   // a heart
+    else { R.E('face', 0, np.y, np.z - 0.015, 8 * U, 6 * U, 0.075, nc, 8, 5, no); R.E('face', -2.6 * U, np.y + 2.2 * U, np.z + 0.045, 3 * U, 1.8 * U, 0.016, nh, 4, 3, FL, -0.3, -0.3); }
     // the mouth: a line on five bones, an oval, a half disc, a tongue
     for (i = 0; i < 5; i++) { var mp = surf(MB[i] * U, Y(202)); R.bone('m' + i, 'face', mp.x, mp.y, mp.z); }
-    R.limb(['m0', 'm1', 'm2', 'm3', 'm4'], [-18, -9, 0, 9, 18].map(function (d) { var a = surf(d * U, Y(202)); return [a.x, a.y, a.z + 0.022, 3.2 * U, 2.6 * U]; }), 4, 3, 1, 1, MOUTH, FL);
-    var op = surf(0, Y(204)); R.bone('mO', 'face', 0, op.y, op.z); R.put('mO', decal(disc(10 * U, 10 * U, 10, 2), 0, Y(204), 0.02), null, MOUTH, FL);
+    R.limb(['m0', 'm1', 'm2', 'm3', 'm4'], [-18, -9, 0, 9, 18].map(function (d) { var a = surf(d * U, Y(202)); return [a.x, a.y, a.z + 0.022, 3.2 * U * (mtK === 3 ? 1.3 : 1), 2.6 * U * (mtK === 3 ? 1.3 : 1)]; }), 4, 3, 1, 1, mtK === 3 ? LIP : MOUTH, FL);
+    // the kinds of mouths: 1 one tooth, 2 two fangs (they hang on the line and hide with the moods that show no teeth), 3 lips (the line above), 4 a cat's mouth (apply() lifts the middle)
+    if (mtK === 1) { var t1 = surf(0, Y(207)); R.bone('too', 'm2', 0, Y(202), t1.z); R.put('too', new THREE.BoxGeometry(10 * U, 9.5 * U, 0.03), TR(0, Y(207.4), t1.z + 0.035), '#ffffff', FL); }
+    if (mtK === 2) [-1, 1].forEach(function (sg) { var fp = surf(sg * 8.5 * U, Y(204)), nm = sg < 0 ? 'tooL' : 'tooR'; R.bone(nm, sg < 0 ? 'm1' : 'm3', sg * 7.2 * U, Y(202), fp.z); R.put(nm, coneG(9.5 * U, 3.7 * U, 4), TR(sg * 8.5 * U, Y(202.5), fp.z + 0.035, 0, 1, 1, 0.5, PI), '#ffffff', FL); });
+    var op = surf(0, Y(204)); R.bone('mO', 'face', 0, op.y, op.z); if (mtK === 3) R.put('mO', decal(disc(12.8 * U, 12.8 * U, 10, 1), 0, Y(204), 0.017), null, LIP, FL); R.put('mO', decal(disc(10 * U, 10 * U, 10, 2), 0, Y(204), 0.02), null, MOUTH, FL);
     var dp = surf(0, Y(194)); R.bone('mD', 'face', 0, dp.y, dp.z); R.put('mD', decal(disc(22 * U, 19 * U, 8, 2, PI, 2 * PI), 0, Y(194), 0.022), null, MOUTH, FL);
     var tp = surf(0, Y(208)); R.bone('mT', 'face', 0, tp.y, tp.z); R.put('mT', decal(disc(10 * U, 10 * U, 8, 1), 0, Y(208), 0.03), null, TONGUE, FL);
     var rp = surf(X(138), Y(188)); R.bone('tear', 'face', rp.x, rp.y, rp.z); R.put('tear', Toy.lathe([[0.004, -0.1], [0.05, -0.07], [0.055, -0.03], [0.03, 0.04], [0.004, 0.1]], 5), TR(rp.x, rp.y, rp.z + 0.02, 0, 1, 1, 0.6), '#7fd4ff', FL);
@@ -364,17 +500,20 @@ var Troll3D = (function () {
       R.limb(['arm' + n, 'fore' + n], [[sx, sy, 0, 7.5 * U], [sx, sy - L1, 0, 7.5 * U], [sx, sy - L1 - L2, 0, 7.5 * U]], 6, 3, 1, 0, limbC, { noAO: 1, g: 0.3 });
       R.E('hand' + n, sx, sy - L1 - L2, 0, 9.5 * U, 9.5 * U, 9.5 * U, limbC, 7, 5, { noAO: 1, g: 0.4 }); });
     R.bone('prop', 'body', 0, Y(214), 0.9);
-    hairBuild(R, hs, hairC);
+    var hn0 = R.a.p.length / 3, hi0 = R.a.i.length; hairBuild(R, hs, hairC); if (hpK) hairPaint3(R, hn0, R.a.p.length / 3, hi0, R.a.i.length, hpK, hairC, hs === 7); var hn1 = R.a.p.length / 3;
     // the back, which the flat drawing never had: a small tuft of the hair's colour low on the back (it cannot be seen from the front)
     var tz = -sz(0, Y(214)); R.part = 'hair'; R.bone('tuft', 'body', 0, Y(214), tz + 0.04);
     R.E('tuft', 0, Y(214), tz - 0.07, 0.15, 0.15, 0.14, hairC, 7, 5, { noAO: 1, g: 0.5 }); R.E('tuft', 0.02, Y(204), tz - 0.17, 0.1, 0.11, 0.1, tone(hairC, 0.15), 5, 3, { noAO: 1, g: 0.5 }, 0, 0.5); R.part = 'body';
     R.part = 'acc';
     var hat = cpOf(s.hatE), fc = cpOf(s.faceE), flat = o.flatItems, used = { hat: false, face: false };
     if (BACK[s.acc]) BACK[s.acc](R); if (ACC[s.acc]) ACC[s.acc](R);
-    if (hat && HAT3[hat] && !flat) { HAT3[hat](R); used.hat = true; }
+    if (hat && HAT3[hat] && !flat) { var PP = R.a.p, hv0 = PP.length, hk = HSC[hat] || 1, hy = Y(112), hq = Y(120); HAT3[hat](R); used.hat = true;
+      if (hk !== 1) for (i = hv0; i < PP.length; i += 3) { PP[i] *= hk; PP[i + 1] = hy + (PP[i + 1] - hy) * hk + (HDY[hat] || 0); PP[i + 2] = 0.06 + (PP[i + 2] - 0.06) * hk; }   // a hat that is worn is as wide as the head, as in the drawing (the models were made small)
+      if (hk !== 1) for (i = hn0 * 3; i < hn1 * 3; i += 3) PP[i + 1] = hq + (PP[i + 1] - hq) * 0.5;                                                       // and the hair under it is pressed to half its height (TrollArt: sq)
+      if (SH.hat) for (i = hv0 + 1; i < PP.length; i += 3) PP[i] -= SH.hat * U; }                                                                        // (the tall body: the hat sits higher)
     if (fc && FACE3[fc] && !flat) { FACE3[fc](R); used.face = true; }
     R.part = 'body';
-    return { eyes: eyeD, pr: pr, used: used, hs: hs }; }
+    return { eyes: eyeD, pr: pr, used: used, hs: hs, egg: EG, tall: eyK.tall || 1, browOn: !!brK.on, cat: mtK === 4, armDx: -SH.arm * U }; }
 
   // ---------- the look: the toy material of the animals (glossy plastic + rim light) with skinning, the outline for small sizes, the material of the pictures ----------
   var WHITE = new THREE.Color('#ffffff'), LOOK = null;
@@ -486,7 +625,7 @@ var Troll3D = (function () {
   var MOODACT = { cheer: 'jump', wave: 'wave', proud: 'proud', oops: 'oops', surprised: 'surprised', sleepy: 'doze' };
 
   var fF = {}, A1 = new Float32Array(9), A2 = new Float32Array(9), v0 = new V3(), v1 = new V3(), v2 = new V3();
-  function apply(T) { var S = T.S, c = T.c, b = T.b, t = S.t, sd = T.seed, i, k;
+  function apply(T) { var S = T.S, c = T.c, b = T.b, t = S.t, sd = T.seed, i, k; EY = T.info.egg.Y; ER = T.info.egg.R;
     zero(c);
     var awake = 1 - S.sleepW, still = 1 - S.gaitW, stand = cl(1 - S.sitW - S.lieW, 0, 1);
     // idle life: breathing, hair, a glance (the SVG's idle: 3.8 s breath, hair +-1.4 deg over 5.4 s, blink every 4.6 s, a glance over 9 s)
@@ -517,19 +656,21 @@ var Troll3D = (function () {
     var lidT = cl(F.lid + c.lid, 0, 1), lidA = lidT <= 0.01 ? -1.0 : -Math.asin(cl(EA * (1 - 2 * lidT) / Rc0, -0.7, 0.7)) + (lidT > 0.97 ? 0.08 : 0), libT = cl(F.lidB, 0, 0.6), libA = libT <= 0.01 ? 1.0 : Math.asin(cl(EA * (1 - 2 * libT) / Rc0, -0.7, 0.7));
     var ca = Math.cos(AL0), psc = pr / T.info.pr / (1 + 0.125 * wide);
     for (i = 0; i < 2; i++) { var n = i ? 'R' : 'L', e = T.info.eyes[i], dx = ca * e.nf[0] + lkx * U / Rc0, dy = ca * e.nf[1] - lky * U / Rc0, dz = Math.sqrt(Math.max(0.05, 1 - dx * dx - dy * dy));
-      b['eye' + n].scale.setScalar(es); o = b['pup' + n]; o.rotation.set(-Math.asin(cl(dy, -1, 1)), Math.atan2(dx, dz), 0); o.scale.set(psc, psc, 1);
+      b['eye' + n].scale.set(es, es * T.info.tall, es); o = b['pup' + n]; o.rotation.set(-Math.asin(cl(dy, -1, 1)), Math.atan2(dx, dz), 0); o.scale.set(psc, psc, 1);
       b['lid' + n].rotation.x = lidA; b['lid' + n].scale.setScalar(lidT <= 0.01 ? 0.001 : 1); b['lib' + n].rotation.x = libA; b['lib' + n].scale.setScalar(libT <= 0.01 ? 0.001 : 1); b['joy' + n].scale.setScalar(Math.max(0.001, joy));
-      o = b['brow' + n]; var bw = cl(F.brow, 0, 1), bh = i ? F.b2 : F.b0, bs = i ? F.b3 : F.b1; o.scale.set(Math.max(0.001, bw), Math.max(0.001, bw) * (1 + 0.35 * small), Math.max(0.001, bw)); o.position.y = o.userData.rest.y - bh * U; o.rotation.z = (i ? -1 : 1) * bs * PI / 180;
+      o = b['brow' + n]; var bw = cl(F.brow, 0, 1), bh = i ? F.b2 : F.b0, bs = i ? F.b3 : F.b1; if (T.info.browOn) { bh = lerp(-2, bh, bw); bs = lerp(4, bs, bw); bw = 1; } o.scale.set(Math.max(0.001, bw), Math.max(0.001, bw) * (1 + 0.35 * small), Math.max(0.001, bw)); o.position.y = o.userData.rest.y - bh * U; o.rotation.z = (i ? -1 : 1) * bs * PI / 180;
       b['cheek' + n].scale.setScalar(1 + 0.22 * cl(F.blush, 0, 1)); }
     // mouth
-    var mon = cl(F.mon, 0, 1), mth = Math.max(0.001, mon) * (1 + 0.25 * small), x0 = F.mx0 + 3.6, x1 = F.mx1 - 3.6, ys = [F.my0, F.my1, F.my2, F.my3, F.my4];
+    var mon = cl(F.mon, 0, 1), mth = Math.max(0.001, mon) * (1 + 0.25 * small), x0 = F.mx0 + 3.6, x1 = F.mx1 - 3.6, ys = [F.my0, F.my1, F.my2, F.my3, F.my4]; if (T.info.cat) ys[2] = lerp(ys[2], (ys[0] + ys[4]) / 2 + 0.5, 0.9);
     for (i = 0; i < 5; i++) { o = b['m' + i]; var px = X(lerp(x0, x1, i / 4)), py = Y(ys[i]), sl = Math.atan2(-((ys[Math.min(4, i + 1)] - ys[Math.max(0, i - 1)])), (x1 - x0) / 4 * (i === 0 || i === 4 ? 1 : 2)), pp = o.userData.pp; o.position.set(px - pp[0], py - pp[1], sz(px, py) - pp[2]); o.rotation.z = sl; o.scale.set(mon < 0.02 ? 0.001 : 1, mth, mth); }
     o = b.mO; var pp2 = o.userData.pp, ox = X(F.ox), oy = Y(F.oy); o.position.set(ox - pp2[0], oy - pp2[1], sz(ox, oy) - pp2[2]); o.scale.set(Math.max(0.001, F.orx / 10), Math.max(0.001, F.ory / 10), F.orx > 0.2 ? 1 : 0.001);
     o = b.mD; oy = Y(F.dy); o.position.set(-pp2[0], oy - pp2[1], sz(0, oy) - pp2[2]); o.scale.set(Math.max(0.001, F.dw / 22), Math.max(0.001, F.dh / 19), F.dw > 0.4 ? 1 : 0.001);
     o = b.mT; ox = X(F.tx); oy = Y(F.ty); o.position.set(ox - pp2[0], oy - pp2[1], sz(ox, oy) - pp2[2] + (F.mon > 0.5 ? 0.02 : 0)); o.scale.set(Math.max(0.001, F.tw / 10), Math.max(0.001, F.th / 10), F.tw > 0.2 ? 1 : 0.001);
     b.tear.scale.setScalar(Math.max(0.001, cl(F.tear, 0, 1) * (T.noTear ? 0 : 1)));
+    if (b.too || b.tooL) { var nt = NOTOOTH.test((MOODS[T.moodName] || MOODS.happy).mouth) ? 0.001 : 1; if (b.too) b.too.scale.setScalar(nt); else { b.tooL.scale.setScalar(nt); b.tooR.scale.setScalar(nt); } }
     // arms: shoulder, elbow, hand of the mood's pose, moved towards the pose an action asks for
     for (i = 0; i < 2; i++) { var cur = i ? S.aR : S.aL, nm = i ? c.aR : c.aL, wv = i ? c.aRw : c.aLw, A = A1, sgn = i ? 1 : -1; for (k = 0; k < 9; k++) A[k] = cur[k]; if (nm && wv > 0.001) { var Gp = ARMP[nm][i]; wv = cl(wv, 0, 1); for (k = 0; k < 9; k++) A[k] = lerp(A[k], Gp[k], wv); }
+      if (T.info.armDx) { A[0] += sgn * T.info.armDx; A[3] += sgn * T.info.armDx; A[6] += sgn * T.info.armDx * 0.6; }   // (a wider or a slimmer body: the arms start where its sides are)
       A[6] += c.handX[i]; A[7] += c.handY[i]; A[8] += c.handZ[i]; A[3] += c.handX[i] * 0.4; A[4] += c.handY[i] * 0.4; A[5] += c.handZ[i] * 0.45;
       if (i === 1 && c.waveR) { var cw = Math.cos(-c.waveR), sw2 = Math.sin(-c.waveR), q; for (q = 3; q < 9; q += 3) { var rx = A[q] - A[0], ry = A[q + 1] - A[1]; A[q] = A[0] + rx * cw - ry * sw2; A[q + 1] = A[1] + rx * sw2 + ry * cw; } }
       var n2 = i ? 'R' : 'L', ar = b['arm' + n2], fo = b['fore' + n2], ha = b['hand' + n2], by = 0.5;
@@ -544,6 +685,7 @@ var Troll3D = (function () {
     if (b.scarfT) b.scarfT.rotation.set(-0.1 * c.tail - c.coreRx * 0.6, 0, 0.3 * c.tail + c.coreRz);
     if (b.tuft) b.tuft.rotation.set(-0.25 * c.hairRx * 3 - 0.3 * S.surge, 0.5 * c.tail, 0);
     if (b.fly) b.fly.rotation.y = 0.35 * Math.sin(t * 2.3 + sd);
+    if (b.orbit) b.orbit.rotation.set(0.16, t * 0.8 + sd, 0);
     if (T.blob) { var bs = 2.25 * (1 - 0.35 * cl(c.rootY / 1.2, 0, 1)) * (1 + 0.1 * S.sitW); T.blob.scale.set(bs, 1, bs * (0.9 + 0.5 * S.lieW)); T.blob.position.set(c.rootX + 0.1, 0.03, c.rootZ + 0.06 - 0.6 * S.lieW); }
     if (T.cards) T.cards.update(F);
   }
@@ -644,7 +786,7 @@ var Troll3D = (function () {
   function snapInit() { if (snap) return snap; var r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setClearColor(0, 0);
     var sc = new THREE.Scene(), hemi = new THREE.HemisphereLight(), sun = new THREE.DirectionalLight(); sun.position.set(-11, 17, 9); sc.add(hemi); sc.add(sun);
     snap = { r: r, scene: sc, hemi: hemi, sun: sun, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100), look: Look(), trolls: {}, order: [], pal: null }; return snap; }
-  function specKey(s, o) { return [s.body, s.hairColor, s.hair, s.acc, s.eyes, s.hatE, s.faceE, s.handE, o.flatItems ? 1 : 0].join('|'); }
+  function specKey(s, o) { return [s.body, s.hairColor, s.hair, s.acc, s.eyes, s.br, s.ns, s.mt, s.er, s.sh, s.pt, s.hp, s.gold ? 1 : 0, s.hatE, s.faceE, s.handE, o.flatItems ? 1 : 0].join('|'); }
   // o: { spec, size (the height in px, as TrollArt's opts.size), mood, angle (0 front, PI/2 its right side towards us, PI back), pitch (camera, rad), pose: {...}, night, outline (auto up to 72 px), frame: 'svg' (the 200 x 262 box of the SVG, default) | 'wide' (a square with room for jumps and lying), flatItems, dpr, zoom, lift }
   function render(o) { var s = snapInit(), spec = o.spec || {}, k = specKey(spec, o), T = s.trolls[k], P = o.night ? NIGHT : DAY, size = o.size || 200, dpr = o.dpr || 1, wide = o.frame === 'wide', W = Math.round((wide ? size : size * 200 / 262) * dpr), Hh = Math.round(size * dpr), key2;
     if (!T) { T = s.trolls[k] = new Troll(spec, { look: s.look, flatItems: o.flatItems, shadow: true }); s.order.push(k); if (s.order.length > 14) { var old = s.order.shift(); s.trolls[old].dispose(); delete s.trolls[old]; } }
