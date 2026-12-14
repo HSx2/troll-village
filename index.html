@@ -13621,6 +13621,7 @@ var TrollModels = (function () {
     hq('own').concat(hq('fx'), hq('wear')).forEach(function (x) { if (state.items.indexOf(x) < 0) state.items.push(x); });
     hq('fx').forEach(function (x) { state = L.setFx(state, L.ITEM[x].slot, x); });
     hq('wear').forEach(function (x) { var hb = state.owned.indexOf(state.buddy) >= 0 ? state.buddy : state.owned[0]; if (hb != null) { state.dress[hb] = state.dress[hb] || {}; if (L.ITEM[x].slot === 'pet') state = L.petPut(state, hb, x); else state.dress[hb][L.ITEM[x].slot] = x; } });
+    if (/[#&](lk|eyes|hairk)=\d/.test(hash)) { var lb = state.owned.indexOf(state.buddy) >= 0 ? state.buddy : state.owned[0], ld = lb != null ? (state.dress[lb] = state.dress[lb] || {}) : {}, lq = /[#&]lk=(\d{7})/.exec(hash); if (lq) ld.lk = lq[1]; if (/[#&]eyes=(\d)/.test(hash)) ld.eyes = +/[#&]eyes=(\d)/.exec(hash)[1]; if (/[#&]hairk=(\d+)/.test(hash)) ld.hair = +/[#&]hairk=(\d+)/.exec(hash)[1]; } // task "looks in 3D": the looks of the companion (&lk=3111133: brows, nose, mouth, ears, shape, body pattern, hair pattern; &eyes=4; &hairk=7; a hat: &wear=cake)
     if (hq('goal')[0]) state = L.setGoal(state, hq('goal')[0]);
   }
   if (sandbox && /[#&]sub=(\w+)/.test(hash)) curSub = /[#&]sub=(\w+)/.exec(hash)[1]; // layout check: the map of another subject
