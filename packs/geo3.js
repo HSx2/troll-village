@@ -939,7 +939,7 @@
       s += dzT(cx, y0 + PH + 13, nm, 11);
     });
     if (two) s += '<rect x="186" y="' + (y0 + PH + 27) + '" width="12" height="12" rx="2" fill="' + DZ_COL[0] + '" stroke="' + DZ_INK + '" stroke-width="1.5"/>' + dzT(160, y0 + PH + 33, o.leg[0], 11)
-      + '<rect x="116" y="' + (y0 + PH + 27) + '" width="12" height="12" rx="2" fill="' + DZ_COL[1] + '" stroke="' + DZ_INK + '" stroke-width="1.5"/>' + dzT(90, y0 + PH + 33, o.leg[1], 11);
+      + '<rect x="96" y="' + (y0 + PH + 27) + '" width="12" height="12" rx="2" fill="' + DZ_COL[1] + '" stroke="' + DZ_INK + '" stroke-width="1.5"/>' + dzT(70, y0 + PH + 33, o.leg[1], 11);
     return dzSvg(W, y0 + PH + (two ? 46 : 26), s);
   }
   function dzBarData(r, K, steps, hi, half) { // half: a bar may end in the middle between two lines
