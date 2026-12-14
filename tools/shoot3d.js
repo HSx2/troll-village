@@ -1,7 +1,7 @@
 // node tools/shoot3d.js <out.png> <WxH> "<hash, e.g. demo&s=region&t=add>" [wait ms] [js to evaluate, its value is printed]
 // (run through: sh tools/edge-slot.sh node tools/shoot3d.js ...)
 // Opens index.html from file:// in headless Edge WITH software WebGL (swiftshader), so the 3D map is really drawn, and saves a screenshot.
-// SERIES=0,400,800: also pictures at those ms after the wait (a motion as several frames).  GL=0: no WebGL at all (--disable-gpu), the way the layout tests run.  GL=hw: the real graphics chip (ANGLE on Direct3D 11) instead of swiftshader.  DPR=2: device pixel ratio.  RM=1: prefers-reduced-motion.  PAGE=tests/x.html
+// SERIES=0,400,800: also pictures at those ms after the wait (a motion as several frames).  GL=0: no WebGL at all (--disable-gpu), the way the layout tests run.  GL=hw: the real graphics chip (ANGLE on Direct3D 11) instead of swiftshader.  EDGE_ARGS="--autoplay-policy=no-user-gesture-required": more arguments for Edge (this one lets a page start a sound without a tap). DPR=2: device pixel ratio.  RM=1: prefers-reduced-motion.  PAGE=tests/x.html
 const fs = require('fs'), path = require('path'), os = require('os'), { spawn, execSync } = require('child_process');
 const [out, size, hash, wait, js] = process.argv.slice(2), [W, H] = size.split('x').map(Number), ROOT = path.resolve(__dirname, '..');
 const GL = process.env.GL === '0' ? ['--disable-gpu'] : process.env.GL === 'hw' ? ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
@@ -11,7 +11,7 @@ function cdp(url) { return new Promise((res, rej) => { const ws = new WebSocket(
   ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id && waitFor[m.id]) { m.error ? waitFor[m.id][1](new Error(m.error.message)) : waitFor[m.id][0](m.result); delete waitFor[m.id]; } }; ws.onerror = rej; }); }
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'troll-m3-'));
-  const edge = spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', ['--headless=new', '--mute-audio', '--no-first-run', '--allow-file-access-from-files', ...GL, '--remote-debugging-port=0', '--user-data-dir=' + dir, '--window-size=' + W + ',' + H, 'about:blank'], { stdio: 'ignore' });
+  const edge = spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', ['--headless=new', '--mute-audio', '--no-first-run', '--allow-file-access-from-files', ...GL, '--remote-debugging-port=0', '--user-data-dir=' + dir, '--window-size=' + W + ',' + H, ...(process.env.EDGE_ARGS ? process.env.EDGE_ARGS.split(' ') : []), 'about:blank'], { stdio: 'ignore' });
   const quit = c => { try { execSync('taskkill /F /T /PID ' + edge.pid, { stdio: 'ignore' }); } catch (e) {} setTimeout(() => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) {} process.exit(c); }, 400); };
   setTimeout(() => { console.log('TIMEOUT'); quit(2); }, +(process.env.LIMIT || 150000));
   try {
