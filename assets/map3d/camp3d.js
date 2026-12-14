@@ -63,7 +63,8 @@ var TrollCamp3D = (function () {
     a.add(new THREE.BoxGeometry(2.7, 0.05, d - 0.1), at(m, TR(0, 0.03, 0)), '#1f6b3a', { noAO: 1, g: 0.2 });
     a.add(Toy.rod(0.07, d + 0.25, 6), at(m, TR(0, h + 0.02, 0, 0, 1, 1, 1, PI / 2)), LT, NA);
     a.add(Toy.rod(0.03, 0.5, 5), at(m, TR(0, h + 0.3, d / 2 + 0.05)), '#c98a5a', NA); a.add(Toy.tri([[0, 0], [0.42, 0.13], [0, 0.26]], 0.03), at(m, TR(0.02, h + 0.3, d / 2 + 0.05)), '#ffd23f', NA);
-    crest(a, m, 'tent', '#ffd23f');                       // the plaque of the rank (see CREST), at the top of the door
+    crest(a, m, 'tent', '#ffd23f', '#167a36');            // the shield of the rank (see CREST) hangs at the top of the door, under the ridge pole
+    [-1, 1].forEach(function (s) { a.add(Toy.rod(0.022, 0.3, 5), at(m, TR(s * 0.2, 2.86, 1.24, 0, 1, 1, 1, 0, s * 0.5)), '#c98a5a', NA); });
   }
   // ---------- task "houses": the homes that can stand in the place of the tent (Yaniv, 2026-12-13). A ladder of rising value that is read without words:
   // tent -> a shack of planks -> a wooden house -> a stone house -> a fine stone house -> a castle -> a palace -> a space ship.
@@ -105,7 +106,7 @@ var TrollCamp3D = (function () {
   }
   // the courses of a tiled roof: round bars (32 triangles each) that lie side by side down the slope, in two tones, so the roof has real rows with a rim of light on each
   function rows(a, G, n, c1, c2) { var i; [-1, 1].forEach(function (s) { for (i = 0; i < n; i++) a.add(new THREE.CylinderGeometry(1, 1, 1, 8, 1).rotateX(PI / 2), G.pt(s, (i + 0.5) / n, 0.05, 0, (G.len + 0.08) / n / 2 + 0.015, 0.075, G.d + 0.05), i % 2 ? c1 : c2, NA); }); }
-  function ridge(a, m, G, col, r) { a.add(Toy.rod(r || 0.08, G.d + 0.1, 6), at(m, TR(0, G.top + 0.07, 0, 0, 1, 1, 1, PI / 2)), col, NA); }
+  function ridge(a, m, G, col, r) { a.add(Toy.rod(r || 0.08, G.d - 0.08, 6), at(m, TR(0, G.top + 0.07, 0, 0, 1, 1, 1, PI / 2)), col, NA); }
   function chimney(a, m, x, y, z, col, cap) { a.add(Toy.rbox(0.34, 0.9, 0.34, 0.06), at(m, TR(x, y, z)), col, NA); a.add(Toy.rbox(0.44, 0.13, 0.44, 0.05), at(m, TR(x, y + 0.48, z)), cap, NA); }
   function roundWin(a, m, x, y, z, r, frame) { a.add(Toy.rcyl(r + 0.07, 0.08, 0.03, 14), at(m, TR(x, y, z - 0.04, 0, 1, 1, 1, PI / 2)), frame, NA); a.add(Toy.rcyl(r, 0.1, 0.03, 14), at(m, TR(x, y, z - 0.04, 0, 1, 1, 1, PI / 2)), GLASS, NA); }
   function lamp(a, m, x, y, z) { a.add(Toy.rbox(0.05, 0.05, 0.2, 0.02), at(m, TR(x, y + 0.2, z - 0.06)), '#5a4636', NA); a.add(Toy.rbox(0.16, 0.22, 0.16, 0.05), at(m, TR(x, y, z)), '#ffe27a', { noAO: 1, g: 0.2 }); a.add(Toy.rbox(0.2, 0.05, 0.2, 0.02), at(m, TR(x, y + 0.13, z)), '#5a4636', NA); }
@@ -119,13 +120,36 @@ var TrollCamp3D = (function () {
   function pot(a, m, x, z) { a.add(Toy.rcyl(0.13, 0.2, 0.03, 10, 0.16), at(m, TR(x, 0, z)), '#e0703c'); a.add(Toy.sph(0.13, 8, 6), at(m, TR(x, 0.26, z, 0, 1, 0.7, 1)), '#3ecf62', NA);                                     // a clay pot of flowers
     [[-0.09, 0.36, 0.02, '#ff5a8a'], [0.08, 0.38, -0.02, '#ffd23f'], [0, 0.45, 0.04, '#ff5a5f']].forEach(function (p) { a.add(Toy.sph(0.075, 7, 5), at(m, TR(x + p[0], p[1], z + p[2])), p[3], NA); }); }
 
-  // ---- the plaque of every home, the tent too (Yaniv, 2026-12-14): the emblem of the child's rank sits ON the home. The model carries a plain round plaque
-  // over the door, a light disc in a rim of the home's own trim colour, and the page draws the emblem over it. CREST[kind] = [x, y, z, tilt back]: the centre of its face in the home's own units (door along +z, ground y = 0); CREST_D: how wide
-  // it is. Nothing crosses it, and it stands in front of the eaves.
-  var CREST = { tent: [0, 2.3, 1.2, 0], hut: [0, 2.42, 1.2, 0], wood: [0, 2.5, 1.22, 0], stone: [0, 2.62, 1.22, 0], stone2: [0, 2.63, 1.22, 0], castle: [0, 2.62, 1.1, 0], palace: [0, 2.6, 1.16, 0], ship: [0, 2.62, 0.67, 0.3] }, CREST_D = 0.62;
-  function crest(a, m, kind, rim) { var c = CREST[kind], M = at(m, TR(c[0], c[1], c[2], 0, 1, 1, 1, PI / 2 - c[3]));
-    a.add(Toy.rcyl(CREST_D / 2, 0.07, 0.03, 20), at(M, TR(0, -0.07, 0)), rim, NA); a.add(Toy.rcyl(CREST_D / 2 - 0.06, 0.09, 0.02, 20), at(M, TR(0, -0.07, 0)), '#ffffff', NA); }
-  function homeCrest(kind) { var c = CREST[kind] || CREST.tent; return { p: [c[0], c[1], c[2]], d: CREST_D }; }   // where the page draws the emblem (a kind that is not known: the tent's)
+  // ---- the emblem of the rank is a part of the building (Yaniv, 2026-12-14: "the shield must be part of the design of the structure", large and proud, not a
+  // layer over the picture). Every home, the tent too, carries a great round shield over its door: a back plate and a raised rim in the home's own trim
+  // (in the merged model: lit, shadowed, hidden by what stands before it), and inside the rim a face that carries the picture of the child's rank (a mesh of
+  // its own, see crestFace). CREST[kind] = [x, y, z, tilt back, width of the face]: the middle of the face in the home's own units (door along +z, ground y = 0).
+  // The shield stands in front of the eaves and ends where the door begins.
+  var CREST = { tent: [0, 2.22, 1.3, 0, 1.0], hut: [0, 2.5, 1.27, 0, 0.95], wood: [0, 2.66, 1.3, 0, 1.15], stone: [0, 2.7, 1.3, 0, 1.15], stone2: [0, 2.7, 1.3, 0, 1.15], castle: [0, 2.7, 1.22, 0, 1.2], palace: [0, 2.7, 1.2, 0, 1.15], ship: [0, 2.64, 0.56, 0.5, 0.95] };
+  function crest(a, m, kind, rim, back) { var c = CREST[kind], r = c[4] / 2, M = at(m, TR(c[0], c[1], c[2], 0, 1, 1, 1, PI / 2 - c[3]));
+    a.add(Toy.rcyl(r + 0.1, 0.07, 0.03, 28), at(M, TR(0, -0.1, 0)), back, NA);
+    a.add(Toy.lathe([[r + 0.085, -0.035], [r + 0.075, 0.03], [r + 0.03, 0.06], [r - 0.012, 0.03], [r - 0.02, -0.035]], 28), M, rim, NA); }
+  function homeCrest(kind) { var c = CREST[kind] || CREST.tent; return { p: [c[0], c[1], c[2]], d: c[4], t: c[3] }; }   // where the face of the shield is (a kind that is not known: the tent's): the page puts the place of its tap there
+  // The face: ONE texture for the session (512 px: sharp on a phone of three pixels to the point), the picture of the rank on pale enamel. It is not lit (the
+  // colours of the emblem stay the colours of the ladder of the ranks) but takes the tint of the hour; the rim round it is lit like the home. Until a picture
+  // is given, and in the pictures of the shop, the face carries a plain golden star.
+  var CR = null, TINT = { day: '#ffffff', dusk: '#f4dccb', night: '#8a97c6' };
+  function crestPaint(img) {
+    var c = CR.cv.getContext('2d'), S = 512, g = c.createRadialGradient(S * 0.4, S * 0.34, S * 0.05, S / 2, S / 2, S * 0.55), i;
+    g.addColorStop(0, '#fffef6'); g.addColorStop(1, '#f1e2bd'); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = g; c.fillRect(0, 0, S, S);
+    if (img) { var k = 1.17 * S; c.drawImage(img, S / 2 - k / 2, S / 2 - k * 33.2 / 64, k, k); }   // (the plate of the emblem, 52 of the 64 units of its picture, fills the face up to the rim)
+    else { var sg = c.createLinearGradient(S * 0.25, S * 0.2, S * 0.75, S * 0.8); sg.addColorStop(0, '#fff4b8'); sg.addColorStop(0.5, '#f7c938'); sg.addColorStop(1, '#dc9d00');
+      c.beginPath(); for (i = 0; i < 10; i++) { var an = PI * i / 5 - PI / 2, rr = S * (i % 2 ? 0.15 : 0.35); c.lineTo(S / 2 + Math.cos(an) * rr, S * 0.52 + Math.sin(an) * rr); } c.closePath();
+      c.fillStyle = sg; c.fill(); c.lineJoin = 'round'; c.lineWidth = S * 0.03; c.strokeStyle = '#a86f00'; c.stroke(); }
+    CR.tex.needsUpdate = true;
+  }
+  function crestKit() { if (!CR) { var cv = document.createElement('canvas'); cv.width = cv.height = 512; var tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4; CR = { cv: cv, tex: tex, url: null, mat: new THREE.MeshBasicMaterial({ map: tex }) }; crestPaint(null); } return CR; }
+  function crestSet(url, done) {                           // the picture of the face: the address of an image (an SVG as a data: address), or nothing = the star. done: when it is painted
+    var k = crestKit(); url = url || null; if (k.url === url) return; k.url = url;
+    if (!url) { crestPaint(null); if (done) done(); return; }
+    var im = new Image(); im.onload = function () { if (k.url !== url) return; try { crestPaint(im); } catch (e) { k.url = null; crestPaint(null); } if (done) done(); }; im.onerror = function () { if (k.url === url) k.url = null; }; im.src = url;
+  }
+  function crestFace(kind) { var c = CREST[kind] || CREST.tent, f = new THREE.Mesh(new THREE.CircleGeometry(c[4] / 2 - 0.014, 40), crestKit().mat); f.position.set(c[0], c[1], c[2]); f.rotation.x = -c[3]; return f; }   // the face of the shield of a home, in the home's own units
   // 1. the shack: crooked planks of four warm browns, a roof of faded green tin with a rusty patch, a bent stove pipe, a blue window, a lantern and a pot of flowers. Poor, and cosy
   function hut(a, m) {
     var o = { w: 2.3, d: 1.95, h: 1.72, rh: 0.92, wall: '#c98f5c', door: [1.2, 1.98, 0], dark: '#3a271c', floor: '#6b4a34' }, B = ['#c07e48', '#e6b274', '#a9683c', '#d69a5c'], POST = '#7a4526', i, fz = o.d / 2;
@@ -137,11 +161,11 @@ var TrollCamp3D = (function () {
       a.add(Toy.rbox(0.1, 0.04, 0.4, 0.01), at(m, TR(s * (o.w / 2 + 0.05), 1.08, 0.02)), '#4fc3f7', NA); a.add(Toy.rbox(0.1, 0.4, 0.04, 0.01), at(m, TR(s * (o.w / 2 + 0.05), 1.08, 0.02)), '#4fc3f7', NA); });
     a.add(Toy.rbox(0.12, 2.02, 0.1, 0.03), at(m, TR(-0.66, 1.0, fz + 0.05)), POST); a.add(Toy.rbox(0.12, 2.02, 0.1, 0.03), at(m, TR(0.66, 1.0, fz + 0.05)), POST);
     a.add(Toy.rbox(1.56, 0.13, 0.11, 0.03), at(m, TR(0, 2.05, fz + 0.05, 0, 1, 1, 1, 0, 0.03)), POST, NA);                                                                                                    // the beam over the door
-    lamp(a, m, 0.93, 1.5, fz + 0.16); pot(a, m, -0.95, fz + 0.2); crest(a, m, 'hut', POST);
+    lamp(a, m, 0.93, 1.5, fz + 0.16); pot(a, m, -0.95, fz + 0.2); crest(a, m, 'hut', POST, B[1]); [-1, 1].forEach(function (s) { a.add(Toy.rbox(1.42, 0.13, 0.05, 0.02), at(m, TR(0, 2.5, fz + 0.16, 0, 1, 1, 1, 0, s * 0.62)), B[s > 0 ? 2 : 0], NA); });   // the sign of the rank: a round board on two crossed planks
     var G = gable(a, m, o, '#4fae9c', 0.2, 0.12, '#3a271c'), TIN = ['#62c0ae', '#4aa694'];
     [-1, 1].forEach(function (s) { for (i = 0; i < 10; i++) a.add(pb(G.len + 0.1, 0.09, 0.13), G.pt(s, 0.5, 0.07, -G.d / 2 + 0.11 + i * (G.d - 0.22) / 9), TIN[i % 2], NA); });           // the ribs of the tin
     [[-1, 0.36, 0.38, '#f08a4b', 0.52], [-1, 0.74, -0.42, '#ffe08a', 0.46], [1, 0.5, 0.4, '#f08a4b', 0.5], [1, 0.3, -0.5, '#d9e6ee', 0.5]].forEach(function (p) { a.add(Toy.rbox(p[4], 0.05, 0.56, 0.02), G.pt(p[0], p[1], 0.125, p[2]), p[3], NA); });   // patches: rust, a yellow board, pale tin
-    a.add(Toy.rod(0.075, G.d + 0.06, 6), at(m, TR(0, G.top + 0.05, 0, 0, 1, 1, 1, PI / 2 + 0.02)), '#3d9484', NA);
+    a.add(Toy.rod(0.075, G.d - 0.1, 6), at(m, TR(0, G.top + 0.05, 0, 0, 1, 1, 1, PI / 2 + 0.02)), '#3d9484', NA);
     a.add(Toy.rcyl(0.09, 0.62, 0.02, 8), at(m, TR(-0.6, 2.2, -0.5)), '#9aa6b8', NA); a.add(Toy.rcyl(0.09, 0.3, 0.02, 8), at(m, TR(-0.6, 2.8, -0.5, 0, 1, 1, 1, 0, 0.6)), '#9aa6b8', NA); a.add(Toy.rcyl(0.14, 0.06, 0.02, 8), at(m, TR(-0.78, 3.04, -0.5, 0, 1, 1, 1, 0, 0.6)), '#7c8798', NA);
   }
   // 2. the wooden house: honey logs, a red tiled roof, a stone chimney, a round window, flower boxes, a lamp
@@ -151,7 +175,7 @@ var TrollCamp3D = (function () {
     for (i = 0; i < 5; i++) [-1, 1].forEach(function (s) { a.add(Toy.rod(0.17, 0.3, 6), at(m, TR(s * 0.94, 0.19 + i * 0.37, fz + 0.01, 0, 1, 1, 1, 0, PI / 2)), i % 2 ? '#e39c4c' : '#f6c078');                    // logs beside the door
       a.add(Toy.rod(0.17, o.d - 0.2, 6), at(m, TR(s * (o.w / 2 - 0.02), 0.19 + i * 0.37, 0, 0, 1, 1, 1, PI / 2)), i % 2 ? '#e39c4c' : '#f6c078'); });
     a.add(Toy.rbox(0.14, 2.1, 0.12, 0.04), at(m, TR(-0.72, 1.05, fz + 0.05)), '#fff0d2'); a.add(Toy.rbox(0.14, 2.1, 0.12, 0.04), at(m, TR(0.72, 1.05, fz + 0.05)), '#fff0d2'); a.add(Toy.rbox(1.62, 0.15, 0.13, 0.04), at(m, TR(0, 2.1, fz + 0.05)), '#fff0d2', NA);
-    crest(a, m, 'wood', '#a05a3c');
+    crest(a, m, 'wood', '#fff0d2', '#a05a3c');
     [-1, 1].forEach(function (s) { a.add(Toy.rbox(0.42, 0.14, 0.16, 0.04), at(m, TR(s * 1.0, 0.1, fz + 0.2)), '#a05a3c'); [-0.12, 0, 0.12].forEach(function (dx, k) { a.add(Toy.sph(0.075, 7, 5), at(m, TR(s * 1.0 + dx, 0.22, fz + 0.2)), ['#ff7ab8', '#ffd23f', '#ff5a5f'][k], NA); });
       a.add(Toy.rbox(0.08, 0.56, 0.5, 0.03), at(m, TR(s * (o.w / 2 + 0.13), 1.1, 0)), '#fff0d2', NA); a.add(Toy.rbox(0.1, 0.4, 0.34, 0.03), at(m, TR(s * (o.w / 2 + 0.13), 1.1, 0)), GLASS, NA); });   // a window on each side
     lamp(a, m, 0.98, 1.72, fz + 0.16);
@@ -172,7 +196,7 @@ var TrollCamp3D = (function () {
     blocks(a, m, [[-1.06, 0.2, 0.3, 0.24], [1.04, 0.5, 0.32, 0.24], [-1.02, 0.78, 0.26, 0.22], [1.07, 1.05, 0.26, 0.22], [-1.05, 1.36, 0.3, 0.22], [1.03, 1.62, 0.32, 0.22], [-0.98, 1.84, 0.3, 0.2], [0.5, 2.48, 0.34, 0.2], [-0.55, 2.42, 0.3, 0.2]], fz + 0.02, C);
     sideBlocks(a, m, o.w / 2 + 0.01, o.d, 1.7, C);
     archTrim(a, m, 0.65, 2.05, fz + 0.05, '#efcb93', '#fff6e2', '#f7dcae');
-    crest(a, m, 'stone', '#2a70ee');
+    crest(a, m, 'stone', '#efcb93', '#2a70ee');
     var G = gable(a, m, o, '#2a70ee', 0.22, 0.16); rows(a, G, 7, '#2468e6', '#4c96ff'); ridge(a, m, G, '#8cc2ff');
     chimney(a, m, -0.7, 2.7, -0.4, '#f4d49c', '#dba868'); lamp(a, m, -1.0, 1.9, fz + 0.16); bush(a, m, 1.12, fz + 0.18, 0.2); bush(a, m, -1.2, fz + 0.12, 0.15);
   }
@@ -188,9 +212,9 @@ var TrollCamp3D = (function () {
       a.add(Toy.rbox(0.07, 0.1, 0.62, 0.03), at(m, TR(s * (o.w / 2 + 0.02), 0.74, 0)), '#ffffff', NA);
       bush(a, m, s * 1.12, fz + 0.17, 0.17, '#ff5a8a'); });
     archTrim(a, m, 0.65, 2.06, fz + 0.05, '#ffffff', GOLD, '#ffe9bd');
-    crest(a, m, 'stone2', GOLD);
+    crest(a, m, 'stone2', GOLD, '#ffffff');
     var G = gable(a, m, o, '#7c3cf4', 0.16, 0.16, '#33284a'); rows(a, G, 7, '#7436f0', '#a274ff'); ridge(a, m, G, GOLD, 0.09);
-    [-1, 1].forEach(function (s) { a.add(Toy.sph(0.12, 8, 6), at(m, TR(0, G.top + 0.17, s * (G.d / 2 + 0.02))), GOLD, NA); a.add(Toy.rbox(G.len + 0.1, 0.07, 0.1, 0.02), G.pt(s, 0.5, 0.15, G.d / 2 - 0.02), GOLD, NA); });   // balls on the ridge, a golden edge on the front of the roof
+    a.add(Toy.sph(0.12, 8, 6), at(m, TR(0, G.top + 0.17, -G.d / 2 - 0.02)), GOLD, NA); [-1, 1].forEach(function (s) { a.add(Toy.rbox(G.len + 0.1, 0.07, 0.1, 0.02), G.pt(s, 0.5, 0.15, G.d / 2 - 0.02), GOLD, NA); });   // balls on the ridge, a golden edge on the front of the roof
     chimney(a, m, 0.66, 2.62, -0.42, '#fffaf0', GOLD); lamp(a, m, -1.0, 1.42, fz + 0.3); lamp(a, m, 1.0, 1.42, fz + 0.3);
     flag(a, m, 0, G.top + 0.1, -0.25, '#ff4fa3', 0.55);
   }
@@ -199,7 +223,7 @@ var TrollCamp3D = (function () {
     var S = '#fff2da', S2 = '#f1d8a6', S3 = '#e6c186', RED = '#f23d4c', C = [S2, S3, '#fff8ea'], o = { w: 2.1, d: 1.9, h: 2.3, wall: S, door: [1.3, 2.02, 1], dark: '#3a2f40', floor: '#7a6858' }, fz = o.d / 2, i;
     shell(a, m, o);
     a.add(Toy.rbox(o.w + 0.16, 0.16, o.d + 0.16, 0.05), at(m, TR(0, o.h + 0.03, 0)), S2, NA);
-    battle(a, m, -0.56, 0.56, o.h + 0.21, fz, 2, S); crest(a, m, 'castle', GOLD); battle(a, m, -0.9, 0.9, o.h + 0.21, -fz, 5, S);
+    battle(a, m, -0.86, 0.86, o.h + 0.21, fz - 0.3, 2, S); crest(a, m, 'castle', GOLD, RED); battle(a, m, -0.9, 0.9, o.h + 0.21, -fz, 5, S);
     [-1, 1].forEach(function (s) { a.add(pb(0.2, 0.24, 0.22), at(m, TR(s * (o.w / 2), o.h + 0.21, -0.3)), S, NA); a.add(pb(0.2, 0.24, 0.22), at(m, TR(s * (o.w / 2), o.h + 0.21, -0.7)), S, NA); });
     archTrim(a, m, 0.65, 2.02, fz + 0.05, S2, GOLD, S3);
     sideBlocks(a, m, o.w / 2 + 0.01, o.d - 0.5, 2.1, C);
@@ -223,7 +247,7 @@ var TrollCamp3D = (function () {
     [-1, 1].forEach(function (s) { a.add(Toy.rbox(0.14, 0.14, o.d + 0.1, 0.04), at(m, TR(s * (o.w / 2), 0.07, 0)), ROSE);
       [-0.38, 0.3].forEach(function (z) { a.add(pb(0.07, 0.84, 0.42), at(m, TR(s * (o.w / 2 + 0.01), 1.2, z)), GOLD, NA); a.add(pb(0.09, 0.66, 0.26), at(m, TR(s * (o.w / 2 + 0.02), 1.2, z)), GLASS, NA); });   // two tall windows on each side
       a.add(Toy.rbox(0.06, 0.07, o.d - 0.3, 0.02), at(m, TR(s * (o.w / 2 + 0.01), 1.82, -0.05)), ROSE, NA); });
-    archTrim(a, m, 0.65, 2.0, fz + 0.05, W, GOLD, ROSE); crest(a, m, 'palace', GOLD); a.add(Toy.rbox(0.5, 0.1, 0.12, 0.03), at(m, TR(0, o.h + 0.14, fz + 0.2)), GOLD, NA);
+    archTrim(a, m, 0.65, 2.0, fz + 0.05, W, GOLD, ROSE); crest(a, m, 'palace', GOLD, W); [-1, 1].forEach(function (s) { a.add(Toy.sph(0.1, 8, 6), at(m, TR(s * 0.6, o.h + 0.2, fz + 0.16)), GOLD, NA); });
     a.add(Toy.rcyl(0.72, 0.16, 0.05, 18), at(m, TR(0, o.h + 0.1, -0.1)), W, NA); a.add(Toy.rcyl(0.74, 0.06, 0.02, 18), at(m, TR(0, o.h + 0.24, -0.1)), GOLD, NA); dome(a, m, 0, o.h + 0.28, -0.1, 0.66, GOLD, 0.58);
     for (i = 0; i < 8; i++) a.add(Toy.sph(0.06, 6, 5), at(m, TR(Math.cos(i * PI / 4 + 0.4) * 0.73, o.h + 0.19, -0.1 + Math.sin(i * PI / 4 + 0.4) * 0.73)), i % 2 ? RUBY : TEAL, NA);                             // jewels round the dome
     [-1, 1].forEach(function (s) {
@@ -254,7 +278,7 @@ var TrollCamp3D = (function () {
       a.add(Toy.tri([[0.8, 0.2], [1.2, 0.0], [1.24, 0.42], [1.02, 1.0], [0.83, 1.5], [0.87, 0.8]], 0.13).rotateY(-PI / 2), mm, RED); a.add(Toy.sph(0.09, 8, 6), at(mm, TR(0, 0.22, 1.22)), GOLD, NA); });
     [1.15, -1.15].forEach(function (an) { [0.95, 1.62].forEach(function (y, k) { var mm = at(m, TR(0, 0, 0, an)), r = rAt(y);                                                                                  // the round windows
       a.add(Toy.rcyl(0.24 - k * 0.04, 0.1, 0.03, 14), at(mm, TR(0, y, r - 0.04, 0, 1, 1, 1, PI / 2)), GOLD, NA); a.add(Toy.rcyl(0.17 - k * 0.04, 0.13, 0.03, 14), at(mm, TR(0, y, r - 0.04, 0, 1, 1, 1, PI / 2)), GLASS, NA); }); });
-    crest(a, m, 'ship', GOLD);
+    crest(a, m, 'ship', GOLD, W);
     a.add(Toy.rod(0.025, 0.1, 5), at(m, TR(0, 3.25, 0)), '#c9ced9', NA); a.add(Toy.sph(0.07, 8, 6), at(m, TR(0, 3.33, 0)), '#ffe27a', { noAO: 1, g: 0.2 });
   }
   var HOME_FN = { tent: tent, hut: hut, wood: wood, stone: stone, stone2: stone2, castle: castle, palace: palace, ship: ship };
@@ -373,6 +397,15 @@ var TrollCamp3D = (function () {
       world.traverse(function (x) { if (x.geometry && x.geometry.attributes.position) verts += x.geometry.attributes.position.count; });
     }
     // -- the companion as a 3D actor (troll3d.js). The life engine of the page says where it is and what it does; here it turns, walks, sits and looks --
+    // -- the face of the shield of the rank: a mesh of its own on the home (the island itself is kept from visit to visit; the face is made for this visit) --
+    var crestG = null;
+    function crestDrop() { if (crestG) { if (crestG.parent) crestG.parent.remove(crestG); crestG.children[0].geometry.dispose(); crestG = null; } }
+    function crestMake() {
+      crestDrop(); if (!world) return;
+      world.children.filter(function (c) { return c.userData && c.userData.crest; }).forEach(function (c) { world.remove(c); });
+      crestG = new THREE.Group(); crestG.userData.crest = 1; crestG.add(crestFace(HOME)); crestG.applyMatrix4(TR(L.tent[0], 0, L.tent[1], L.tent[2], L.tent[3])); world.add(crestG);
+      CR.mat.color.set(TINT[SKY] || TINT.day); crestSet(o.crest, function () { dirty = true; kick(); });
+    }
     function trollDrop() { if (troll) { if (troll.root.parent) troll.root.parent.remove(troll.root); troll.onDirty = null; troll = null; } }
     function trollMake() {
       trollDrop(); if (!window.Troll3D || !o.spec || TIER >= 4 || RM || !world) return; var t0 = performance.now();
@@ -558,7 +591,7 @@ var TrollCamp3D = (function () {
       if (keep && shown && !sh.lost() && canvas.parentNode === view) { try { R.render(scene, cam); var c = document.createElement('canvas'); c.className = 'm3c'; c.width = canvas.width; c.height = canvas.height; c.style.cssText = canvas.style.cssText; c.getContext('2d').drawImage(canvas, 0, 0); view.replaceChild(c, canvas); } catch (e) { hide(); } }
       else { hide(); if (canvas.parentNode === view) view.removeChild(canvas); }
       if (parts) { parts.forEach(function (g) { g.forEach(function (x) { x[0].visible = x[1]; }); }); parts = null; }
-      petsDrop(); trollDrop(); props.forEach(function (h) { if (h.m.parent) h.m.parent.remove(h.m); }); props = [];
+      petsDrop(); trollDrop(); crestDrop(); props.forEach(function (h) { if (h.m.parent) h.m.parent.remove(h.m); }); props = [];
       if (world) { scene.remove(world); world = null; }                                          // (the island and the actors stay for the next visit: KEEP, ACT3)
       Object.keys(pgeo).forEach(function (k) { pgeo[k].dispose(); }); pgeo = {};
       if (fireL) fireL.intensity = 0; sh.hemi.intensity = hemi0; R.clippingPlanes = clipOff; R.setScissorTest(false);
@@ -592,7 +625,7 @@ var TrollCamp3D = (function () {
       step(0, performance.now()); R.shadowMap.needsUpdate = true; draw(); kick(); return false;
     }
     function soon(f) { try { var c = new MessageChannel(); c.port1.onmessage = function () { c.port1.close(); f(); }; c.port2.postMessage(0); } catch (e) { setTimeout(f, 0); } }   // the next task, without the wait a timer gets while a page is still loading its pictures
-    var STG = [build, function () { trollMake(); petMake(0); petMake(1); firstPrep(); }, firstPart];   // (the island; the actors, which are small; the picture, part by part)
+    var STG = [build, function () { crestMake(); trollMake(); petMake(0); petMake(1); firstPrep(); }, firstPart];   // (the island; the actors, which are small; the picture, part by part)
     function stage(i) { // one part of the build in a task of its own; the page (and the cover of the transition) goes on between the parts
       if (dead) return; var again = false;
       try { again = STG[i]() === true; } catch (e) { if (window.console) console.warn('camp3d', e); fail('error'); return; }
@@ -607,5 +640,5 @@ var TrollCamp3D = (function () {
     if (o.staged) soon(function () { stage(0); }); else { stage(0); if (dead) return null; }
     return self;
   }
-  return { attach: attach, drop: function () { keepDrop(); actDrop(); }, HOMES: HOMES, home: home, homeGeom: homeGeom, homeCrest: homeCrest };
+  return { attach: attach, drop: function () { keepDrop(); actDrop(); }, HOMES: HOMES, home: home, homeGeom: homeGeom, homeCrest: homeCrest, crestFace: crestFace, crestSet: crestSet };
 })();

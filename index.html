@@ -633,8 +633,12 @@ button.gsub.xopen{display:inline-flex;align-items:center;gap:4px;border:0;font:i
 .brow .rkf{--fs:40px}
 .brow .bsum{min-width:34px;text-align:center;font-weight:800;font-size:1.1em;direction:ltr;font-variant-numeric:tabular-nums}
 .rklad .rk{--rs:34px}
-.campv>.hcrest{position:absolute;z-index:2;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(20,14,50,.45))}
-.campv.c3w>.hcrest{opacity:0}
+/* the emblem of the rank on the home. On the 3D island it is a part of the model of the home (camp3d.js: a great shield over the door, with the picture of the
+   rank on its face) and .hcrest is only the place of its tap: nothing is drawn over the building. On the flat camp it is a small picture on the shield of the
+   picture of the home, with no tap of its own (the plate on the companion, .frank, opens the ladder there). */
+.campv>.hcrest{position:absolute;z-index:2;border-radius:50%;pointer-events:none}
+.campv.c3on>.hcrest{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}.campv.c3on>.hcrest>*{visibility:hidden}
+.campv.c3w>.hcrest{opacity:0}.campv.c3on .frank,.campv.c3w .frank{display:none}
 .rklad{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:2px 14px 2px 6px;border-radius:999px;background:#fff;color:#2e2350;font-weight:700;font-size:15px;box-shadow:0 3px 0 rgba(46,35,80,.25);white-space:nowrap}
 @media (max-width:420px){.brow{gap:6px;padding:3px 8px}.brow .bx,.brow .bs{min-width:40px;font-size:12px}.brow .bp{min-width:22px}}
 /* the ladder of the ranks: my place on top, then all fourteen, each in its own colour (nothing is greyed: the far ones are what to wish for) */
@@ -8065,7 +8069,7 @@ var TrollModels = (function () {
       try {
         var V = campView(w.cfg); if (!V) { campFlat(); return; }
         if (cinst) { var o = cinst; cinst = null; o.dispose(); }
-        w.Vc = V; cinst = window.TrollCamp3D.attach(w.cfg.view, { V: V, L: CAMP3, q: q ? +q[1] : null, auto: !sandbox || /[#&]probe=1/.test(hash), rm: reduced, soft: /[#&]m3soft=1/.test(hash), t0: w.t0, skip: V.skip, troll: w.cfg.troll, home: L.homeOf(state), pets: petActors(buddyId()), spec: /[#&]troll3=0/.test(hash) ? null : w.cfg.spec, staged: true,
+        w.Vc = V; cinst = window.TrollCamp3D.attach(w.cfg.view, { V: V, L: CAMP3, q: q ? +q[1] : null, auto: !sandbox || /[#&]probe=1/.test(hash), rm: reduced, soft: /[#&]m3soft=1/.test(hash), t0: w.t0, skip: V.skip, troll: w.cfg.troll, home: L.homeOf(state), crest: w.cfg.crest, pets: petActors(buddyId()), spec: /[#&]troll3=0/.test(hash) ? null : w.cfg.spec, staged: true,
           onReady: function (i) { if (cw === w && cur === w.el) { w.cfg.stage({ V: w.Vc, inst: i }); w.V = w.Vc; mist(w.cfg.view, false); if (!TM.camp) { TM.camp = Math.round(performance.now() - w.t0); TM.campT = i.stats().t; } TM.campLast = Math.round(performance.now() - w.t0); requestAnimationFrame(function () { if (cw === w) campLay(); }); } campDone(); }, onHide: function () { if (cw === w) w.cfg.stage(null); }, onFlat: function () { cinst = null; no = true; if (cw === w) campFlat(); else campDone(); }, onPet: w.cfg.onPet });
         if (!cinst) { no = true; campFlat(); }
       } catch (e) { var i = cinst; cinst = null; no = true; try { if (i) i.dispose(); } catch (e2) {} campFlat(); }
@@ -8375,8 +8379,9 @@ var TrollModels = (function () {
       var tentE = L.homeOf(state) === 'tent' ? mapImg(ART.tent, 'ctent') : homePic(L.homeOf(state), 'ctent'), fireE = h('span', { class: 'cfire', 'aria-hidden': 'true' }, mapImg(ART.fire)), petE = PETS.el(bs, 0, 'cpet'), pet2E = PETS.el(bs, 1, 'cpet');
       var cgE = h('div', { class: 'cground' }, dressB, tentE, pet2E, bud, fireE, petE); // from the start of the row: the dressing room, the tent, the companion, the fire, the pet
       var campV = h('div', { class: 'campv' }, bubble, cgE); grid.appendChild(campV);
-      // the emblem of my rank on my home, as a part of it, on the tent too (Yaniv, 2026-12-14); screens with no home show no emblem. campLife places it (crestLay)
-      var crestE = state.owned.length ? rankBadge(rankNow().n) : null; if (crestE) { crestE.classList.add('hcrest'); campV.appendChild(crestE); }
+      // the emblem of my rank is a part of my home, on the tent too (Yaniv, 2026-12-14: "the shield must be part of the design of the structure"). On the 3D island
+      // the model of the home carries it (M3.camp gets its picture: rankCrestUrl) and crestE is the place of its tap, which opens the ladder of the ranks; on the flat camp crestE is a small picture on the picture of the home (campLife: crestLay)
+      var crestN = rankNow().n, crestE = rankBadge(crestN, 'button'); crestE.classList.add('hcrest'); campV.appendChild(crestE); crestE.addEventListener('click', function (e) { e.stopPropagation(); sfx.tap(); ranks(); });
 
       // the one big button, and the smaller choices
       if (nb) nb.classList.add('cgo');
@@ -8475,7 +8480,7 @@ var TrollModels = (function () {
       if (st) st.start(el);
       life = campLife(el, { cg: cgE, bud: bud, walk: walk, crest: crestE, home: L.homeOf(state), tent: tentE, fire: fireE, pet: petE || pet2E, pets: [petE, pet2E].filter(Boolean), paint: paint, id: mine, item: !!bs.handE, hello: !swap, off: !!dbgTrick, pets3: petActors(mine).length, view: campV, bub: bubble, heart: heart, grid: grid });
       if (sandbox) tv.life = life;
-      M3.camp(el, { el: el, view: campV, bud: bud, bub: bubble, dress: dressB, jour: jour, stage: life.stage, troll: life.actor.state, spec: bs0, onPet: function () { life.go('pet'); } }); // task "camp3d": the island in 3D, when the device can
+      M3.camp(el, { el: el, view: campV, bud: bud, bub: bubble, dress: dressB, jour: jour, crest: rankCrestUrl(crestN), stage: life.stage, troll: life.actor.state, spec: bs0, onPet: function () { life.go('pet'); } }); // task "camp3d": the island in 3D, when the device can
       if (life.on) [[tentE, 'tent'], [fireE, 'fire'], [petE, 'pet'], [pet2E, 'pet']].forEach(function (x) { if (x[0]) { x[0].classList.add('lft'); x[0].addEventListener('click', function () { life.go(x[1]); }); } }); // a tap on the tent, the fire or the pet sends the troll there
     });
   }
@@ -8576,6 +8581,7 @@ var TrollModels = (function () {
     }
     var petHit = on && o.pet ? h('span', { class: 'lfhit', 'aria-hidden': 'true', on: { click: function () { api.go('pet'); } } }) : null; if (petHit) front.appendChild(petHit);
     cg.insertBefore(back, cg.firstChild); cg.appendChild(front); decor();
+    if (o.crest) { if (o.tent) o.tent.addEventListener('load', crestLay); [400, 1200].forEach(function (ms) { later(function () { if (cur === el) crestLay(); }, ms); }); } // (the picture of the home comes late, and the screen moves as it enters)
     var onSize = function () { if (cur !== el) { removeEventListener('resize', onSize); return; } decor(); if (relay3()) return; if (on && !frozen) { stopHere(); put(homeP(), 0); inside = false; P(campMood()); idle(); } };
     addEventListener('resize', onSize);
     // task "camp3d": the same life on the 3D ground. V3 is the camera (campView), G3 the 3D picture (null in the layout check and before it has come). A spot is
@@ -8627,16 +8633,17 @@ var TrollModels = (function () {
       var nv = campView({ el: el, view: view, bud: bud, bub: o.bub, dress: view.querySelector('.cdress'), jour: o.grid && o.grid.querySelector('.cjour') }); if (nv) api.stage({ V: nv, inst: null }); return !!nv;
     }
     if (window.ResizeObserver) { var roT = 0, ro3 = new ResizeObserver(function () { if (cur !== el) { ro3.disconnect(); return; } clearTimeout(roT); roT = later(function () { if (!V3 && !frozen) decor(); if (!frozen) relay3(); }, 80); }); ro3.observe(view); ro3.observe(bud); if (o.bub) ro3.observe(o.bub); (o.pets || []).forEach(function (pe) { ro3.observe(pe); }); }
-    // the emblem of the rank on the home. On the 3D island: on the plaque that the model of the home has over its door (TrollCamp3D.homeCrest: the middle
-    // of the plaque and its width, in the home's own units), drawn by the camp view. On the flat camp: on the upper part of the picture of the home.
+    // the emblem of the rank on the home. On the 3D island the shield is in the model (TrollCamp3D.homeCrest: the middle of its face, its width and its tilt, in
+    // the home's own units) and the element is the place of its tap, 48 px at least. On the flat camp: a small picture on the shield of the picture of the
+    // home (CREST_PIC: the middle and the half width of the shield in that picture, measured by tools/homes-gallery.html crestPic; the tent is the drawing of the map).
     function crestLay() {
+      var CREST_PIC = { tent: [0.5, 0.4, 0.15], hut: [0.594, 0.431, 0.2], wood: [0.597, 0.401, 0.245], stone: [0.598, 0.393, 0.246], stone2: [0.598, 0.393, 0.246], castle: [0.591, 0.387, 0.255], palace: [0.589, 0.386, 0.244], ship: [0.54, 0.352, 0.19] };
       var e = o.crest; if (!e) return;
       var vr = R(o.view), x, y, sz; if (!vr) return;
       if (V3) {
-        var hc = window.TrollCamp3D && window.TrollCamp3D.homeCrest ? window.TrollCamp3D.homeCrest(o.home) : null, p = hc && hc.p ? hc.p : o.home === 'tent' ? [0, 1.75, 0.5] : [0, 1.9, 0.95], sc = CAMP3.tent[3], g = c3tl(p[0], p[2]), q = V3.p(g[0], p[1] * sc, g[1]);
-        x = V3.left + q[0]; y = V3.top + q[1]; sz = (hc && hc.d ? hc.d : 0.62) * sc * q[2];
-      } else { var t = R(o.tent); if (!t || !t.width) { e.style.display = 'none'; return; } x = t.left - vr.left + t.width / 2; y = t.top - vr.top + t.height * .34; sz = t.height * .36; }
-      sz = Math.max(36, Math.min(84, sz * 1.5)); // a little wider than its plaque: the emblem is the face of the home
+        var hc = window.TrollCamp3D.homeCrest(o.home), p = hc.p, sc = CAMP3.tent[3], g = c3tl(p[0], p[2]), q = V3.p(g[0], p[1] * sc, g[1]);
+        x = V3.left + q[0]; y = V3.top + q[1]; sz = Math.max(48, hc.d * sc * q[2]);
+      } else { var t = R(o.tent), cp = CREST_PIC[o.home] || CREST_PIC.tent; if (!t || !t.width) { e.style.display = 'none'; return; } x = t.left - vr.left + t.width * cp[0]; y = t.top - vr.top + t.height * cp[1]; sz = t.width * cp[2] * 2; }
       e.style.display = ''; e.style.setProperty('--rs', sz.toFixed(1) + 'px'); e.style.left = (x - sz / 2).toFixed(1) + 'px'; e.style.top = (y - sz / 2).toFixed(1) + 'px';
     }
     api.stage = function (st3) { // the 3D picture has come (or has gone): the troll glides to the home spot of that ground, and the life goes on there
@@ -12402,6 +12409,13 @@ var TrollModels = (function () {
   })();
   // ---------- ranks (L.RANKS): the plate, the frame around a troll, the ladder that everybody can see, and the celebration of a new rank ----------
   function rankNow() { return L.rankOf(L.rankScore(state)); }
+  // the emblem of rank n as an image that stands alone (a data: address of an SVG): the colours of the plate, which the page gives by the class rkN, are written into it. For the shield of the home on the 3D island (TrollCamp3D.attach: crest)
+  var CRESTU = {};
+  function rankCrestUrl(n) {
+    if (CRESTU[n]) return CRESTU[n];
+    var p = h('span', { class: 'rk rk' + n }); document.body.appendChild(p); var cs = getComputedStyle(p), sv = RankArt.svg(n).replace(/var\(--([a-z])\)/g, function (m, k) { return cs.getPropertyValue('--' + k).trim() || '#999'; }); p.remove();
+    return CRESTU[n] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sv.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" '));
+  }
   function rankBadge(n, tag) { var b = h(tag || 'span', { class: 'rk rk' + n, 'data-rk': n, html: RankArt.svg(n) }); b.setAttribute(tag ? 'aria-label' : 'title', 'דַּרְגָּה ' + n + ': ' + L.RANKS[n - 1].name); if (!tag) b.setAttribute('role', 'img'); return b; }
   function rankFrame(n, svg) { return h('span', { class: 'rkf rk' + n, 'data-rk': n }, h('span', { class: 'in', html: svg }), rankBadge(n)); }
   // the one-shot of an emblem (the plate pops, the object does its move); live: afterwards it keeps the quiet idle (for the ONE main emblem of a screen)

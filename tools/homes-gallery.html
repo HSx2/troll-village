@@ -16,7 +16,7 @@ var sun = new THREE.DirectionalLight('#fff4dc', 0.72); sun.position.set(-6, 10, 
 var sc = sun.shadow.camera; sc.left = -16; sc.right = 16; sc.top = 10; sc.bottom = -10; sc.near = 1; sc.far = 40; sun.shadow.bias = -0.0015; scene.add(sun);
 var ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 40).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#7fd66a' })); ground.receiveShadow = true; scene.add(ground);
 var meshes = {};
-function put(kind, x) { var m = new THREE.Mesh(TrollCamp3D.homeGeom(kind), mat); m.position.x = x; m.rotation.y = ry; m.castShadow = m.receiveShadow = true; scene.add(m); meshes[kind] = m; return m; }
+function put(kind, x) { var m = new THREE.Mesh(TrollCamp3D.homeGeom(kind), mat); m.position.x = x; m.rotation.y = ry; m.castShadow = m.receiveShadow = true; m.add(TrollCamp3D.crestFace(kind)); scene.add(m); meshes[kind] = m; return m; }   // (with the face of its shield: a plain star here, or the picture of #crest=<address>)
 var cam = new THREE.PerspectiveCamera(30, 1, 0.1, 200), tris = {};
 function shot(w, h) { R.setPixelRatio(1); R.setSize(w, h, false); R.domElement.style.width = w + 'px'; R.domElement.style.height = h + 'px'; cam.aspect = w / h; cam.updateProjectionMatrix(); R.render(scene, cam); }
 function view(tx, ty, dist, pitch) { cam.position.set(tx, ty + Math.sin(pitch) * dist, Math.cos(pitch) * dist); cam.lookAt(tx, ty, 0); }
@@ -29,7 +29,11 @@ if (ico) {            // one home alone, no ground: the picture of the shop
 }
 HOMES.forEach(function (k) { var g = meshes[k] ? meshes[k].geometry : null; if (g) tris[k] = g.index.count / 3; });
 window.tris = tris;
+// where the face of the shield is in the picture of the shop of a home: [x, y, width] as parts of the picture (the flat camp puts the emblem of the rank there)
+window.crestPic = function (kind) { window.icon(kind); var m = meshes[kind], f = m.children[0]; m.updateMatrixWorld(true); var c = new THREE.Vector3().setFromMatrixPosition(f.matrixWorld), r = f.geometry.parameters.radius, e = c.clone().add(new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion).multiplyScalar(r));
+  c.project(cam); e.project(cam); return [+(c.x / 2 + 0.5).toFixed(3), +(0.5 - c.y / 2).toFixed(3), +(e.x - c.x).toFixed(3)]; };
 window.boxes = function () { var o = {}; HOMES.forEach(function (k) { var g = TrollCamp3D.homeGeom(k); g.computeBoundingBox(); var b = g.boundingBox; o[k] = [b.min.x, b.max.x, b.min.z, b.max.z, b.max.y].map(function (v) { return +v.toFixed(2); }).concat(g.index.count / 3); }); return o; };   // the footprint, the height and the triangles of every home
 window.icon = function (kind) { Object.keys(meshes).forEach(function (k) { scene.remove(meshes[k]); }); meshes = {}; document.body.style.background = 'none'; ground.visible = false; put(kind, 0); cam.fov = 24; view(0, 1.62, 12.3, 0.42); shot(256, 256); return R.domElement.toDataURL('image/png'); };
+var cu = (/[#&]crest=([^&]+)/.exec(hash) || [])[1]; if (cu) TrollCamp3D.crestSet(decodeURIComponent(cu), function () { R.render(scene, cam); });
 document.title = 'ready';
 </script></html>
