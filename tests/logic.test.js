@@ -242,7 +242,7 @@ console.log(n + ' test groups passed');
 t('prize accessories: one new item each time until all are collected', () => {
   const s = L.newState(); let k = 0;
   for (;;) { const it = L.rollItem(s.items, Math.random); if (!it) break; assert(!s.items.includes(it)); s.items.push(it); k++; }
-  assert.strictEqual(s.items.length, L.ITEMS.filter(it => !it.off && it.price <= 60).length); assert(k >= 10); // every item of the cheap half of the shop (the price ladder): the dear things are never handed out
+  assert.strictEqual(s.items.length, L.ITEMS.filter(it => !it.off && it.price <= 30).length); assert(k >= 10); // every item of the cheap half of the shop (the price ladder): the dear things are never handed out
   const ld = L.loadState('{"items":["wand","wand","bogus",5]}');
   assert.deepStrictEqual(Array.from(ld.items), ['none', 'bow', 'wand']);
   for (let i = 0; i < 200; i++) assert(L.ACCESSORIES.indexOf(L.trollFromId(i).acc) < 6);
@@ -293,7 +293,7 @@ t('shop: catalogue, buying, chest rewards', () => {
   assert.strictEqual(L.buy(s, 'unicorn').ok, false);           // too expensive
   assert.strictEqual(L.buy(s, 'bow').ok, false);               // already owned
   assert.strictEqual(L.buy(s, 'nope').ok, false);
-  const r = L.buy(s, 'ball'); assert(r.ok && r.state.coins === 5 && r.state.items.includes('ball') && s.coins === 45 && !s.items.includes('ball'));
+  const r = L.buy(s, 'ball'); assert(r.ok && r.state.coins === 25 && r.state.items.includes('ball') && s.coins === 45 && !s.items.includes('ball'));
   assert.strictEqual(L.buy(r.state, 'ball').ok, false);        // cannot buy twice
   let prev = 0;
   for (let st = 0; st <= 10; st++) { const w = L.roundReward(st); assert(w.coins >= prev && w.coins >= 10); prev = w.coins; }
@@ -302,29 +302,29 @@ t('shop: catalogue, buying, chest rewards', () => {
   // fixed prices: an item costs its own price, however many items the player already has (it used to rise 5% with every purchase)
   let p = L.newState(), before = L.priceOf(p, 'dragon'); p.coins = 100000;
   assert.strictEqual(L.priceOf(p, 'bow'), 0); assert.strictEqual(L.priceOf(p, 'nope'), 0); assert.strictEqual(before, 100);
-  const base = { apple: 10, ball: 40, flower: 25, crown: 270, tophat: 170, unicorn: 90, whale: 88, cup: 400, chick: 150, puppy: 300, kitty: 300, monkey: 400, croc: 600, elephant: 800, lion: 1000 }; // the price ladder (a pet that is no longer sold keeps its old price)
+  const base = { apple: 5, ball: 20, flower: 10, crown: 140, tophat: 85, unicorn: 90, whale: 88, cup: 190, chick: 75, puppy: 150, kitty: 150, monkey: 200, croc: 300, elephant: 400, lion: 500 }; // the price ladder (a pet that is no longer sold keeps its old price)
   for (const k in base) assert.strictEqual(L.priceOf(p, k), base[k], k);
   let spent = 0;
   for (const it of L.ITEMS.filter(i => i.price > 0 && i.id !== 'dragon')) { const c = L.priceOf(p, it.id); assert.strictEqual(c, it.price, it.id); const b = L.buy(p, it.id); assert(b.ok && b.state.coins === p.coins - c); p = b.state; spent += c; }
   assert.strictEqual(L.priceOf(p, 'dragon'), before, 'the last item costs what it cost at the start');
   assert.strictEqual(spent, L.ITEMS.filter(i => i.id !== 'dragon').reduce((a, i) => a + i.price, 0));
   // items that do something: victory moves and celebrations. None of them is a hat, and none touches coins, stars or exercises
-  // the price ladder: about half of what is sold costs 10 to 60, the rest climbs to 700, the living animals are dear and the lion (1000) is the dearest thing
-  const sold = L.ITEMS.filter(i => i.price > 0 && L.forSale(i.id) && i.slot !== 'home'), cheap = sold.filter(i => i.price <= 60);
+  // the price ladder: about half of what is sold costs 5 to 30, the rest climbs to 350, the living animals are dear and the lion (500) is the dearest thing (14.12.2026: every price was cut to half)
+  const sold = L.ITEMS.filter(i => i.price > 0 && L.forSale(i.id) && i.slot !== 'home'), cheap = sold.filter(i => i.price <= 30);
   assert(cheap.length >= sold.length * 0.45 && cheap.length <= sold.length * 0.55, 'the cheap half: ' + cheap.length + ' of ' + sold.length);
-  assert.strictEqual(Math.min(...sold.map(i => i.price)), 10); assert.strictEqual(Math.max(...sold.map(i => i.price)), 1000);
-  assert.strictEqual(sold.filter(i => i.price === 1000).map(i => i.id).join(), 'lion'); assert(sold.filter(i => i.price > 700).every(i => i.slot === 'pet'));
-  assert(new Set(sold.filter(i => i.price > 60).map(i => i.price)).size >= 20, 'many steps on the way up');
-  assert(sold.reduce((a, i) => a + i.price, 0) > 12000, 'the whole shop costs more than the richest player has');
+  assert.strictEqual(Math.min(...sold.map(i => i.price)), 5); assert.strictEqual(Math.max(...sold.map(i => i.price)), 500);
+  assert.strictEqual(sold.filter(i => i.price === 500).map(i => i.id).join(), 'lion'); assert(sold.filter(i => i.price > 350).every(i => i.slot === 'pet'));
+  assert(new Set(sold.filter(i => i.price > 30).map(i => i.price)).size >= 20, 'many steps on the way up');
+  assert(sold.reduce((a, i) => a + i.price, 0) > 7500, 'the whole shop (without the homes) still costs thousands');
   for (let i = 1; i < L.ITEMS.length; i++) assert(L.ITEMS[i].price >= L.ITEMS[i - 1].price, 'the catalogue is in the order of the prices');
-  // the homes of the troll: seven of them, 500 to 5000, each dearer than the one before; the tent is free and is not an item. The chosen home is
+  // the homes of the troll: seven of them, 250 to 2500, each dearer than the one before; the tent is free and is not an item. The chosen home is
   // state.fx.home: only an owned one counts, it survives a reload, and a save without it has the tent
   const homes = L.ITEMS.filter(i => i.slot === 'home');
-  assert.strictEqual(homes.map(i => i.id).join(), 'hut,wood,stone,stone2,castle,palace,ship'); assert.strictEqual(homes.map(i => i.price).join(), '500,800,1200,1800,2700,3800,5000');
+  assert.strictEqual(homes.map(i => i.id).join(), 'hut,wood,stone,stone2,castle,palace,ship'); assert.strictEqual(homes.map(i => i.price).join(), '250,400,600,900,1350,1900,2500');
   assert(!L.ITEM.tent); assert.strictEqual(L.homeOf(L.newState()), 'tent'); assert.strictEqual(L.homeOf(L.loadState('{}')), 'tent');
-  let hs = L.newState(); hs.coins = 2699; assert(!L.buy(hs, 'castle').ok); hs = L.setFx(hs, 'home', 'castle'); assert.strictEqual(L.homeOf(hs), 'tent', 'a home that is not owned is never chosen');
-  hs.coins = 3500; let hb = L.buy(hs, 'castle'); assert(hb.ok && hb.state.coins === 800); hs = L.setFx(hb.state, 'home', 'castle'); assert.strictEqual(L.homeOf(hs), 'castle');
-  hs = L.loadState(JSON.stringify(hs)); assert.strictEqual(L.homeOf(hs), 'castle'); assert(hs.items.includes('castle')); assert.strictEqual(hs.coins, 800);
+  let hs = L.newState(); hs.coins = 1349; assert(!L.buy(hs, 'castle').ok); hs = L.setFx(hs, 'home', 'castle'); assert.strictEqual(L.homeOf(hs), 'tent', 'a home that is not owned is never chosen');
+  hs.coins = 3500; let hb = L.buy(hs, 'castle'); assert(hb.ok && hb.state.coins === 2150); hs = L.setFx(hb.state, 'home', 'castle'); assert.strictEqual(L.homeOf(hs), 'castle');
+  hs = L.loadState(JSON.stringify(hs)); assert.strictEqual(L.homeOf(hs), 'castle'); assert(hs.items.includes('castle')); assert.strictEqual(hs.coins, 2150);
   hb = L.buy(hs, 'hut'); hs = L.setFx(hb.state, 'home', 'hut'); assert.strictEqual(L.homeOf(hs), 'hut'); assert(hs.items.includes('castle'), 'the home of before stays owned');
   hs = L.setFx(hs, 'home', ''); assert.strictEqual(L.homeOf(hs), 'tent'); assert.strictEqual(L.homeOf(L.loadState(JSON.stringify({ v: 4, items: ['castle'], fx: { home: 'lion' } }))), 'tent');
   for (let k = 0; k < 400; k++) { const g = L.rollItem([], Math.random); assert(!g || L.ITEM[g].slot !== 'home', 'the gift never brings a home'); }

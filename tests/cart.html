@@ -77,18 +77,18 @@ function hasPic(el, cp) { return !!el.querySelector('image[href$="' + cp + '.png
     check(L.priceOf({ items: ['none', 'bow'] }, 'unicorn') === 90 && L.priceOf({ items: L.ITEMS.map(function (it) { return it.id; }) }, 'unicorn') === 90, 'the price of an item does not depend on how many items are owned');
     c = find(x, 'gamepad'); var uni = c.querySelector('.cpr').textContent;
     c = find(x, 'guitar'); before = coins(x);
-    check(/190/.test(c.querySelector('.cpr').textContent) && hasPic(c, '1f3b8') && !!c.querySelector('.cdo svg.ic'), 'the card shows the item itself, its price and the icon of what it does');
+    check(/95/.test(c.querySelector('.cpr').textContent) && hasPic(c, '1f3b8') && !!c.querySelector('.cdo svg.ic'), 'the card shows the item itself, its price and the icon of what it does');
     c.click();
     check(hasPic(q(x, '.cprev'), '1f3b8') && coins(x) === before && c.classList.contains('pick'), 'a tap tries the item on the troll, and nothing is paid yet');
-    b = qa(x, '.cbtn'); check(b.length === 1 && /190/.test(b[0].textContent), 'one button: buy, with the price');
+    b = qa(x, '.cbtn'); check(b.length === 1 && /95/.test(b[0].textContent), 'one button: buy, with the price');
     b[0].click();
     c = cardOf(x, 'guitar');
-    check(coins(x) === before - 190 && c.classList.contains('worn') && /שֶׁלִּי/.test(c.querySelector('.cpr').textContent), 'bought once for 190: owned and worn');
+    check(coins(x) === before - 95 && c.classList.contains('worn') && /שֶׁלִּי/.test(c.querySelector('.cpr').textContent), 'bought once for 95: owned and worn');
     check(find(x, 'gamepad').querySelector('.cpr').textContent === uni, 'the other prices did not move after a purchase');
     c = find(x, 'guitar'); c.click(); b = qa(x, '.cbtn'); check(b.length === 1, 'an owned and worn item: one button'); b[0].click();
-    check(!cardOf(x, 'guitar').classList.contains('worn') && !hasPic(q(x, '.cprev'), '1f3b8') && coins(x) === before - 190, 'taken off: still owned, no coins moved');
+    check(!cardOf(x, 'guitar').classList.contains('worn') && !hasPic(q(x, '.cprev'), '1f3b8') && coins(x) === before - 95, 'taken off: still owned, no coins moved');
     c = cardOf(x, 'guitar'); c.click(); b = qa(x, '.cbtn'); b[0].click();
-    check(cardOf(x, 'guitar').classList.contains('worn') && hasPic(q(x, '.cprev'), '1f3b8') && coins(x) === before - 190, 'worn again without paying again');
+    check(cardOf(x, 'guitar').classList.contains('worn') && hasPic(q(x, '.cprev'), '1f3b8') && coins(x) === before - 95, 'worn again without paying again');
     // what the demo player already owned is still owned and wearable: the kitten (worn), the top hat (worn), the scarf and the wand
     tab(x, 'pet'); check(/שֶׁלִּי/.test(find(x, 'kitty').querySelector('.cpr').textContent), 'an item owned before is still owned (kitten)');
     tab(x, 'acc'); c = find(x, 'scarf'); check(/שֶׁלִּי/.test(c.querySelector('.cpr').textContent), 'an accessory owned before is still owned (scarf)');
@@ -100,7 +100,7 @@ function hasPic(el, cp) { return !!el.querySelector('image[href$="' + cp + '.png
     await wait(1300);
     check(!q(x, '.cprev').classList.contains('mv-spin') && !q(x, '.cprev .troll.cheer'), 'the move is done once and stops');
     before = coins(x); qa(x, '.cbtn')[0].click();
-    check(coins(x) === before - 550 && cardOf(x, 'spin').classList.contains('worn'), 'the move is bought and chosen');
+    check(coins(x) === before - 280 && cardOf(x, 'spin').classList.contains('worn'), 'the move is bought and chosen');
     tab(x, 'party'); c = find(x, 'pstar'); var sparks = x.d.querySelectorAll('#fx .spark').length; c.click();
     check(x.d.querySelectorAll('#fx .spark').length > sparks, 'a tap on a celebration sets it off once');
     qa(x, '.cbtn')[0].click(); check(cardOf(x, 'pstar').classList.contains('worn'), 'the celebration is bought and chosen');
@@ -111,20 +111,20 @@ function hasPic(el, cp) { return !!el.querySelector('image[href$="' + cp + '.png
     var beside = function () { return [].map.call(q(x, '.cprev').querySelectorAll('svg.troll .p3'), function (g) { return g.getAttribute('data-k'); }).join(); }, tap1 = function () { b = qa(x, '.cbtn'); b[0].click(); };
     check(qa(x, '.citem').slice(0, 8).map(function (b) { return b.getAttribute('data-v'); }).join() === ',chick,puppy,kitty,monkey,croc,elephant,lion', 'pets: the seven living animals are the first cards, by price');
     check(['chick:bird', 'puppy:dog', 'kitty:cat', 'monkey:monkey', 'croc:croc', 'lion:lion', 'elephant:elephant'].every(function (p) { p = p.split(':'); var im = cardOf(x, p[0]).querySelector('img.p3s'); return im && new RegExp('assets/pets/' + p[1] + '_s\\.webp$').test(im.getAttribute('src')); }), 'pets: each of them shows its own picture');
-    check(/^600/.test(cardOf(x, 'croc').querySelector('.cpr').textContent.trim()) && /^300/.test(cardOf(x, 'puppy').querySelector('.cpr').textContent.trim()) && /^1000/.test(cardOf(x, 'lion').querySelector('.cpr').textContent.trim()), 'pets: the crocodile costs 600, the puppy 300 and the lion 1000 (the price ladder)');
+    check(/^300/.test(cardOf(x, 'croc').querySelector('.cpr').textContent.trim()) && /^150/.test(cardOf(x, 'puppy').querySelector('.cpr').textContent.trim()) && /^500/.test(cardOf(x, 'lion').querySelector('.cpr').textContent.trim()), 'pets: the crocodile costs 300, the puppy 150 and the lion 500 (the price ladder, cut to half)');
     check(worn() === 'kitty' && beside() === 'cat' && paws() === '1/2', 'pets: the kitten of before is the cat now, and one of the two places is taken (' + worn() + ' ' + beside() + ' ' + paws() + ')');
     before = coins(x); cardOf(x, 'puppy').click();
     check(beside() === 'cat,dog' && coins(x) === before && !!q(x, '.cprev .pstage .pt3[data-pet="puppy"]'), 'pets: a tap tries the dog on beside the cat, alive, and nothing is paid (' + beside() + ')');
     tap1();
-    check(worn() === 'kitty,puppy' && coins(x) === before - 300 && paws() === '2/2' && beside() === 'cat,dog', 'pets: bought: the troll has two pets (' + worn() + ' ' + paws() + ')');
+    check(worn() === 'kitty,puppy' && coins(x) === before - 150 && paws() === '2/2' && beside() === 'cat,dog', 'pets: bought: the troll has two pets (' + worn() + ' ' + paws() + ')');
     cardOf(x, 'lion').click();
     check(beside() === 'dog,lion' && worn() === 'kitty,puppy', 'pets: a third one is tried on in the place of the older one (' + beside() + ')');
     tap1();
-    check(worn() === 'lion,puppy' && coins(x) === before - 1300 && paws() === '2/2' && /שֶׁלִּי/.test(cardOf(x, 'kitty').querySelector('.cpr').textContent), 'pets: the lion took the place of the cat; the cat is still owned (' + worn() + ')');
+    check(worn() === 'lion,puppy' && coins(x) === before - 650 && paws() === '2/2' && /שֶׁלִּי/.test(cardOf(x, 'kitty').querySelector('.cpr').textContent), 'pets: the lion took the place of the cat; the cat is still owned (' + worn() + ')');
     cardOf(x, 'lion').click(); check(qa(x, '.cbtn').length === 1, 'pets: a chosen pet: one button'); tap1();
-    check(worn() === 'puppy' && beside() === 'dog' && coins(x) === before - 1300 && paws() === '1/2', 'pets: sent away: the dog stays, no coins moved (' + worn() + ' ' + beside() + ')');
+    check(worn() === 'puppy' && beside() === 'dog' && coins(x) === before - 650 && paws() === '1/2', 'pets: sent away: the dog stays, no coins moved (' + worn() + ' ' + beside() + ')');
     cardOf(x, 'kitty').click(); tap1();
-    check(worn() === 'kitty,puppy' && beside() === 'dog,cat' && coins(x) === before - 1300, 'pets: an owned pet joins again for free, as the newer of the two (' + beside() + ')');
+    check(worn() === 'kitty,puppy' && beside() === 'dog,cat' && coins(x) === before - 650, 'pets: an owned pet joins again for free, as the newer of the two (' + beside() + ')');
     var petCards = allCards(x).seen;
     check(petCards.join() === ',chick,puppy,kitty,monkey,croc,elephant,lion' && L.ITEMS.filter(function (it) { return it.off; }).length === 29, 'animals: the pets for sale are the seven living ones; none of the 29 flat pets is offered (' + petCards.length + ' cards)');
     cardOf(x, '').click();
@@ -157,8 +157,8 @@ function hasPic(el, cp) { return !!el.querySelector('image[href$="' + cp + '.png
     check(x.w.__tv.state.dress[5].face === 'shades' && hasPic(q(x, '.cprev'), '1f576') && find(x, 'shades').classList.contains('worn') && coins(x) === before, 'glasses: worn on the face (the slot of before), for free');
     c = find(x, 'scarf'); c.click(); qa(x, '.cbtn')[0].click(); find(x, 'shades');
     check(x.w.__tv.state.dress[5].face === 'shades' && x.w.__tv.state.dress[5].acc === 'scarf' && hasPic(q(x, '.cprev'), '1f576'), 'glasses: an accessory does not take the glasses off');
-    c = find(x, 'goggles'); check(/^50/.test(c.querySelector('.cpr').textContent.trim()), 'glasses: the price of the ladder (50)'); c.click(); qa(x, '.cbtn')[0].click();
-    check(x.w.__tv.state.dress[5].face === 'goggles' && coins(x) === before - 50 && x.w.__tv.state.dress[5].acc === 'scarf' && !find(x, 'shades').classList.contains('worn'), 'glasses: bought and worn in the place of the other glasses');
+    c = find(x, 'goggles'); check(/^25/.test(c.querySelector('.cpr').textContent.trim()), 'glasses: the price of the ladder (25)'); c.click(); qa(x, '.cbtn')[0].click();
+    check(x.w.__tv.state.dress[5].face === 'goggles' && coins(x) === before - 25 && x.w.__tv.state.dress[5].acc === 'scarf' && !find(x, 'shades').classList.contains('worn'), 'glasses: bought and worn in the place of the other glasses');
     c = find(x, 'goggles'); c.click(); qa(x, '.cbtn')[0].click(); check(x.w.__tv.state.dress[5].face === '' && x.w.__tv.state.dress[5].acc === 'scarf' && !hasPic(q(x, '.cprev'), '1f97d'), 'glasses: taken off by their own card; the accessory stays');
     x.f.remove();
     // the two pets beside the companion at the camp (living pictures), on a map, and sitting on the exercise screen
@@ -178,12 +178,12 @@ function hasPic(el, cp) { return !!el.querySelector('image[href$="' + cp + '.png
     check(c.querySelector('.cpr').classList.contains('cant') && !/🔒/.test(c.textContent) && !!q(x, '.cprev svg.troll .p3[data-k="elephant"]'), 'too dear: a normal card with a muted price, and it can still be tried on');
     b = qa(x, '.cbtn'); check(b.length === 1 && /חוֹסֶכֶת/.test(b[0].textContent), 'one button: I am saving for this');
     b[0].click();
-    check(!!cardOf(x, 'elephant').querySelector('.cgl') && /10/.test(q(x, '.kmsg').textContent) && /800/.test(q(x, '.kmsg').textContent) && coins(x) === 10, 'the goal is marked on the card, with coins out of price');
+    check(!!cardOf(x, 'elephant').querySelector('.cgl') && /10/.test(q(x, '.kmsg').textContent) && /400/.test(q(x, '.kmsg').textContent) && coins(x) === 10, 'the goal is marked on the card, with coins out of price');
     c = find(x, 'lion'); c.click(); qa(x, '.cbtn')[0].click();
     check(qa(x, '.cgl').length === 1 && !!cardOf(x, 'lion').querySelector('.cgl'), 'one goal at a time: the new one replaces the old one');
     x.d.querySelector('.screen.cart .top .icon[aria-label="חֲזָרָה לַכְּפָר"]').click(); await wait(500);
     var hb = x.d.querySelector('.screen.camp:not(.out) .dressb.hasgoal');
-    check(!!hb && /10\/1000/.test(hb.textContent) && /lion_s\.webp$/.test((hb.querySelector('img.p3s') || { getAttribute: function () { return ''; } }).getAttribute('src')), 'the camp shows the meter of the goal on the cart button: 10/76 and the picture');
+    check(!!hb && /10\/500/.test(hb.textContent) && /lion_s\.webp$/.test((hb.querySelector('img.p3s') || { getAttribute: function () { return ''; } }).getAttribute('src')), 'the camp shows the meter of the goal on the cart button: 10/76 and the picture');
     hb.click(); await wait(500);
     c = q(x, '.citem.pick'); check(!!c && c.getAttribute('data-v') === 'lion', 'one tap on the meter opens the cart on that item');
     x.f.remove();
@@ -247,9 +247,9 @@ function hasPic(el, cp) { return !!el.querySelector('image[href$="' + cp + '.png
   try { // ---- task "houses": a home is bought, stands behind the troll at once, is the chosen home, and the tent comes back when it is cancelled
     var hx = await frame('demo&s=dress&tab=10&coins=3000', 360, 640), hc, hb;
     hc = find(hx, 'castle'); hc.click(); hb = qa(hx, '.cbtn');
-    check(hb.length === 1 && /2700/.test(hb[0].textContent) && /castle\.png/.test(q(hx, '.cprev .chome').getAttribute('src')), 'a home that was tapped stands behind the troll, with one button: buy, with the price');
+    check(hb.length === 1 && /1350/.test(hb[0].textContent) && /castle\.png/.test(q(hx, '.cprev .chome').getAttribute('src')), 'a home that was tapped stands behind the troll, with one button: buy, with the price');
     hb[0].click();
-    check(coins(hx) === 300 && hx.w.TrollLogic.homeOf(hx.w.__tv.state) === 'castle' && cardOf(hx, 'castle').classList.contains('worn'), 'the castle is bought and is the home (' + coins(hx) + ' coins left)');
+    check(coins(hx) === 1650 && hx.w.TrollLogic.homeOf(hx.w.__tv.state) === 'castle' && cardOf(hx, 'castle').classList.contains('worn'), 'the castle is bought and is the home (' + coins(hx) + ' coins left)');
     find(hx, 'ship').click(); check(/חוֹסֶכֶת|חוֹסֵךְ/.test(qa(hx, '.cbtn')[0].textContent), 'a home that is too dear can be saved for');
     find(hx, 'castle').click(); qa(hx, '.cbtn')[0].click();
     check(hx.w.TrollLogic.homeOf(hx.w.__tv.state) === 'tent' && hx.w.__tv.state.items.indexOf('castle') >= 0 && /tent\.png/.test(q(hx, '.cprev .chome').getAttribute('src')), 'cancelled: the tent is back, the castle stays owned');

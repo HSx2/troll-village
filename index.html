@@ -6,7 +6,7 @@
 <title>עולם הטרולים</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#7fdcff">
-<meta name="version" content="1.4.2">
+<meta name="version" content="1.5.0">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/app/apple-180.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -5684,7 +5684,8 @@ var TrollLogic = (function () {
   // the other half climbs in steps that grow, 80 to 700; the living animals are the dearest things of the shop and the lion, at 1000, is the top.
   // (Before this the whole shop cost about 2,700 coins and children who had 4,000 to 7,000 could buy all of it; now it costs about 15,000.)
   // What a child already owns stays theirs and no coin is taken. A pet that is no longer sold (item.off) keeps its old price.
-  var PET_PRICE = { chick: 150, puppy: 300, kitty: 300, monkey: 400, croc: 600, elephant: 800, lion: 1000 }, PRICE_LOW = [10, 60], PRICE_HIGH = [80, 700];
+  // (14.12.2026: the children found the shop too dear; every price was cut to half: 5 to 30, 40 to 350, the pets 75 to 500, the homes 250 to 2500.)
+  var PET_PRICE = { chick: 75, puppy: 150, kitty: 150, monkey: 200, croc: 300, elephant: 400, lion: 500 }, PRICE_LOW = [5, 30], PRICE_HIGH = [40, 350];
   (function () {
     var rest = ITEMS.filter(function (it) { return it.price && it.slot !== 'pet'; }); // already in the order of the catalogue prices (a stable sort)
     var sold = rest.length + Object.keys(PET_PRICE).length, low = Math.min(rest.length, Math.round(sold / 2)), high = rest.length - low;
@@ -5700,7 +5701,7 @@ var TrollLogic = (function () {
   // The seven others are items of the slot "home" with their own fixed prices, outside the ladder above (HOME_PRICE, 500 to 5000: they are what a
   // child with thousands of coins saves for). The chosen one is state.fx.home (see FX_SLOTS): absent in older saves = the tent. The id of a home is
   // also the name of its 3D model (assets/map3d/camp3d.js, HOMES) and of its picture (assets/home/<id>.png).
-  var HOME_PRICE = { hut: 500, wood: 800, stone: 1200, stone2: 1800, castle: 2700, palace: 3800, ship: 5000 };
+  var HOME_PRICE = { hut: 250, wood: 400, stone: 600, stone2: 900, castle: 1350, palace: 1900, ship: 2500 };
   [['hut', 'צְרִיף'], ['wood', 'בֵּית עֵץ'], ['stone', 'בֵּית אֶבֶן'], ['stone2', 'בֵּית אֶבֶן מְפֹאָר'], ['castle', 'טִירָה'], ['palace', 'אַרְמוֹן'], ['ship', 'חֲלָלִית']].forEach(function (x) {
     var it = { slot: 'home', id: x[0], e: '', name: x[1], price: HOME_PRICE[x[0]] }; ITEMS.push(it); ITEM[it.id] = it;
   });
@@ -6617,7 +6618,7 @@ var TrollArt = (function () {
     { d: 'M100,98 C150,98 167,104 167,150 L167,200 C167,236 150,247 100,247 C50,247 33,236 33,200 L33,150 C33,104 50,98 100,98 Z', ear: -1, arm: -1 } // a block
   ];
   var EYE = [{}, { pr: 9.5 }, { lash: 1 }, { tall: 1.24 }, { iris: '#2f8de4', pr: 9.5 }, { iris: '#2fae55', pr: 9.5, lash: 1 }, { pr: 10.5, spark: 1 }];
-  var BROW = [{}, { w: 1.6 }, { w: .75, on: 1 }, { w: 1.7, on: 1, hair: 1 }, { w: 1.3, on: 1, len: 7 }], LIP = '#e0245e';
+  var BROW = [{}, { w: 1.6, on: 1 },{ w: .75, on: 1 }, { w: 1.7, on: 1, hair: 1 }, { w: 1.3, on: 1, len: 7 }], LIP = '#e0245e';
   function kindOf(v, n) { v = +v; return v > 0 && v < n && v === Math.floor(v) ? v : 0; }
   function heart(x, y, r) { return 'M' + n1(x) + ',' + n1(y + r) + ' C' + n1(x - r * 1.6) + ',' + n1(y - r * .1) + ' ' + n1(x - r * .7) + ',' + n1(y - r * 1.25) + ' ' + n1(x) + ',' + n1(y - r * .35) + ' C' + n1(x + r * .7) + ',' + n1(y - r * 1.25) + ' ' + n1(x + r * 1.6) + ',' + n1(y - r * .1) + ' ' + n1(x) + ',' + n1(y + r) + ' Z'; }
   function star5(x, y, r) { var d = '', i, a, q; for (i = 0; i < 10; i++) { a = -Math.PI / 2 + i * Math.PI / 5; q = i % 2 ? r * .45 : r; d += (i ? 'L' : 'M') + n1(x + Math.cos(a) * q) + ',' + n1(y + Math.sin(a) * q) + ' '; } return d + 'Z'; }
