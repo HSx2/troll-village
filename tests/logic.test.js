@@ -699,7 +699,7 @@ t('next step: always forward, from the newest open house; a ready bridge; never 
 t('village: a troll grows by finished rounds as the companion; state.grow is optional, cleaned, only grows, and touches nothing else', () => {
   const JV = x => JSON.parse(JSON.stringify(x));
   // 1. the ladder: 3, 4, 5, 6 more points; 18 rounds to level 5; nothing above it
-  assert.deepStrictEqual(Array.from(L.GROW_STEP), [3, 4, 5, 6]); assert.strictEqual(L.GROW_MAX, 18);
+  assert.deepStrictEqual(Array.from(L.GROW_STEP), [3, 4, 5, 6]); assert.strictEqual(L.GROW_TOP, 18); assert(L.GROW_MAX >= 9999);
   const lv = p => L.growLevel(p).level;
   assert.deepStrictEqual([0, 1, 2, 3, 6, 7, 11, 12, 17, 18, 19, 1e9].map(lv), [1, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5]);
   assert.deepStrictEqual(JV(L.growLevel(0)), { level: 1, points: 0, done: 0, need: 3 });
@@ -715,7 +715,7 @@ t('village: a troll grows by finished rounds as the companion; state.grow is opt
   let o = JV(L.newState(2)); o.owned = [5, 42, 79, 1000]; o.buddy = 42;
   o.grow = { 5: 4, 42: 999, 79: 2.7, 1000: '6', 116: 9, x: 3, constructor: 5, '-1': 2 };
   let s = L.loadState(JSON.stringify(o));
-  assert.deepStrictEqual(JV(s.grow), { 5: 4, 42: 18, 79: 2 });
+  assert.deepStrictEqual(JV(s.grow), { 5: 4, 42: 999, 79: 2 });
   o.grow = { 5: 0, 42: -3, 79: 'a', 1000: null }; assert.strictEqual(L.loadState(JSON.stringify(o)).grow, undefined, 'nothing valid: the field stays missing');
   for (const junk of [null, 5, 'x', true, [], [1, 2], { 5: {} }, { 5: [3] }, { 5: NaN }]) { o.grow = junk; const g = L.loadState(JSON.stringify(o)); assert.strictEqual(g.grow, undefined, JSON.stringify(junk)); assert.strictEqual(g.v, 4); }
   o.grow = { 5: 4 }; o.owned = []; assert.strictEqual(L.loadState(JSON.stringify(o)).grow, undefined, 'a troll that is not owned has no points');
@@ -739,7 +739,24 @@ t('village: a troll grows by finished rounds as the companion; state.grow is opt
   r = L.growAdd(st, null); assert.strictEqual(r.state, st); r = L.growAdd(null, 5); assert.strictEqual(r.up, false);
   let cur = L.newState(2), ups = []; cur.owned = [5]; cur.buddy = 5;
   for (let i = 1; i <= 30; i++) { const before = L.growOf(cur, 5); r = L.growAdd(cur, 5); cur = r.state; assert(L.growOf(cur, 5) >= before, 'never down'); if (r.up) ups.push(i); }
-  assert.deepStrictEqual(ups, [3, 7, 12, 18], 'the level rises after 3, 7, 12 and 18 rounds'); assert.strictEqual(L.growOf(cur, 5), 18); assert.strictEqual(lv(L.growOf(cur, 5)), 5);
+  assert.deepStrictEqual(ups, [3, 7, 12, 18], 'the level rises after 3, 7, 12 and 18 rounds'); assert.strictEqual(L.growOf(cur, 5), 30, 'the points count on after level 5'); assert.strictEqual(lv(L.growOf(cur, 5)), 5);
+  // 5b. task "no ceiling": after level 5 the points are the stars of the troll and never stop. Levels 1 to 5 are as they were; the plate of the
+  // stars changes its look at 25, 50, 100 and 200, and from 300 on at every hundred, round and round; a new look is told once (tierUp)
+  for (let p = 0; p <= 18; p++) { let l = 1, q = p; for (const st of [3, 4, 5, 6]) if (q >= st) { q -= st; l++; } else break; assert.strictEqual(lv(p), l, 'level of ' + p); assert.strictEqual(L.growTier(p).n, p >= 18 ? 1 : 0); }
+  for (const p of [19, 25, 99, 100, 5000, 9999, 1e7]) assert.deepStrictEqual(JV(L.growLevel(p)), { level: 5, points: Math.min(p, L.GROW_MAX), done: 0, need: 0 });
+  const tn = p => L.growTier(p).n;
+  assert.deepStrictEqual([0, 17, 18, 24, 25, 49, 50, 99, 100, 199, 200, 299, 300, 399, 400, 1299, 1300].map(tn), [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 15, 16]);
+  assert.deepStrictEqual(JV(L.growTier(37)), { n: 2, points: 37, from: 25, next: 50, plate: 0 }); assert.deepStrictEqual(JV(L.growTier(730)), { n: 10, points: 730, from: 700, next: 800, plate: 5 });
+  assert.deepStrictEqual([300, 400, 1200, 1300, 2300].map(p => L.growTier(p).plate), [1, 2, 10, 1, 1], 'ten plates, round and round: no last step');
+  for (const junk of [null, undefined, 'x', NaN, -4, {}, [], true]) assert.strictEqual(tn(junk), 0, String(junk));
+  for (let p = 0, was = 0; p <= 3000; p++) { const t = L.growTier(p); assert(t.n >= was && t.points >= t.from && t.points < t.next, 'tier of ' + p); was = t.n; }
+  let vet = L.newState(2), told = []; vet.owned = [5]; vet.buddy = 5;
+  for (let i = 1; i <= 420; i++) { r = L.growAdd(vet, 5); vet = r.state; assert.strictEqual(L.growOf(vet, 5), i); assert.strictEqual(r.tier, tn(i)); if (r.tierUp) { told.push(i); assert(!r.up, 'never together with a level'); } }
+  assert.deepStrictEqual(told, [25, 50, 100, 200, 300, 400], 'a new look of the plate is told once, at its round');
+  const vback = L.loadState(JSON.stringify(vet)); assert.strictEqual(L.growOf(vback, 5), 420, 'the stars survive a reload'); assert.deepStrictEqual(JV(vback.grow), { 5: 420 });
+  assert.strictEqual(L.growOf(L.loadState(JSON.stringify(Object.assign(JV(vet), { grow: { 5: 18 } }))), 5), 18, 'an old save at the old top loads as it was: level 5, 18 stars');
+  assert.strictEqual(L.growOf(L.loadState(JSON.stringify(Object.assign(JV(vet), { grow: { 5: 1e9 } }))), 5), L.GROW_MAX, 'junk is cut at the sanity cap');
+  let capd = JV(vet); capd.grow = { 5: L.GROW_MAX }; assert.strictEqual(L.growOf(L.growAdd(capd, 5).state, 5), L.GROW_MAX);
   const dirty = JV(L.newState(2)); dirty.owned = [5]; dirty.grow = { 5: 3, 77: 9, junk: 'x' }; // not normalised by loadState
   assert.deepStrictEqual(JV(L.growAdd(dirty, 5).state.grow), { 5: 4 }, 'what is written is clean');
   // 6. the points change nothing but themselves: the same state with and without them gives the same game

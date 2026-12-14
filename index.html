@@ -2552,6 +2552,25 @@ body.toy .vil .vmap::before{inset:0 0 16px;border-radius:56px}
 /* the camp: the level stars of the companion, a small pill under the heart of the friendship */
 .fheart .gchip{position:absolute;top:calc(100% + 4px);inset-inline-end:0;height:20px;padding:0 5px;background:var(--surface);border-radius:var(--r-full);box-shadow:0 2px 0 rgba(46,35,80,.18)}
 body.toy .fheart .gchip .ic{width:12px;height:12px}
+/* task "no ceiling": the plate of the stars of a level-5 troll (a .hbadge: the looks of the house badges), and the halo of a veteran. Nothing moves. */
+.hbadge.gpl.g1 .hbp .ic{color:#f0a400}
+.vtr .gpl{margin-top:1px}
+.fheart .gchip.gpw{height:auto;padding:0;background:none;box-shadow:none;display:block;line-height:0}
+.vtr.vglow.vh1 .vta::before,.vbig.vglow.vh1 .vart::before{inset:-16% -30% -8%;background:radial-gradient(closest-side,rgba(255,255,255,1),rgba(226,234,248,.95) 52%,rgba(190,206,235,.5) 78%,rgba(190,206,235,0))}
+.vtr.vglow.vh2 .vta::before,.vbig.vglow.vh2 .vart::before{inset:-20% -36% -10%;background:radial-gradient(closest-side,rgba(255,250,190,1),rgba(255,204,60,.9) 50%,rgba(255,160,20,.45) 76%,rgba(255,160,20,0))}
+.vtr.vrays.vh2 .vta::after,.vbig.vrays.vh2 .vart::after{inset:-30% -48% -16%;background:repeating-conic-gradient(from -6deg,rgba(255,206,70,.95) 0 12deg,rgba(255,206,70,0) 12deg 30deg)}
+.cbud.vh1 .lfw::before,.cbud.vh2 .lfw::before{content:"";position:absolute;z-index:-1;left:-14%;right:-14%;top:-4%;bottom:2%;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(255,255,255,.95),rgba(196,222,255,.75) 55%,rgba(150,190,255,0))}
+.cbud.vh2 .lfw::before{background:radial-gradient(closest-side,rgba(255,250,190,1),rgba(255,204,60,.8) 55%,rgba(255,160,20,0))}
+/* the card: the plate now, the way, the next look */
+.vway.vtier{gap:var(--sp2);padding:0 var(--sp3);background:linear-gradient(#fff6cf,#ffe39a);direction:rtl}
+.vway.vtier .gpl{height:32px;min-width:32px;padding:0 9px}
+.vway.vtier .gpl .hbp,.vway.vtier .gpl .hbp img,.vway.vtier .gpl .hbp .ic{width:20px;height:20px}
+.vway.vtier .gpl .hbn{font-size:17px;line-height:20px}
+.vway.vtier .gpl.nx{height:26px;min-width:26px;padding:0 7px;opacity:.92}
+.vway.vtier .gpl.nx .hbn{font-size:14px}.vway.vtier .gpl.nx .hbp,.vway.vtier .gpl.nx .hbp img,.vway.vtier .gpl.nx .hbp .ic{width:16px;height:16px}
+.vbar{flex:1 1 72px;min-width:56px;max-width:150px;height:12px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 2px rgba(46,35,80,.3);overflow:hidden;display:block;direction:rtl}
+.vbar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(#ffd84d,#f0a400)}
+.egrow.eplate .gpl{height:30px;min-width:30px;padding:0 8px}.egrow.eplate .gpl .hbn{font-size:16px;line-height:20px}.egrow.eplate .gpl .hbp,.egrow.eplate .gpl .hbp img,.egrow.eplate .gpl .hbp .ic{width:19px;height:19px}
 /* the end of a round that raised the level of the companion: the companion with its new stars among the captions, and the button to the village */
 body.toy .endm .ecaps .banner.egrow{display:inline-flex;align-items:center;gap:var(--sp1);padding:0 var(--sp2);background:#fff6cf;border-radius:var(--r-s);vertical-align:middle}
 .egrow .gtp{display:block;flex:0 0 auto;width:22px;height:28px}
@@ -5763,7 +5782,20 @@ var TrollLogic = (function () {
   // at level 1 again. It is written only by growAdd (which only adds) and cleaned by growClean (only trolls the player owns,
   // whole points from 1 to GROW_MAX). Levels 1 to 5: the next level costs GROW_STEP more points (3, 4, 5, 6: 18 rounds to the top).
   // Nothing else reads it: not the exercises, not the coins, not what is open.
-  var GROW_STEP = [3, 4, 5, 6], GROW_MAX = 18;
+  // Task "no ceiling" (2026-12-14: a child complained that a troll stops collecting at level 5): the points keep counting after level 5.
+  // Levels 1 to 5 are exactly as before (GROW_TOP = 18 points is level 5 and stays level 5); GROW_MAX is only a sanity cap. The points of a
+  // level-5 troll are its stars, and growTier names the look of its plate: n = 0 under level 5 (the level stars, as before) · 1 from 18 (a plain
+  // plate) · 2 from 25 bronze · 3 from 50 silver · 4 from 100 gold · 5 from 200 the crown · 6, 7, 8... from 300 on, one more at every hundred:
+  // the crown stays and the plate under the number changes (plate 1..10, round and round), so there is no last step. from / next: where this
+  // step began and where the next one begins. The saved shape did not change (state.grow[id] = a number). An older page still cuts the number
+  // at 18 when it saves; pages are always asked from the network first, so that is a page that was left open.
+  var GROW_STEP = [3, 4, 5, 6], GROW_TOP = 18, GROW_MAX = 9999, GROW_TIER = [18, 25, 50, 100, 200, 300];
+  function growTier(points) {
+    var p = growPts(points), n = 0, from, next;
+    if (p >= 300) { n = 6 + Math.floor((p - 300) / 100); from = 300 + (n - 6) * 100; next = from + 100; }
+    else { while (p >= GROW_TIER[n]) n++; from = n ? GROW_TIER[n - 1] : 0; next = GROW_TIER[n]; }
+    return { n: n, points: p, from: from, next: next, plate: n >= 6 ? (n - 6) % 10 + 1 : 0 };
+  }
   function growPts(x) { return typeof x === 'number' && isFinite(x) && x >= 1 ? Math.min(GROW_MAX, Math.floor(x)) : 0; }
   function growOf(state, id) { var g = state && state.grow; return g && typeof g === 'object' && !Array.isArray(g) ? growPts(g[id]) : 0; }
   // level: 1..5 · done / need: the points gathered towards the next level and how many it costs (0 / 0 at level 5)
@@ -5778,15 +5810,16 @@ var TrollLogic = (function () {
     owned.forEach(function (id) { var p = growPts(raw[id]); if (p) { out[id] = p; any = true; } });
     return any ? out : null;
   }
-  // one finished round with this troll as the companion. Returns { state (a new one), was, level, up: the level rose }
+  // one finished round with this troll as the companion. Returns { state (a new one), was, level, up: the level rose, tier, tierUp: its plate
+  // changed its look (bronze and on: the plain plate of 18 comes with level 5, which is "up") }
   function growAdd(state, id) {
-    var was = growLevel(growOf(state, id)).level;
-    if (!state || !Array.isArray(state.owned) || state.owned.indexOf(id) < 0) return { state: state, was: was, level: was, up: false };
+    var was = growLevel(growOf(state, id)).level, tw = growTier(growOf(state, id)).n;
+    if (!state || !Array.isArray(state.owned) || state.owned.indexOf(id) < 0) return { state: state, was: was, level: was, up: false, tier: tw, tierUp: false };
     var s = {}, k, g = growClean(state.grow, state.owned) || {};
     for (k in state) s[k] = state[k];
     g[id] = Math.min(GROW_MAX, growOf(state, id) + 1); s.grow = g;
-    var now = growLevel(g[id]).level;
-    return { state: s, was: was, level: now, up: now > was };
+    var now = growLevel(g[id]).level, tn = growTier(g[id]).n;
+    return { state: s, was: was, level: now, up: now > was, tier: tn, tierUp: tn > tw && tn >= 2 };
   }
 
   // ---------- stage 6: the companion remembers, the friendship level and the travel journal (all pure) ----------
@@ -6062,7 +6095,7 @@ var TrollLogic = (function () {
     loadState: loadState, newState: newState, shuffle: shuffle, seeded: seeded, dayNum: dayNum,
     MEM_MAX: MEM_MAX, memEv: memEv, memAdd: memAdd, memFacts: memFacts, memTriggers: memTriggers, memLines: memLines, stageMemo: stageMemo, MEMO: MEMO,
     houseDone: houseDone, journey: journey, FRIEND: FRIEND, friend: friend, friendLines: friendLines, journal: journal,
-    GROW_STEP: GROW_STEP, GROW_MAX: GROW_MAX, growOf: growOf, growLevel: growLevel, growClean: growClean, growAdd: growAdd,
+    GROW_STEP: GROW_STEP, GROW_MAX: GROW_MAX, GROW_TOP: GROW_TOP, GROW_TIER: GROW_TIER, growTier: growTier, growOf: growOf, growLevel: growLevel, growClean: growClean, growAdd: growAdd,
     BODIES: BODIES, HAIR_COLORS: HAIR_COLORS, HAIR_STYLES: HAIR_STYLES, ACCESSORIES: ACCESSORIES
   };
 })();
@@ -8048,6 +8081,7 @@ var TrollModels = (function () {
       var fr = L.friend(state), tricks = reduced || fresh ? [] : TRICKS.filter(function (x) { return fr.level >= x[0]; }), taps = 0;
       var bs0 = noPet(bs), bud = h('button', { class: 'cbud', 'aria-label': bs.name + (fresh ? '' : ', חֲבֵרוּת ' + fr.level + ' מִתּוֹךְ 6') }); // the pet stands beside the companion
       var heart = fresh ? null : h('span', { class: 'fheart', 'aria-hidden': 'true' }, jart('heart'), h('b', { text: String(fr.level) })); // the friendship level, on the companion
+      if (mine != null && growHalo(L.growOf(state, mine))) bud.classList.add(growHalo(L.growOf(state, mine)).trim());
       if (heart && mine != null) heart.appendChild(growChip(mine)); // task "village": the level stars of the companion, under its heart
       var walk = h('span', { class: 'lfw' }), life = null; bud.appendChild(walk); if (heart) bud.appendChild(heart);
       if (state.owned.length) { var rkb = rankBadge(rankNow().n); rkb.classList.add('frank'); rkb.setAttribute('role', 'button'); rkb.setAttribute('tabindex', '0'); rkb.addEventListener('click', function (e) { e.stopPropagation(); sfx.tap(); ranks(); }); bud.appendChild(rkb); } // the plate of my rank, on the companion: a tap opens the ladder of the ranks // task "camp life": the troll itself is .lfw, which moves; the button and the heart keep the home spot
@@ -10995,29 +11029,44 @@ var TrollModels = (function () {
   function growBuddy() {
     var id = buddyId(); if (id == null) return null;
     var r = L.growAdd(state, id); state = r.state; tv.gpts = L.growOf(state, id);
-    return r.up ? { id: id, level: r.level } : null;
+    return r.up || r.tierUp ? { id: id, level: r.level, pts: tv.gpts, plate: r.tierUp && !r.up } : null; // plate: the level did not rise, the plate of its stars has a new look
   }
+  // task "no ceiling": the stars of a level-5 troll, a plate of the family of the house badges (.hbadge) that counts on without an end. Its look by
+  // L.growTier: plain, bronze, silver, gold, the crown on purple, then the crown picture on a plate that changes at every hundred. null under level 5.
+  var GROW_LOOK = [null, 'g1', 'a2', 'a3', 'a4', 'a9'];
+  function growPlate(pts, cls, quiet) {
+    var t = L.growTier(pts); if (!t.n) return null;
+    var b = h('span', { class: 'hbadge gpl ' + (t.n >= 6 ? 'a10 m' + t.plate : GROW_LOOK[t.n]) + (cls ? ' ' + cls : ''), 'data-n': t.points, 'data-t': t.n });
+    if (quiet) b.setAttribute('aria-hidden', 'true'); else { b.setAttribute('role', 'img'); b.setAttribute('aria-label', t.points + ' כּוֹכָבִים'); }
+    b.appendChild(h('span', { class: 'hbp' }, t.n >= 6 ? h('img', { src: 'assets/ico/1f451.png', alt: '', draggable: 'false' }) : icon(t.n === 5 ? 'crown' : 'star', 's')));
+    b.appendChild(h('b', { class: 'hbn', dir: 'ltr', text: String(t.points) }));
+    if (t.n >= 4) b.appendChild(h('i', { class: 'hbs', 'aria-hidden': 'true' }, icon('sparkle', 's')));
+    return b;
+  }
+  function growHalo(pts) { var n = L.growTier(pts).n; return n >= 4 ? ' vh2' : n >= 3 ? ' vh1' : ''; } // a veteran: a halo from silver, a stronger one from gold
+  // the small mark of a troll: its level stars, or (level 5) the plate of its stars
+  function growMark(pts) { return growPlate(pts, '', true) || growStars(L.growLevel(pts).level); }
   function growStars(lv, all, size) { // the level as stars to count (all: the missing ones too, pale)
     var s = h('span', { class: 'gstars', 'aria-hidden': 'true' }), i, st;
     for (i = 1; i <= 5; i++) if (i <= lv || all) { st = icon('star', size || 's'); if (i > lv) st.classList.add('e'); s.appendChild(st); }
     return s;
   }
-  function growChip(id) { var c = growStars(L.growLevel(L.growOf(state, id)).level); c.classList.add('gchip'); return c; } // the camp: the stars of the companion, a small pill under the heart of the friendship
-  function growSay(s, lv) { return s.name + ', רָמָה ' + lv + ' מִתּוֹךְ 5'; }
+  function growChip(id) { var pl = growPlate(L.growOf(state, id), '', true), c = pl ? h('span', { class: 'gpw' }, pl) : growStars(L.growLevel(L.growOf(state, id)).level); c.classList.add('gchip'); return c; } // the camp: the stars of the companion, a small pill under the heart of the friendship
+  function growSay(s, lv, pts) { return s.name + (L.growTier(pts).n ? ', ' + pts + ' כּוֹכָבִים' : ', רָמָה ' + lv + ' מִתּוֹךְ 5'); }
   // The end screen of a round that raised the companion's level (up: what growBuddy returned). The companion with its new stars comes in
   // once with the other captions (the show of the end screen: under a second, a tap skips it, nothing moves with reduced motion), and a
   // picture button beside the other news leads to the village with the card of that troll open. The main button stays the main button.
   function growShow(P, el, up) {
     if (!up || !P || cur !== el) return;
     var s = specOf(up.id), news = P.btns.querySelectorAll('.newb'), main = P.btns.querySelector('.nxt'), after = news.length ? news[news.length - 1] : main;
-    P.caps.appendChild(h('div', { class: 'banner ea egrow', style: '--d:' + (END_T.map + 0.3) + 's', role: 'img', 'aria-label': growSay(s, up.level) },
-      h('span', { class: 'gtp', 'aria-hidden': 'true', html: A.trollSVG(noPet(s), { size: 44 }) }), growStars(up.level, true, 'm')));
+    P.caps.appendChild(h('div', { class: 'banner ea egrow' + (up.plate ? ' eplate' : ''), style: '--d:' + (END_T.map + 0.3) + 's', role: 'img', 'aria-label': growSay(s, up.level, up.plate ? up.pts : 0) },
+      h('span', { class: 'gtp', 'aria-hidden': 'true', html: A.trollSVG(noPet(s), { size: 44 }) }), up.plate ? growPlate(up.pts, '', true) : growStars(up.level, true, 'm'))); // (a new look of the plate: the plate itself is the news)
     if (news.length < 2) { // two picture buttons already (a new troll and a new stamp): the row is full, the caption is enough
-      P.btns.insertBefore(h('button', { class: 'btn newb growb', 'aria-label': 'לַכְּפָר: ' + growSay(s, up.level), on: { click: function () { sfx.tap(); village(up.id); } } },
+      P.btns.insertBefore(h('button', { class: 'btn newb growb', 'aria-label': 'לַכְּפָר: ' + growSay(s, up.level, up.plate ? up.pts : 0), on: { click: function () { sfx.tap(); village(up.id); } } },
         h('span', { class: 'npic ntroll', 'aria-hidden': 'true', html: A.trollSVG(noPet(s)) }), icon('star', 'm'), h('span', { class: 'nl', text: 'לַכְּפָר' })), after ? after.nextSibling : P.btns.firstChild);
       if (!el.classList.contains('hasnews')) el.classList.add('hasnews', 'x' + P.btns.querySelectorAll('.btn:not(.nxt):not(.navb):not(.newb)').length);
     }
-    tv.grow = up.level;
+    tv.grow = up.level; tv.gtier = up.plate ? L.growTier(up.pts).n : 0;
   }
   // the camp: the door to the village, at the end of the strip of the residents (vilRoom: the room it takes from the strip)
   function vilEntry(folk) {
@@ -11065,7 +11114,7 @@ var TrollModels = (function () {
         var lv = lvOf(id).level, s = specOf(id), every = wide ? 9 : 7;
         var art = h('span', { class: 'vta', html: A.trollSVG(s, { size: Math.round(z0.u * VIL_F[lv - 1] * z0.n * 1.3) }) });
         sparks(lv).forEach(function (x) { art.appendChild(x); });
-        var b = h('button', { class: 'vtr l' + lv + fx(lv), 'data-id': id, 'aria-label': growSay(s, lv), on: { click: function () { sfx.pop(); openCard(id); } } }, art, growStars(lv));
+        var b = h('button', { class: 'vtr l' + lv + fx(lv) + growHalo(lvOf(id).points), 'data-id': id, 'aria-label': growSay(s, lv, lvOf(id).points), on: { click: function () { sfx.pop(); openCard(id); } } }, art, growMark(lvOf(id).points));
         if (id === first) b.appendChild(heart());
         btnOf[id] = b; row.appendChild(b);
         if (N > 6 && i % every === every - 3 && i < order.length - 2) row.appendChild(deco(VIL_IN[Math.floor(i / every) % VIL_IN.length], 'vin'));
@@ -11107,7 +11156,11 @@ var TrollModels = (function () {
         order.forEach(function (id) { var b = btnOf[id], m = b.querySelector('.vmine'); if (id === now && !m) b.appendChild(heart()); else if (id !== now && m) m.remove(); });
       }
       function meter(g) { // the rounds on the way to the next star: go, a dot for every round (the played ones are ticked), the star
-        if (g.level >= 5) return h('div', { class: 'vway max', role: 'img', 'aria-label': 'הָרָמָה הֲכִי גְּבוֹהָה' }, icon('crown'), icon('sparkle'));
+        if (g.level >= 5) { // task "no ceiling": the plate of its stars, the way to the next look of the plate, and that look with its number
+          var t = L.growTier(g.points), to = icon('caret-left', 'm'); to.classList.add('vto');
+          return h('div', { class: 'vway vtier', role: 'img', 'aria-label': t.points + ' כּוֹכָבִים, עוֹד ' + (t.next - t.points) + ' עַד ' + t.next },
+            growPlate(t.points, 'now', true), h('i', { class: 'vbar' }, h('i', { style: 'width:' + Math.max(6, Math.round((t.points - t.from) / (t.next - t.from) * 100)) + '%' })), to, growPlate(t.next, 'nx', true));
+        }
         var m = h('div', { class: 'vway', role: 'img', 'aria-label': g.done + ' מִתּוֹךְ ' + g.need + ' סִבּוּבִים עַד הַכּוֹכָב הַבָּא' }, h('span', { class: 'vgo' }, icon('next', 's'))), k, goal = icon('star'), arrow = icon('caret-left', 'm');
         for (k = 0; k < g.need; k++) m.appendChild(h('i', { class: 'vdot' + (k < g.done ? ' on' : '') }, k < g.done ? icon('check', 's') : null));
         arrow.classList.add('vto'); goal.classList.add('vgoal'); m.appendChild(arrow); m.appendChild(goal);
@@ -11117,7 +11170,7 @@ var TrollModels = (function () {
       function openCard(id, yay, still) { // yay: it was just made the companion; still: another troll steps into the open card
         closeExplain();
         var g = lvOf(id), s = specOf(id), is = buddyId() === id, i = order.indexOf(id);
-        var art = h('div', { class: 'vart', html: A.trollSVG(s, { mood: 'happy' }) }), big = h('div', { class: 'vbig' + fx(g.level) }, art);
+        var art = h('div', { class: 'vart', html: A.trollSVG(s, { mood: 'happy' }) }), big = h('div', { class: 'vbig' + fx(g.level) + growHalo(g.points) }, art);
         sparks(g.level).forEach(function (x) { art.appendChild(x); });
         function nav(d, ic, label) { return h('button', { class: 'vnav', 'aria-label': label, on: { click: function () { sfx.tap(); openCard(order[(i + d + order.length) % order.length], false, true); } } }, icon(ic)); }
         var dressB = h('button', { class: 'btn vdress' + (is ? '' : ' b2'), on: { click: function () { sfx.tap(); closeExplain(); dressFrom = id; dress({ id: id }); } } }, icon('dress'), 'לְהַלְבִּישׁ');
@@ -11159,6 +11212,11 @@ var TrollModels = (function () {
     }
     g = /[#&]grow=(\d)/.exec(hash);
     if (g && buddyOf(state) != null) { state.grow = state.grow || {}; state.grow[buddyOf(state)] = CUM[Math.max(2, Math.min(5, +g[1])) - 1] - 1; }
+    // task "no ceiling": &vpts=30.60.120.250.700 the stars of the first trolls (with &vn=N, or of the trolls the demo player has) · &gpts=N the companion is one round under N stars
+    var vp = ((/[#&]vpts=([\d.]+)/.exec(hash) || [])[1] || '').split('.').filter(Boolean);
+    if (vp.length) { state.grow = state.grow || {}; var vfirst = buddyOf(state); [vfirst].concat(state.owned.filter(function (id) { return id !== vfirst; })).slice(0, vp.length).forEach(function (id, i) { if (id != null) state.grow[id] = +vp[i]; }); }
+    g = /[#&]gpts=(\d+)/.exec(hash);
+    if (g && buddyOf(state) != null) { state.grow = state.grow || {}; state.grow[buddyOf(state)] = Math.max(0, +g[1] - 1); }
   }
   function vilDemoCard() { // &vcard=1: a troll on its way that is not the companion; main: the companion; a number: the troll at that place of state.owned
     var c = (/[#&]vcard=(\w+)/.exec(hash) || [])[1], mine = buddyId(), pick;
@@ -11182,7 +11240,9 @@ var TrollModels = (function () {
       var r = rects[i], lv = L.growLevel(L.growOf(state, +b.getAttribute('data-id'))).level, st = b.querySelector('.gstars'), a = b.querySelector('.vta svg');
       if (r.width < 47.5 || r.height < 47.5) no('vsize');
       if (r.left < Math.max(0, br.left) - 1 || r.right > Math.min(IW, br.right) + 1 || r.top < br.top - 1 || r.bottom > br.bottom + 1) no('vout');
-      if (!st || st.querySelectorAll('.ic').length !== lv || st.getBoundingClientRect().width < lv * 10 || !b.classList.contains('l' + lv)) no('vstars');
+      var gp = L.growOf(state, +b.getAttribute('data-id')), pl = b.querySelector('.gpl');
+      if (L.growTier(gp).n) { if (st || !pl || +pl.getAttribute('data-n') !== gp || pl.querySelector('.hbn').textContent !== String(gp) || pl.getBoundingClientRect().width < 24 || !b.classList.contains('l5')) no('vplate'); } // level 5: the plate of its stars
+      else if (!st || st.querySelectorAll('.ic').length !== lv || st.getBoundingClientRect().width < lv * 10 || !b.classList.contains('l' + lv)) no('vstars');
       if (!a || a.getBoundingClientRect().width < 40) no('vart');
       rects.slice(i + 1).forEach(function (q) { if (r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1) no('vtouch'); });
     });

@@ -51,7 +51,7 @@ async function door() { // the camp -> the village -> a card -> my companion -> 
   check(v.querySelectorAll('.vmine').length === 1 && !!ts[0].querySelector('.vmine'), 'one heart, on the companion, who stands first');
   var lv = [].map.call(ts, function (t) { return +/\bl(\d)\b/.exec(t.className)[1]; });
   check(lv.slice(1).every(function (l, i) { return i === 0 || l <= lv[i]; }), 'after the companion the trolls stand from the highest level down: ' + lv.join(''));
-  check([].every.call(ts, function (t, i) { return full(t.querySelector('.gstars')) === lv[i] && t.querySelectorAll('.gstars .ic').length === lv[i]; }), 'the stars under every troll are its level');
+  check([].every.call(ts, function (t, i) { var pl = t.querySelector('.gpl'); return lv[i] === 5 ? !t.querySelector('.gstars') && !!pl && +pl.getAttribute('data-n') >= 18 : !pl && full(t.querySelector('.gstars')) === lv[i] && t.querySelectorAll('.gstars .ic').length === lv[i]; }), 'the stars under every troll are its level; a troll of level 5 has the plate of its stars');
   check([].every.call(ts, function (t, i) { return t.classList.contains('vglow') === lv[i] >= 3 && t.classList.contains('vrays') === (lv[i] === 5); }), 'a glow from level 3, rays at level 5');
   var w = [].map.call(ts, function (t) { return t.querySelector('.vta').getBoundingClientRect().width; });
   check(lv.every(function (l, i) { return lv.every(function (m, k) { return l <= m || w[i] > w[k] + 2; }); }), 'a higher level stands larger');
@@ -145,6 +145,25 @@ async function grow() { // a finished round: one point for the companion; the ro
   check(coins(a) === coins(z) && a.d.querySelector('.starchip').getAttribute('data-n') === z.d.querySelector('.starchip').getAttribute('data-n') && a.d.querySelector('.ebtns .nxt').textContent === z.d.querySelector('.ebtns .nxt').textContent,
     'the level of the companion changes no coin, no star and no next step (' + coins(a) + ' = ' + coins(z) + ')');
   a.f.remove(); z.f.remove();
+  // task "no ceiling": after level 5 the stars of a troll count on. The plate changes its look at 25, 50, 100, 200 and then at every hundred
+  x = await frame('demo&s=end&stg=1&gpts=31&hour=10'); await wait(1300);
+  check(x.tv.done && x.tv.gpts === 31 && !x.d.querySelector('.egrow') && !x.d.querySelector('.growb'), 'a round of a level-5 companion counts (31 stars) and, between two looks of the plate, the end screen says nothing');
+  x.f.remove();
+  x = await frame('demo&s=end&stg=1&gpts=50&hour=10'); await wait(1300);
+  cap = x.d.querySelector('.ecaps .egrow.eplate'); b = x.d.querySelector('.ebtns .growb');
+  check(x.tv.gpts === 50 && x.tv.gtier === 3 && !!cap && !!cap.querySelector('.gpl.a3[data-n="50"]') && !cap.querySelector('.gstars') && !!cap.querySelector('svg.troll') && /50/.test(cap.getAttribute('aria-label')), 'the fiftieth round: the end screen shows the companion with its silver plate of 50');
+  check(!!b && tappable(x, b) && x.d.querySelectorAll('.ebtns .nxt').length === 1, 'with the button to the village, after the one main button');
+  b.click(); await wait(600);
+  c = x.d.querySelector('.ovl .vlcard');
+  check(!!c && full(c.querySelector('.vlvl')) === 5 && !!c.querySelector('.vway.vtier .gpl.now[data-n="50"]') && !!c.querySelector('.vway.vtier .gpl.nx[data-n="100"]') && !!c.querySelector('.vbig.vh1') && c.querySelector('.vway').getBoundingClientRect().right <= c.getBoundingClientRect().right + 1 && c.querySelector('.vway').getBoundingClientRect().left >= c.getBoundingClientRect().left - 1, 'its card: five stars, the plate of 50, the way to the plate of 100, and the halo');
+  x.f.remove();
+  x = await frame('demo&s=village&vn=8&vpts=730.250.120.60.30.20.18.5&hour=10'); await wait(600);
+  var pls = [].map.call(scr(x, 'vil').querySelectorAll('.vtr'), function (t) { var q = t.querySelector('.gpl'); return (q ? q.getAttribute('data-n') + ':' + q.getAttribute('data-t') : 's' + full(t)) + (t.classList.contains('vh2') ? 'G' : t.classList.contains('vh1') ? 'S' : ''); }).join(' ');
+  check(pls === '730:10G 250:5G 120:4G 60:3S 30:2 20:1 18:1 s2', 'the village: every veteran with its plate, a halo from silver and a stronger one from gold (' + pls + ')');
+  x.f.remove();
+  x = await frame('demo&s=home&vpts=120&hour=10'); await wait(900);
+  check(!!x.d.querySelector('.fheart .gchip .gpl.a4[data-n="120"]') && !!x.d.querySelector('.cbud.vh2'), 'the camp: the gold plate of the companion under its heart, and its halo');
+  x.f.remove();
 }
 (async function () {
   try { await door(); await scroll(); await grow(); } catch (e) { fails.push('threw: ' + e.message); }
