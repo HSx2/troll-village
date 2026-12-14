@@ -21,7 +21,7 @@ var cam = new THREE.PerspectiveCamera(30, 1, 0.1, 200), tris = {};
 function shot(w, h) { R.setPixelRatio(1); R.setSize(w, h, false); R.domElement.style.width = w + 'px'; R.domElement.style.height = h + 'px'; cam.aspect = w / h; cam.updateProjectionMatrix(); R.render(scene, cam); }
 function view(tx, ty, dist, pitch) { cam.position.set(tx, ty + Math.sin(pitch) * dist, Math.cos(pitch) * dist); cam.lookAt(tx, ty, 0); }
 if (ico) {            // one home alone, no ground: the picture of the shop
-  document.body.style.background = 'none'; ground.visible = false; put(ico, 0); cam.fov = 24; view(0, 1.75, 13.2, 0.42); shot(256, 256);
+  document.body.style.background = 'none'; ground.visible = false; put(ico, 0); cam.fov = 24; view(0, 1.62, 12.3, 0.42); shot(256, 256);
 } else if (one) { put(one, 0); cam.fov = 26; view(0, 1.7, 13, 0.52); shot(innerWidth, innerHeight); document.getElementById('cap').textContent = NAMES[one];
 } else {
   HOMES.forEach(function (k, i) { put(k, (i - 3.5) * 3.9); document.getElementById('cap').appendChild(document.createElement('span')).textContent = NAMES[k]; });
@@ -29,6 +29,7 @@ if (ico) {            // one home alone, no ground: the picture of the shop
 }
 HOMES.forEach(function (k) { var g = meshes[k] ? meshes[k].geometry : null; if (g) tris[k] = g.index.count / 3; });
 window.tris = tris;
-window.icon = function (kind) { Object.keys(meshes).forEach(function (k) { scene.remove(meshes[k]); }); meshes = {}; document.body.style.background = 'none'; ground.visible = false; put(kind, 0); cam.fov = 24; view(0, 1.75, 13.2, 0.42); shot(256, 256); return R.domElement.toDataURL('image/png'); };
+window.boxes = function () { var o = {}; HOMES.forEach(function (k) { var g = TrollCamp3D.homeGeom(k); g.computeBoundingBox(); var b = g.boundingBox; o[k] = [b.min.x, b.max.x, b.min.z, b.max.z, b.max.y].map(function (v) { return +v.toFixed(2); }).concat(g.index.count / 3); }); return o; };   // the footprint, the height and the triangles of every home
+window.icon = function (kind) { Object.keys(meshes).forEach(function (k) { scene.remove(meshes[k]); }); meshes = {}; document.body.style.background = 'none'; ground.visible = false; put(kind, 0); cam.fov = 24; view(0, 1.62, 12.3, 0.42); shot(256, 256); return R.domElement.toDataURL('image/png'); };
 document.title = 'ready';
 </script></html>
