@@ -4072,6 +4072,272 @@ var TrollLogic = (function () {
       } }
     ]
   };
+  // ===== task "curriculum", grade 5, second round (2026-12-14). What the programme of grade 5 teaches and the first round left out:
+  // fractions bigger than 1 and mixed numbers, fractions on the number line, adding and subtracting mixed numbers, rounding and
+  // estimating decimals, estimating products, reading a bar chart, the average. Sources and the way each one is taught: docs/curriculum/grade-5.md.
+  // Every house is APPENDED to its list (frac12.., num16.., mul13): the houses that were there keep their numbers, so saved progress is untouched.
+  function mixS(w, n, d) { return n ? (w ? w + ' ' : '') + fr(n, d) : String(w); }   // 2 1/3 (a whole number and a fraction side by side)
+  function mixV(s) { var m = /^(\d+) (\d+)\/(\d+)$/.exec(String(s)); return m ? +m[1] + m[2] / m[3] : frv(s); }
+  function mixOpts(ans, cand) { // four answers with four different values: the right one and the first three candidates that differ
+    var out = [ans];
+    cand.forEach(function (c) { if (out.length < 4 && c != null && c !== '' && mixV(c) >= 0 && out.every(function (o) { return Math.abs(mixV(o) - mixV(c)) > 1e-9; })) out.push(c); });
+    return out;
+  }
+  function r1(x) { return Math.round(x * 10) / 10; }
+  function sv(w, h, body) { return '<svg class="msvg" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" direction="ltr">' + body + '</svg>'; }
+  function svT(x, y, s, size, fill) { return '<text x="' + r1(x) + '" y="' + r1(y) + '" font-size="' + size + '" text-anchor="middle" font-weight="700" fill="' + (fill || '#3b2a55') + '">' + s + '</text>'; }
+  // A number line from lo to hi (whole numbers) on which every unit is cut into den equal steps. Places are counted in steps from lo.
+  // o.arrow: the step under a golden arrow with "?"; o.dot: [step, label] a pink point; o.names: [[step, letter], ...] named points;
+  // o.hops: so many hops are drawn from lo; o.card: the smaller picture of the question card.
+  function fracLine(lo, hi, den, o) {
+    o = o || {};
+    var W = o.card ? 320 : 560, H = o.card ? 104 : 132, pad = o.card ? 22 : 36, N = (hi - lo) * den, Y = o.card ? 62 : 80, F = o.card ? 17 : 22, i, b = '';
+    var X = function (k) { return r1(pad + (W - 2 * pad) * k / N); };
+    b += '<line x1="' + (pad - 12) + '" y1="' + Y + '" x2="' + (W - pad + 12) + '" y2="' + Y + '" stroke="#3b2a55" stroke-width="4" stroke-linecap="round"/>';
+    for (i = 0; i < (o.hops || 0); i++) b += '<path d="M' + X(i) + ',' + (Y - 9) + ' Q' + r1((X(i) + X(i + 1)) / 2) + ',' + (Y - 9 - (o.card ? 16 : 24)) + ' ' + X(i + 1) + ',' + (Y - 9) + '" fill="none" stroke="#ff5fa2" stroke-width="3" stroke-linecap="round"/>';
+    for (i = 0; i <= N; i++) {
+      var whole = i % den === 0;
+      b += '<line x1="' + X(i) + '" y1="' + (Y - (whole ? 14 : 8)) + '" x2="' + X(i) + '" y2="' + (Y + (whole ? 14 : 8)) + '" stroke="#3b2a55" stroke-width="' + (whole ? 4 : 2.5) + '" stroke-linecap="round"/>';
+      if (whole) b += svT(X(i), Y + 14 + F, lo + i / den, F);
+    }
+    (o.names || []).forEach(function (p) { b += '<circle cx="' + X(p[0]) + '" cy="' + Y + '" r="' + (o.card ? 5 : 6.5) + '" fill="#3aa0ff" stroke="#3b2a55" stroke-width="1.5"/>' + svT(X(p[0]), Y - (o.card ? 16 : 22), p[1], F + 2, '#1f6fc0'); });
+    if (o.dot) b += '<circle cx="' + X(o.dot[0]) + '" cy="' + Y + '" r="' + (o.card ? 6 : 8) + '" fill="#ff5fa2" stroke="#3b2a55" stroke-width="1.5"/>' + svT(X(o.dot[0]), Y - (o.card ? 30 : 40), o.dot[1], F, '#d63a80');
+    if (o.arrow != null) { var ax = X(o.arrow), ay = Y - (o.hops ? (o.card ? 30 : 40) : (o.card ? 12 : 16));
+      b += '<path d="M' + r1(ax - 8) + ',' + (ay - 16) + ' L' + r1(ax + 8) + ',' + (ay - 16) + ' L' + ax + ',' + ay + ' Z" fill="#ffb300" stroke="#3b2a55" stroke-width="1.5" stroke-linejoin="round"/>' + svT(ax, ay - 22, '?', F + 2, '#b07a00'); }
+    return sv(W, H, b);
+  }
+  // A number line between two round decimals (all values in hundredths), ten steps between them: where n stands, and the middle when o.mid.
+  function decLine(lo, hi, n, mid) {
+    var W = 560, Y = 78, X = function (v) { return r1(50 + (W - 100) * (v - lo) / (hi - lo)); }, b = '', i, md = (lo + hi) / 2;
+    b += '<line x1="24" y1="' + Y + '" x2="' + (W - 24) + '" y2="' + Y + '" stroke="#3b2a55" stroke-width="4" stroke-linecap="round"/>';
+    for (i = 0; i <= 10; i++) { var v = lo + (hi - lo) * i / 10, end = i === 0 || i === 10; b += '<line x1="' + X(v) + '" y1="' + (Y - (end ? 14 : 7)) + '" x2="' + X(v) + '" y2="' + (Y + (end ? 14 : 7)) + '" stroke="#3b2a55" stroke-width="' + (end ? 4 : 2) + '"/>'; }
+    b += svT(X(lo), Y + 40, D(lo), 22) + svT(X(hi), Y + 40, D(hi), 22);
+    if (mid) b += '<line x1="' + X(md) + '" y1="' + (Y - 12) + '" x2="' + X(md) + '" y2="' + (Y + 12) + '" stroke="#ffb300" stroke-width="4"/>' + svT(X(md), Y + 38, D(md), 17, '#b07a00');
+    b += '<circle cx="' + X(n) + '" cy="' + Y + '" r="9" fill="#ff5fa2" stroke="#3b2a55" stroke-width="1.5"/>' + svT(X(n), Y - 22, D(n), 22, '#d63a80');
+    return sv(W, 128, b);
+  }
+  // Towers of cubes (the picture of the average). o.level: the height at which all are equal is drawn as a dashed golden line, the cubes above it
+  // turn pink and the empty places under it are dashed; o.card: the smaller picture of the question card. The count stands under every tower.
+  function towers(vals, o) {
+    o = o || {};
+    var n = vals.length, top = Math.max.apply(null, vals), s = o.card ? Math.min(15, Math.floor(118 / top)) : Math.min(22, Math.floor(176 / top)), gap = o.card ? 30 : 44, F = o.card ? 16 : 20;
+    var W = o.card ? 320 : 400, H = top * s + (o.card ? 34 : 44), base = top * s + 8, x0 = (W - (n * s + (n - 1) * gap)) / 2, b = '', i, k;
+    for (i = 0; i < n; i++) {
+      var x = r1(x0 + i * (s + gap));
+      for (k = 0; k < Math.max(vals[i], o.level || 0); k++) {
+        var y = base - (k + 1) * s, has = k < vals[i], over = o.level && k >= o.level;
+        b += '<rect x="' + x + '" y="' + y + '" width="' + s + '" height="' + s + '" rx="3" fill="' + (!has ? 'none' : over ? '#ff5fa2' : '#3aa0ff') + '" stroke="' + (has ? '#3b2a55' : '#b07a00') + '" stroke-width="1.5"' + (has ? '' : ' stroke-dasharray="4 3"') + '/>';
+      }
+      b += svT(x + s / 2, base + F + 2, vals[i], F);
+    }
+    b += '<line x1="' + r1(x0 - 14) + '" y1="' + base + '" x2="' + r1(W - x0 + 14) + '" y2="' + base + '" stroke="#3b2a55" stroke-width="3" stroke-linecap="round"/>';
+    if (o.level) b += '<line x1="' + r1(x0 - 14) + '" y1="' + (base - o.level * s) + '" x2="' + r1(W - x0 + 14) + '" y2="' + (base - o.level * s) + '" stroke="#ffb300" stroke-width="3" stroke-dasharray="8 6"/>';
+    return sv(W, H, b);
+  }
+  // A bar chart of four bars named א ב ג ד, with numbered grid lines every `step`. o.show: the value is written on every bar; o.card: the smaller picture.
+  var BAR_NAMES = ['א', 'ב', 'ג', 'ד'], BAR_COLS = ['#3aa0ff', '#ff5fa2', '#ffb300', '#3ec46d'];
+  function barChart(vals, step, o) {
+    o = o || {};
+    var top = Math.ceil(Math.max.apply(null, vals) / step) * step, lines = top / step, W = o.card ? 320 : 560, PH = o.card ? 104 : 150, F = o.card ? 14 : 18, x0 = o.card ? 34 : 50, y0 = o.card ? 14 : 22;
+    var bw = o.card ? 40 : 70, gap = (W - x0 - 12 - 4 * bw) / 5, b = '', i, Yv = function (v) { return r1(y0 + PH - PH * v / top); };
+    for (i = 0; i <= lines; i++) b += '<line x1="' + x0 + '" y1="' + Yv(i * step) + '" x2="' + (W - 8) + '" y2="' + Yv(i * step) + '" stroke="' + (i ? '#d9d2ea' : '#3b2a55') + '" stroke-width="' + (i ? 1.5 : 3) + '"/>' + (lines > 5 && i % 2 ? '' : svT(x0 - (o.card ? 14 : 20), Yv(i * step) + F * 0.35, i * step, F));
+    b += '<line x1="' + x0 + '" y1="' + y0 + '" x2="' + x0 + '" y2="' + (y0 + PH) + '" stroke="#3b2a55" stroke-width="3"/>';
+    vals.forEach(function (v, k) {
+      var x = r1(x0 + gap + k * (bw + gap));
+      b += '<rect x="' + x + '" y="' + Yv(v) + '" width="' + bw + '" height="' + r1(PH * v / top) + '" rx="4" fill="' + BAR_COLS[k] + '" stroke="#3b2a55" stroke-width="1.5"/>' + svT(x + bw / 2, y0 + PH + F + 4, BAR_NAMES[k], F + 2);
+      if (o.show) b += svT(x + bw / 2, Yv(v) - 5, v, F, '#3b2a55');
+    });
+    return sv(W, y0 + PH + F + 12, b);
+  }
+  function hm(html) { return { t: 'html', html: html }; }
+  function masc(d) { return d === 2 || d === 3 || d === 4 ? ' הֵם' : ' הֵן'; }
+  G5.frac.push(
+    { g: 5, name: 'שֶׁבֶר גָּדוֹל מִ-1 וּמִסְפָּר מְעֹרָב', f: function (r) {
+      var d = pick(r, [2, 3, 4, 5, 6, 8]), w = ri(r, 1, 3), n = ri(r, 1, d - 1), N, v = ri(r, 0, 2), bars = [], i;
+      while (gcd(n, d) > 1) n = ri(r, 1, d - 1);
+      N = w * d + n;
+      for (i = 0; i < w; i++) bars.push({ den: d, num: d });
+      bars.push({ den: d, num: n });
+      var M = { t: 'fb', bars: bars }, ans = mixS(w, n, d);
+      if (v === 0) return expr(r, fr(N, d), ans, { options: mixOpts(ans, [w < d && w !== n ? mixS(n, w, d) : '', mixS(w + 1, n, d), mixS(w, n === d - 1 ? n - 1 : n + 1, d), w > 1 ? mixS(w - 1, n, d) : '', mixS(w + 2, n, d), mixS(w + 3, n, d)]),
+        tip: 'כָּל ' + d + ' ' + FR_PL[d] + masc(d) + ' שָׁלֵם אֶחָד',
+        ex: exOf('mixed', [S('צוֹבְעִים ' + N + ' ' + FR_PL[d] + '. כָּל ' + d + ' ' + FR_PL[d] + ' מְמַלְּאִים שָׁלֵם אֶחָד', M),
+          S('מְחַלְּקִים אֶת הַמּוֹנֶה בַּמְּכַנֶּה: ' + N + ' : ' + d + '. הַמָּנָה הִיא מִסְפַּר הַשְּׁלֵמִים, וְהַשְּׁאֵרִית הִיא הַחֲלָקִים שֶׁנּוֹתְרוּ. כַּמָּה שְׁלֵמִים וְכַמָּה ' + FR_PL[d] + '?', M)]) });
+      if (v === 1) return Q(r, ans + ' = □/' + d, N, { extra: [w + n, w * d, N + 1, N - 1, w * n + d], tip: 'בְּכָל שָׁלֵם יֵשׁ ' + d + ' ' + FR_PL[d],
+        ex: exOf('mixed', [S(w === 1 ? 'בְּשָׁלֵם אֶחָד יֵשׁ ' + d + ' ' + FR_PL[d] : 'בְּכָל שָׁלֵם יֵשׁ ' + d + ' ' + FR_PL[d] + '. בְּ-' + w + ' שְׁלֵמִים יֵשׁ ' + w + ' × ' + d + ' ' + FR_PL[d], M),
+          S('מוֹסִיפִים אֶת ' + (n === 1 ? 'הַחֵלֶק הַנּוֹסָף' : n + ' הַחֲלָקִים הַנּוֹסָפִים') + '. כַּמָּה ' + FR_PL[d] + ' יֵשׁ בְּסַךְ הַכֹּל?', M)]) });
+      var pair = function (a) { return a + ' וְ-' + (a + 1); };
+      return Q(r, 'בֵּין אֵילוּ שְׁנֵי מִסְפָּרִים שְׁלֵמִים נִמְצָא ' + ltr(fr(N, d)) + '?', pair(w), { rtl: true, options: [pair(w), pair(w + 1), w > 1 ? pair(w - 1) : pair(w + 2), pair(w + 3)],
+        tip: 'כָּל ' + d + ' ' + FR_PL[d] + masc(d) + ' שָׁלֵם אֶחָד. כַּמָּה שְׁלֵמִים מְלֵאִים יֵשׁ בְּ-' + N + ' ' + FR_PL[d] + '?',
+        ex: exOf('mixed', [S('עַל יְשַׁר הַמִּסְפָּרִים כָּל שָׁלֵם מְחֻלָּק לְ-' + d + ' חֲלָקִים שָׁוִים. כָּל קְפִיצָה הִיא ' + ltr(fr(1, d)), hm(fracLine(0, w + 2, d))),
+          S('סוֹפְרִים ' + N + ' קְפִיצוֹת מֵאֶפֶס. כָּל ' + d + ' קְפִיצוֹת עוֹבְרִים שָׁלֵם אֶחָד. בֵּין אֵילוּ שְׁנֵי מִסְפָּרִים שְׁלֵמִים נוֹחֲתִים?', hm(fracLine(0, w + 2, d, { hops: N, dot: [N, fr(N, d)] })))]) });
+    } },
+    { g: 5, name: 'שְׁבָרִים עַל יְשַׁר הַמִּסְפָּרִים', f: function (r) {
+      var d = pick(r, [2, 3, 4, 5, 6]), hi = d <= 3 ? 3 : 2, T = hi * d, k, imp = r() < 0.4, q, others, pts, at;
+      do { k = ri(r, 1, T - 1); } while (k % d === 0);
+      var form = function (x) { return x % d === 0 ? String(x / d) : x < d || imp ? fr(x, d) : mixS(Math.floor(x / d), x % d, d); }, ans = form(k), w = Math.floor(k / d), n = k % d;
+      var count = k < d || imp ? 'סוֹפְרִים ' + k + ' קְפִיצוֹת שֶׁל ' + ltr(fr(1, d)) + ' מֵאֶפֶס' : 'הוֹלְכִים עַד ' + w + ', וּמִשָּׁם עוֹד ' + (n === 1 ? 'קְפִיצָה אַחַת' : n + ' קְפִיצוֹת') + ' שֶׁל ' + ltr(fr(1, d));
+      if (r() < 0.5) {
+        q = Q(r, 'אֵיזֶה מִסְפָּר מְסֻמָּן בַּחֵץ?', ans, { rtl: true, options: mixOpts(ans, [fr(k, T), form(k + 1), form(k - 1), k > d ? fr(n, d) : fr(k, d + 1), form(k + 2 < T ? k + 2 : k - 2), fr(d, k), fr(k + 1, d + 1)]),
+          tip: 'בֵּין 0 לְ-1 יֵשׁ ' + d + ' חֲלָקִים שָׁוִים. כָּל קְפִיצָה הִיא ' + ltr(fr(1, d)),
+          ex: exOf('fline', [S('בּוֹדְקִים לְכַמָּה חֲלָקִים שָׁוִים מְחֻלָּק הַקֶּטַע שֶׁבֵּין 0 לְ-1. יֵשׁ בּוֹ ' + d + ' חֲלָקִים, אָז כָּל קְפִיצָה הִיא ' + ltr(fr(1, d)), hm(fracLine(0, hi, d, { arrow: k }))),
+            S('סוֹפְרִים אֶת הַקְּפִיצוֹת מֵאֶפֶס עַד הַחֵץ' + (k > d ? '. כָּל ' + d + ' קְפִיצוֹת הֵן שָׁלֵם אֶחָד' : '') + '. אֵיזֶה מִסְפָּר מְסֻמָּן?', hm(fracLine(0, hi, d, { arrow: k, hops: k })))]) });
+        q.svg = fracLine(0, hi, d, { arrow: k, card: true }); q.chk = { k: 'fline', d: d, at: k };
+        return q;
+      }
+      others = distinct(3, function () { var x = r() < 0.5 ? k + pick(r, [-1, 1]) : ri(r, 1, T - 1); return x >= 1 && x <= T - 1 && x !== k ? x : k === 1 ? 2 : k - 1; });
+      for (var x2 = 1; others.length < 3 && x2 < T; x2++) if (x2 !== k && others.indexOf(x2) < 0) others.push(x2);
+      pts = others.concat([k]).sort(function (a, b) { return a - b; }).map(function (x, i) { return [x, BAR_NAMES[i]]; });
+      at = pts.filter(function (p) { return p[0] === k; })[0][1];
+      q = Q(r, 'אֵיפֹה נִמְצָא ' + ltr(ans) + ' עַל יְשַׁר הַמִּסְפָּרִים?', at, { rtl: true, options: BAR_NAMES.slice(), tip: 'בֵּין 0 לְ-1 יֵשׁ ' + d + ' חֲלָקִים שָׁוִים. כָּל קְפִיצָה הִיא ' + ltr(fr(1, d)),
+        ex: exOf('fline', [S('בֵּין כָּל שְׁנֵי מִסְפָּרִים שְׁלֵמִים יֵשׁ ' + d + ' חֲלָקִים שָׁוִים. כָּל קְפִיצָה הִיא ' + ltr(fr(1, d)), hm(fracLine(0, hi, d, { names: pts }))),
+          S(count + '. לְיַד אֵיזוֹ אוֹת נוֹחֲתִים?', hm(fracLine(0, hi, d, { names: pts, hops: k })))]) });
+      q.options = BAR_NAMES.slice(); q.svg = fracLine(0, hi, d, { names: pts, card: true }); q.chk = { k: 'fline', d: d, at: k, pts: pts, label: ans };
+      return q;
+    } },
+    { g: 5, name: 'חִבּוּר וְחִסּוּר מִסְפָּרִים מְעֹרָבִים', f: function (r) {
+      var d = pick(r, [3, 4, 5, 6, 8]), plus = r() < 0.55, hard = r() < 0.5, w1, w2, n1, n2, sum, carry, rn, g = 0;
+      do {
+        n1 = ri(r, 1, d - 1); n2 = ri(r, 1, d - 1); w2 = ri(r, 1, 3); w1 = plus ? ri(r, 1, 4) : w2 + ri(r, 1, 3);
+        sum = plus ? n1 + n2 : n1 - n2; carry = plus ? sum >= d : sum < 0; rn = ((sum % d) + d) % d;
+      } while ((rn && gcd(rn, d) > 1) || (!plus && sum === 0) || (carry !== hard && g++ < 200));
+      var W = plus ? w1 + w2 + (carry ? 1 : 0) : w1 - w2 - (carry ? 1 : 0), ans = mixS(W, rn, d), sign = plus ? ' + ' : ' − ', a = mixS(w1, n1, d), b = mixS(w2, n2, d), cand, st;
+      var two = { t: 'expr', s: w1 + sign + w2 + '<br>' + fr(n1, d) + sign + fr(n2, d), small: true };
+      if (plus) cand = [carry ? mixS(w1 + w2, rn || 1, d) : mixS(W + 1, rn, d), mixS(w1 + w2, n1 + n2, 2 * d), mixS(W, rn === d - 1 ? rn - 1 : rn + 1, d), mixS(W + 1, rn, d), mixS(W + 2, rn, d)];
+      else cand = [carry ? mixS(w1 - w2, n2 - n1, d) : mixS(W + 1, rn, d), mixS(W + 1, rn, d), mixS(W, rn === d - 1 ? rn - 1 : rn + 1, d), W > 0 ? mixS(W - 1, rn || 1, d) : mixS(W + 2, rn, d), mixS(W + 2, rn, d), mixS(W + 3, rn, d)];
+      st = [S((plus ? 'מְחַבְּרִים' : 'מְחַסְּרִים') + ' שְׁלֵמִים עִם שְׁלֵמִים, וַחֲלָקִים עִם חֲלָקִים', two)];
+      if (plus && carry) st.push(S('הַחֲלָקִים יַחַד הֵם ' + ltr(fr(sum, d)) + ', וְזֶה ' + (rn ? 'יוֹתֵר מִשָּׁלֵם: ' + ltr(fr(sum, d) + ' = ' + mixS(1, rn, d)) : 'בְּדִיּוּק שָׁלֵם אֶחָד') + '. מוֹסִיפִים אֶת הַשָּׁלֵם הַזֶּה לַשְּׁלֵמִים. כַּמָּה יָצָא?', { t: 'expr', s: (w1 + w2) + ' + ' + mixS(1, rn, d) + ' = ?' }));
+      else if (!plus && carry) {
+        st = [S('אִי אֶפְשָׁר לְהוֹרִיד ' + ltr(fr(n2, d)) + ' מִ-' + ltr(fr(n1, d)) + '. פּוֹרְטִים שָׁלֵם אֶחָד לְ-' + d + ' ' + FR_PL[d], { t: 'expr', s: a + ' = ' + mixS(w1 - 1, n1 + d, d) }),
+          S('עַכְשָׁו מְחַסְּרִים שְׁלֵמִים מִשְּׁלֵמִים וַחֲלָקִים מֵחֲלָקִים. כַּמָּה יָצָא?', { t: 'expr', s: mixS(w1 - 1, n1 + d, d) + sign + b + ' = ?' })];
+      } else st.push(S('הַמְּכַנֶּה נִשְׁאָר ' + d + '. כַּמָּה שְׁלֵמִים וְכַמָּה ' + FR_PL[d] + ' יָצְאוּ?', { t: 'expr', s: w1 + sign + w2 + ' = ?<br>' + fr(n1, d) + sign + fr(n2, d) + ' = ?', small: true }));
+      return expr(r, a + sign + b, ans, { options: mixOpts(ans, cand.concat([mixS(W + 4, rn, d), fr(1, d), fr(d - 1, d)])), tip: 'שְׁלֵמִים עִם שְׁלֵמִים, חֲלָקִים עִם חֲלָקִים. ' + d + ' ' + FR_PL[d] + masc(d) + ' שָׁלֵם אֶחָד', ex: exOf('mixedop', st) });
+    } }
+  );
+  G5.num.push(
+    { g: 5, name: 'עִגּוּל וְאֹמֶד בִּשְׁבָרִים עֶשְׂרוֹנִיִּים', f: function (r) {
+      var v = ri(r, 0, 2), n, lo, hi, ans, T, list, i;
+      if (v === 0) {
+        do { n = ri(r, 11, 989); } while (n % 100 === 0 || n % 100 === 50);
+        lo = Math.floor(n / 100) * 100; hi = lo + 100; ans = (n - lo < 50 ? lo : hi) / 100;
+        return Q(r, 'לְאֵיזֶה מִסְפָּר שָׁלֵם קָרוֹב יוֹתֵר ' + D(n) + '?', ans, { rtl: true, options: distinct4([ans, (n - lo < 50 ? hi : lo) / 100, Math.round(n / 10), hi / 100 + 1, lo / 100 + 10, hi / 100 + 2]),
+          tip: 'בּוֹדְקִים בֵּין אֵילוּ שְׁנֵי מִסְפָּרִים שְׁלֵמִים הַמִּסְפָּר נִמְצָא, וּמֵאֵיזֶה צַד שֶׁל הָאֶמְצַע',
+          ex: exOf('dround', [S(D(n) + ' נִמְצָא בֵּין ' + D(lo) + ' לְ-' + D(hi), hm(decLine(lo, hi, n, false))), S('הָאֶמְצַע הוּא ' + D(lo + 50) + '. מֵאֵיזֶה צַד שֶׁל הָאֶמְצַע נִמְצָא ' + D(n) + '?', hm(decLine(lo, hi, n, true))),
+            S('לְאֵיזֶה מִסְפָּר שָׁלֵם ' + D(n) + ' קָרוֹב יוֹתֵר?', hm(decLine(lo, hi, n, true)))]) });
+      }
+      if (v === 1) {
+        do { n = ri(r, 11, 989); } while (n % 10 === 0 || n % 10 === 5);
+        lo = Math.floor(n / 10) * 10; hi = lo + 10; ans = n - lo < 5 ? lo : hi;
+        return Q(r, 'לְאֵיזֶה מִסְפָּר קָרוֹב יוֹתֵר ' + D(n) + '?', D(ans), { rtl: true, options: [D(ans), D(ans === lo ? hi : lo), D(hi + 10), D(lo > 10 ? lo - 10 : hi + 20)],
+          tip: 'מַשְׁוִים אֶת סִפְרַת הַמֵּאִיּוֹת לְ-5: פָּחוֹת מִ-5 קָרוֹב לְמַטָּה, יוֹתֵר מִ-5 קָרוֹב לְמַעְלָה',
+          ex: exOf('dround', [S(D(n) + ' נִמְצָא בֵּין ' + D(lo) + ' לְ-' + D(hi), hm(decLine(lo, hi, n, false))), S('הָאֶמְצַע הוּא ' + D(lo + 5) + '. מֵאֵיזֶה צַד שֶׁל הָאֶמְצַע נִמְצָא ' + D(n) + '?', hm(decLine(lo, hi, n, true))),
+            S('לְאֵיזֶה מִסְפָּר ' + D(n) + ' קָרוֹב יוֹתֵר?', hm(decLine(lo, hi, n, true)))]) });
+      }
+      T = pick(r, [5, 10]); list = [];
+      var one = function (big) { // a sum of two decimals that is clearly above T (big) or clearly below it; no number ends in .5
+        var a, b, s, g = 0;
+        do { a = ri(r, 60, T * 100 - 60); b = ri(r, 60, T * 100 - 60); if (r() < 0.5) a = Math.round(a / 10) * 10; s = a + b; }
+        while (g++ < 500 && (a % 100 === 50 || b % 100 === 50 || (big ? s < T * 100 + 60 || s > T * 100 + 250 : s > T * 100 - 60 || s < T * 100 - 300) || Math.round(a / 100) + Math.round(b / 100) === T));
+        return [a, b];
+      };
+      list.push(one(true)); for (i = 0; i < 3; i++) list.push(one(false));
+      var show = function (p) { return ltr(D(p[0]) + ' + ' + D(p[1])); }, opts = distinct4(list.map(show));
+      if (opts.length < 4) return Q(r, 'לְאֵיזֶה מִסְפָּר שָׁלֵם קָרוֹב יוֹתֵר 2.7?', 3, { rtl: true, options: [3, 2, 27, 4], tip: 'בּוֹדְקִים מֵאֵיזֶה צַד שֶׁל הָאֶמְצַע', ex: exOf('dround', [S('2.7 נִמְצָא בֵּין 2 לְ-3', hm(decLine(200, 300, 270, false))), S('לְאֵיזֶה מִסְפָּר שָׁלֵם 2.7 קָרוֹב יוֹתֵר?', hm(decLine(200, 300, 270, true)))]) });
+      var EM = { t: 'expr', small: true, s: list.map(function (p) { return D(p[0]) + ' + ' + D(p[1]) + ' ≈ ' + Math.round(p[0] / 100) + ' + ' + Math.round(p[1] / 100); }).join('<br>') };
+      return Q(r, 'בְּלִי לְחַשֵּׁב בְּדִיּוּק: לְאֵיזֶה תַּרְגִּיל תּוֹצָאָה גְּדוֹלָה מִ-' + T + '?', show(list[0]), { rtl: true, options: opts, tip: 'מְעַגְּלִים כָּל מִסְפָּר לַשָּׁלֵם הַקָּרוֹב, וּמְחַבְּרִים בְּעַל-פֶּה',
+        ex: exOf('estim', [S('לֹא צָרִיךְ לְחַשֵּׁב בְּדִיּוּק. מְעַגְּלִים כָּל מִסְפָּר לַמִּסְפָּר הַשָּׁלֵם הַקָּרוֹב', EM), S('מְחַבְּרִים אֶת הַמִּסְפָּרִים הָעֲגֻלִּים. אֵיזֶה סְכוּם גָּדוֹל מִ-' + T + '?', EM)]) });
+    } },
+    { g: 5, name: 'קוֹרְאִים דִּיאַגְרָמַת עַמּוּדוֹת', f: function (r) {
+      var step = pick(r, [1, 2, 5, 10]), vals = distinct(4, function () { return ri(r, 1, 8) * step; }), v = ri(r, 0, 2), sum = vals[0] + vals[1] + vals[2] + vals[3], hi = Math.max.apply(null, vals), lo = Math.min.apply(null, vals), q, i, j;
+      var see = S('קוֹרְאִים אֶת הַגֹּבַהּ שֶׁל כָּל עַמּוּדָה לְפִי הַמִּסְפָּרִים שֶׁבְּצַד הַדִּיאַגְרָמָה', hm(barChart(vals, step, { show: true })));
+      if (v === 0) q = Q(r, 'כַּמָּה יֵשׁ בְּכָל הָעַמּוּדוֹת יַחַד?', sum, { rtl: true, extra: [hi, sum - lo, sum + step, sum - step], tip: 'קוֹרְאִים אֶת הַגֹּבַהּ שֶׁל כָּל עַמּוּדָה, וּמְחַבְּרִים',
+        ex: exOf('chart', [see, S('מְחַבְּרִים אֶת אַרְבַּעַת הַמִּסְפָּרִים. כַּמָּה יָצָא?', { t: 'expr', s: vals.join(' + ') + ' = ?' })]) });
+      else if (v === 1) q = Q(r, 'בְּכַמָּה הָעַמּוּדָה הַגְּבוֹהָה בְּיוֹתֵר גְּדוֹלָה מֵהַנְּמוּכָה בְּיוֹתֵר?', hi - lo, { rtl: true, extra: [hi, lo, hi + lo, hi - lo + step], tip: 'מוֹצְאִים אֶת הָעַמּוּדָה הַגְּבוֹהָה בְּיוֹתֵר וְאֶת הַנְּמוּכָה בְּיוֹתֵר, וּמְחַסְּרִים',
+        ex: exOf('chart', [see, S('הַגְּבוֹהָה בְּיוֹתֵר הִיא ' + hi + ', וְהַנְּמוּכָה בְּיוֹתֵר הִיא ' + lo + '. מָה הַהֶפְרֵשׁ בֵּינֵיהֶן?', { t: 'expr', s: hi + ' − ' + lo + ' = ?' })]) });
+      else {
+        i = ri(r, 0, 3); do { j = ri(r, 0, 3); } while (j === i);
+        q = Q(r, 'כַּמָּה יֵשׁ בְּעַמּוּדָה ' + BAR_NAMES[i] + ' וּבְעַמּוּדָה ' + BAR_NAMES[j] + ' יַחַד?', vals[i] + vals[j], { rtl: true, extra: [sum, Math.abs(vals[i] - vals[j]), vals[i] + vals[j] + step, vals[i]], tip: 'קוֹרְאִים אֶת הַגֹּבַהּ שֶׁל שְׁתֵּי הָעַמּוּדוֹת, וּמְחַבְּרִים',
+          ex: exOf('chart', [see, S('מְחַבְּרִים אֶת שְׁתֵּי הָעַמּוּדוֹת. כַּמָּה יָצָא?', { t: 'expr', s: vals[i] + ' + ' + vals[j] + ' = ?' })]) });
+      }
+      q.svg = barChart(vals, step, { card: true }); q.chk = { k: 'chart', vals: vals, v: v, i: v === 2 ? i : -1, j: v === 2 ? j : -1 }; // (chk: what the picture shows, for the checks)
+      return q;
+    } },
+    { g: 5, name: 'מְמֻצָּע: עוֹשִׂים שֶׁיִּהְיֶה שָׁוֶה', f: function (r) {
+      var n = pick(r, [3, 3, 4]), m = ri(r, 3, 7), vals, sum, g = 0, i, q;
+      do { vals = []; sum = 0; for (i = 0; i < n - 1; i++) { vals.push(ri(r, 1, 10)); sum += vals[i]; } vals.push(n * m - sum); }
+      while (g++ < 500 && (vals[n - 1] < 1 || vals[n - 1] > 10 || vals.every(function (x) { return x === m; }) || vals.indexOf(m) >= 0));
+      if (vals[n - 1] < 1 || vals[n - 1] > 10) vals = n === 3 ? [m - 2, m, m + 2] : [m - 2, m - 1, m + 1, m + 2];
+      sum = n * m;
+      q = Q(r, 'מַעֲבִירִים קֻבִּיּוֹת בֵּין הַמִּגְדָּלִים עַד שֶׁכֻּלָּם בְּאוֹתוֹ גֹּבַהּ. כַּמָּה קֻבִּיּוֹת יִהְיוּ בְּכָל מִגְדָּל?', m, { rtl: true, extra: [Math.max.apply(null, vals), Math.min.apply(null, vals), m + 1, m - 1, sum],
+        tip: 'מַעֲבִירִים מֵהַמִּגְדָּלִים הַגְּבוֹהִים לַנְּמוּכִים. מִסְפַּר הַקֻּבִּיּוֹת בְּסַךְ הַכֹּל לֹא מִשְׁתַּנֶּה',
+        ex: exOf('avg', [S('סוֹפְרִים כַּמָּה קֻבִּיּוֹת יֵשׁ בְּסַךְ הַכֹּל: ' + ltr(vals.join(' + ') + ' = ' + sum), hm(towers(vals))),
+          S('מְחַלְּקִים אֶת ' + sum + ' הַקֻּבִּיּוֹת שָׁוֶה בְּשָׁוֶה בֵּין ' + n + ' הַמִּגְדָּלִים. הַגֹּבַהּ הַשָּׁוֶה הוּא הַמְּמֻצָּע. כַּמָּה קֻבִּיּוֹת בְּכָל מִגְדָּל?', hm(towers(vals, { level: m })))]) });
+      q.svg = towers(vals, { card: true }); q.chk = { k: 'level', vals: vals };
+      return q;
+    } },
+    { g: 5, name: 'חִשּׁוּב מְמֻצָּע', f: function (r) {
+      var n = ri(r, 3, 5), m = ri(r, 4, 15), vals, sum, g = 0, i, sorted;
+      do { vals = []; sum = 0; for (i = 0; i < n - 1; i++) { vals.push(ri(r, 1, 20)); sum += vals[i]; } vals.push(n * m - sum); }
+      while (g++ < 500 && (vals[n - 1] < 1 || vals[n - 1] > 24 || vals.every(function (x) { return x === m; })));
+      if (vals[n - 1] < 1 || vals[n - 1] > 24) { vals = []; for (i = 0; i < n; i++) vals.push(m + i - (n - 1) / 2 | 0); vals[0] += n * m - vals.reduce(function (a, b) { return a + b; }, 0); }
+      sum = n * m; sorted = vals.slice().sort(function (a, b) { return a - b; });
+      return Q(r, 'מָה הַמְּמֻצָּע שֶׁל הַמִּסְפָּרִים ' + vals.join(', ') + '?', m, { rtl: true, extra: [sum, sorted[n - 1], sorted[Math.floor(n / 2)] === m ? m + 2 : sorted[Math.floor(n / 2)], m + 1, m - 1],
+        tip: 'מְחַבְּרִים אֶת כָּל הַמִּסְפָּרִים, וּמְחַלְּקִים אֶת הַסְּכוּם בְּמִסְפַּר הַמִּסְפָּרִים',
+        ex: exOf('avg', [S('מְחַבְּרִים אֶת כָּל הַמִּסְפָּרִים', { t: 'expr', s: vals.join(' + ') + ' = ' + sum }),
+          S('יֵשׁ ' + n + ' מִסְפָּרִים, אָז מְחַלְּקִים אֶת הַסְּכוּם בְּ-' + n + '. כַּמָּה יָצָא?', { t: 'expr', s: sum + ' : ' + n + ' = ?' })]) });
+    } },
+    { g: 5, name: 'תְּכוּנוֹת הַמְּמֻצָּע', f: function (r) {
+      var v = ri(r, 0, 2), n = ri(r, 3, 4), m = ri(r, 4, 12), known, x, sum, g = 0, i, lo, hi;
+      do { known = []; sum = 0; for (i = 0; i < n - 1; i++) { known.push(ri(r, 1, 20)); sum += known[i]; } x = n * m - sum; } while (g++ < 500 && (x < 1 || x > 24 || (x === m && known.every(function (k) { return k === m; }))));
+      if (x < 1 || x > 24) { known = n === 3 ? [m - 1, m + 3] : [m - 1, m + 3, m]; x = m - 2; }
+      if (v === 0) return Q(r, 'הַמְּמֻצָּע שֶׁל ' + n + ' מִסְפָּרִים הוּא ' + m + '. ' + (n === 3 ? 'שְׁנַיִם' : 'שְׁלוֹשָׁה') + ' מֵהֶם: ' + known.join(', ') + '. מָה הַמִּסְפָּר הַנּוֹסָף?', x, { rtl: true, extra: [m, n * m, Math.abs(m - known[0]) || m + 1, x + 1, x + n],
+        tip: 'הַסְּכוּם שֶׁל כָּל הַמִּסְפָּרִים הוּא הַמְּמֻצָּע כָּפוּל מִסְפַּר הַמִּסְפָּרִים',
+        ex: exOf('avg', [S('הַסְּכוּם שֶׁל כָּל הַמִּסְפָּרִים הוּא הַמְּמֻצָּע כָּפוּל מִסְפַּר הַמִּסְפָּרִים', { t: 'expr', s: m + ' × ' + n + ' = ' + n * m }),
+          S('מוֹרִידִים מֵהַסְּכוּם אֶת הַמִּסְפָּרִים הַיְּדוּעִים. כַּמָּה נִשְׁאָר?', { t: 'expr', s: n * m + ' − ' + known.join(' − ') + ' = ?' })]) });
+      if (v === 1) return Q(r, 'הַמְּמֻצָּע שֶׁל ' + n + ' מִסְפָּרִים הוּא ' + m + '. מָה הַסְּכוּם שֶׁלָּהֶם?', n * m, { rtl: true, extra: [m + n, m, (n - 1) * m, (n + 1) * m],
+        tip: 'מְמֻצָּע הוּא הַסְּכוּם מְחֻלָּק בְּמִסְפַּר הַמִּסְפָּרִים',
+        ex: exOf('avg', [S('מְמֻצָּע הוּא הַסְּכוּם מְחֻלָּק בְּמִסְפַּר הַמִּסְפָּרִים', { t: 'expr', s: '□ : ' + n + ' = ' + m }),
+          S('לָכֵן הַסְּכוּם הוּא הַמְּמֻצָּע כָּפוּל מִסְפַּר הַמִּסְפָּרִים. כַּמָּה יָצָא?', { t: 'expr', s: m + ' × ' + n + ' = ?' })]) });
+      var all = known.concat([x]); lo = Math.min.apply(null, all); hi = Math.max.apply(null, all);
+      if (lo === hi) { all[0] -= 1; all[1] += 1; lo = m - 1; hi = m + 1; }
+      return Q(r, 'אֵיזֶה מִסְפָּר יָכוֹל לִהְיוֹת הַמְּמֻצָּע שֶׁל ' + all.join(', ') + '?', m, { rtl: true, options: distinct4([m, hi + ri(r, 1, 3), lo > 1 ? lo - 1 : hi + 5, n * m, n * m + 1, hi + 7]),
+        tip: 'הַמְּמֻצָּע תָּמִיד נִמְצָא בֵּין הַמִּסְפָּר הַקָּטָן בְּיוֹתֵר לַמִּסְפָּר הַגָּדוֹל בְּיוֹתֵר',
+        ex: exOf('avg', [S('הַמְּמֻצָּע תָּמִיד נִמְצָא בֵּין הַמִּסְפָּר הַקָּטָן בְּיוֹתֵר לַמִּסְפָּר הַגָּדוֹל בְּיוֹתֵר', { t: 'expr', s: lo + ' < □ < ' + hi }),
+          S('הַקָּטָן בְּיוֹתֵר הוּא ' + lo + ', וְהַגָּדוֹל בְּיוֹתֵר הוּא ' + hi + '. אֵיזֶה מִסְפָּר נִמְצָא בֵּינֵיהֶם?', { t: 'expr', s: lo + ' < □ < ' + hi })]) });
+    } }
+  );
+  G5.mul.push({ g: 5, name: 'אֹמֶד תּוֹצָאוֹת', f: function (r) {
+    var v = ri(r, 0, 2), a, b, c, ra, rb, lo, hi, g = 0, opts, list, i, est, ok;
+    var rt = function (x) { return Math.round(x / 10) * 10; };
+    if (v === 0) {
+      do {
+        b = pick(r, [24, 26, 34, 36, 44, 46, 54, 56, 64, 66]); c = ri(r, 3, 8) * 10; rb = rt(b); lo = Math.floor(c * b / 1000) * 1000; hi = lo + 1000; opts = [c, c - 20, c + 20, c + 40];
+        ok = opts.every(function (o, k) { var p = o * b, e = o * rb, inP = p > lo + 100 && p < hi - 100, inE = e > lo && e < hi; return lo >= 1000 && (k === 0 ? inP && inE : (p < lo || p > hi) && (e < lo || e > hi)); });
+      } while (!ok && g++ < 800);
+      if (!ok) { b = 46; c = 50; rb = 50; lo = 2000; hi = 3000; opts = [50, 30, 70, 90]; }
+      return Q(r, ltr('□ × ' + b) + ' נִמְצָא בֵּין ' + fmt(lo) + ' לְ-' + fmt(hi) + '. אֵיזֶה מִסְפָּר מַתְאִים?', c, { rtl: true, options: opts, tip: 'מְעַגְּלִים אֶת ' + b + ' לְ-' + rb + ', וּבוֹדְקִים כָּל מִסְפָּר בְּעַל-פֶּה',
+        ex: exOf('estim', [S('כְּדֵי לֶאֱמֹד, מְעַגְּלִים אֶת ' + b + ' לָעֲשֶׂרֶת הַקְּרוֹבָה: ' + rb, { t: 'expr', s: '□ × ' + rb }),
+          S('כּוֹפְלִים כָּל מִסְפָּר בְּ-' + rb + '. אֵיזוֹ מַכְפֵּלָה נִמְצֵאת בֵּין ' + fmt(lo) + ' לְ-' + fmt(hi) + '?', { t: 'expr', small: true, s: opts.slice().sort(function (x, y) { return x - y; }).map(function (o) { return o + ' × ' + rb + ' = ' + fmt(o * rb); }).join('<br>') })]) });
+    }
+    if (v === 1) {
+      do {
+        list = []; for (i = 0; i < 4; i++) { do { a = ri(r, 11, 89); b = ri(r, 11, 49); } while (a % 10 === 5 || b % 10 === 5 || a % 10 === 0 || b % 10 === 0); list.push([a, b, rt(a) * rt(b), a * b]); }
+        list.sort(function (x, y) { return y[2] - x[2]; });
+        ok = list[0][2] >= list[1][2] * 1.4 && list.every(function (p, k) { return k === 0 || list[0][3] > p[3] * 1.25; });
+      } while (!ok && g++ < 800);
+      if (!ok) list = [[78, 41, 3200, 3198], [52, 29, 1500, 1508], [31, 22, 600, 682], [19, 48, 1000, 912]];
+      var sh = function (p) { return ltr(p[0] + ' × ' + p[1]); }, EM = { t: 'expr', small: true, s: list.slice().sort(function (x, y) { return x[0] - y[0]; }).map(function (p) { return p[0] + ' × ' + p[1] + ' ≈ ' + rt(p[0]) + ' × ' + rt(p[1]); }).join('<br>') };
+      opts = distinct4(list.map(sh));
+      if (opts.length === 4) return Q(r, 'בְּלִי לְחַשֵּׁב בְּדִיּוּק: לְאֵיזֶה תַּרְגִּיל הַתּוֹצָאָה הַגְּדוֹלָה בְּיוֹתֵר?', sh(list[0]), { rtl: true, options: opts, tip: 'מְעַגְּלִים כָּל מִסְפָּר לָעֲשֶׂרֶת הַקְּרוֹבָה, וְכוֹפְלִים בְּעַל-פֶּה',
+        ex: exOf('estim', [S('לֹא צָרִיךְ לְחַשֵּׁב בְּדִיּוּק. מְעַגְּלִים כָּל מִסְפָּר לָעֲשֶׂרֶת הַקְּרוֹבָה', EM), S('כּוֹפְלִים אֶת הַמִּסְפָּרִים הָעֲגֻלִּים בְּעַל-פֶּה. אֵיזוֹ מַכְפֵּלָה הִיא הַגְּדוֹלָה בְּיוֹתֵר?', EM)]) });
+    }
+    do { a = ri(r, 12, 88); b = ri(r, 12, 88); } while (a % 10 === 5 || b % 10 === 5 || a % 10 === 0 || b % 10 === 0);
+    ra = rt(a); rb = rt(b); est = ra * rb;
+    return Q(r, 'בְּעֵרֶךְ כַּמָּה זֶה ' + ltr(a + ' × ' + b) + '?', est, { rtl: true, options: [est, est / 10, est * 10, est * 5], tip: 'מְעַגְּלִים כָּל מִסְפָּר לָעֲשֶׂרֶת הַקְּרוֹבָה, וְכוֹפְלִים',
+      ex: exOf('estim', [S('מְעַגְּלִים כָּל מִסְפָּר לָעֲשֶׂרֶת הַקְּרוֹבָה: ' + a + ' קָרוֹב לְ-' + ra + ', וְ-' + b + ' קָרוֹב לְ-' + rb, { t: 'expr', s: a + ' × ' + b + ' ≈ ' + ra + ' × ' + rb }),
+        S('כּוֹפְלִים אֶת הַמִּסְפָּרִים הָעֲגֻלִּים: ' + ra / 10 + ' × ' + rb / 10 + ', וּמוֹסִיפִים שְׁנֵי אֲפָסִים. כַּמָּה יָצָא?', { t: 'expr', s: ra + ' × ' + rb + ' = ?' })]) });
+  } });
+  function distinct4(list) { var out = []; list.forEach(function (x) { if (out.length < 4 && out.indexOf(x) < 0) out.push(x); }); return out; }
   TOPICS.forEach(function (t) {
     var front = G1[t.id] || [], back = (G4[t.id] || []).concat(G5[t.id] || []);
     t.shift = front.length; // houses added in front in version 3; older saves are shifted by this
@@ -4107,9 +4373,10 @@ var TrollLogic = (function () {
     ['g4exp', 4, 25, 'pyramid', '🔍', 'פִּירָמִידַת הָרִאשׁוֹנִיִּים', 'הִתְחַלְּקוּת, רִאשׁוֹנִיִּים וַחֲזָקוֹת', 'num10 num11 num12'],
     ['g4frac', 4, 27, 'castleSmall', '🍕', 'טִירַת הַשְּׁבָרִים', 'שְׁבָרִים פְּשׁוּטִים', 'frac2 frac3 frac4 frac5 frac6 frac7 frac8 miss10'],
     ['g4ord', 4, 29, 'towerAlt', '🎪', 'מִגְדַּל הַסּוֹגְרַיִם', 'סֵדֶר פְּעֻלּוֹת וְאִזּוּן', 'ord5 ord6 miss9'],
-    ['g5dec', 5, 10, 'house2', '🍄', 'אֲחֻזַּת הַנְּקֻדָּה', 'שְׁבָרִים עֶשְׂרוֹנִיִּים', 'num13 num14 num15 add15 add16 sub14 miss11'],
-    ['g5frac', 5, 11, 'castleSmall', '🍕', 'טִירַת הַשְּׁבָרִים', 'צִמְצוּם, הַרְחָבָה וּמְכַנֶּה מְשֻׁתָּף', 'frac9 frac10 frac11'],
-    ['g5ops', 5, 12, 'towerAlt', '🎪', 'מִגְדַּל הַפְּעֻלּוֹת', 'כֶּפֶל, חִלּוּק וְסֵדֶר פְּעֻלּוֹת', 'mul12 div12 ord7']
+    ['g5dec', 5, 10, 'house2', '🍄', 'אֲחֻזַּת הַנְּקֻדָּה', 'שְׁבָרִים עֶשְׂרוֹנִיִּים', 'num13 num14 num15 add15 add16 sub14 miss11 num16'],
+    ['g5frac', 5, 11, 'castleSmall', '🍕', 'טִירַת הַשְּׁבָרִים', 'צִמְצוּם, הַרְחָבָה וּמְכַנֶּה מְשֻׁתָּף', 'frac9 frac10 frac11 frac12 frac13 frac14'],
+    ['g5ops', 5, 12, 'towerAlt', '🎪', 'מִגְדַּל הַפְּעֻלּוֹת', 'כֶּפֶל, חִלּוּק וְסֵדֶר פְּעֻלּוֹת', 'mul12 div12 ord7 mul13'],
+    ['g5avg', 5, 31, 'pyramid', '🎲', 'כִּכַּר הַנְּתוּנִים', 'נְתוּנִים וּמְמֻצָּע', 'num17 num18 num19 num20']
   ];
   TOPICS = TILE_DEF.map(function (d) {
     var t = { id: d[0], g: d[1], hero: d[2], bld: d[3], icon: d[4], world: d[5], name: d[6], src: [], levels: [] };
@@ -6108,6 +6375,7 @@ var TrollLogic = (function () {
     if ((m = /(\d+) : (\d+)\?$/.exec(T)) || ((m = /\u05e0\u05db\u05e0\u05e1 (\d+) \u05d1\u05ea\u05d5\u05da (\d+)\?$/.exec(T)) && (m = [0, m[2], m[1]]))) // a remainder question (the Hebrew, without niqqud: 'how many whole times does N go into M?')
       return needs(':', +m[1], +m[2], g) ? { kind: 'div', op: ':', nums: [+m[1], +m[2]], rem: true } : null;
     if (/\u05de\u05ea\u05d7\u05dc\u05e7 \u05d1/.test(T)) return { kind: 'free' }; // 'which number is divisible by N?'
+    if (g >= 5 && /\u05de\u05de\u05e6\u05e2|\u05e2\u05de\u05d5\u05d3|\u05de\u05d2\u05d3\u05dc/.test(T)) return { kind: 'free' }; // (task "curriculum") the average, the bar chart and the towers of grade 5: a sum and a division, on a free sheet
     if ((q.rtl && !fromKey) || T.indexOf('→') >= 0) return null;
     if (/[⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(T)) return { kind: 'free' };
     ops = T.match(/[+−×:]/g) || [];
