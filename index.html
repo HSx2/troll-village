@@ -632,7 +632,8 @@ button.gsub.xopen{display:inline-flex;align-items:center;gap:4px;border:0;font:i
 .brow .rkf{--fs:40px}
 .brow .bsum{min-width:34px;text-align:center;font-weight:800;font-size:1.1em;direction:ltr;font-variant-numeric:tabular-nums}
 .rklad .rk{--rs:34px}
-.chip.who .rk{--rs:30px;margin-inline-end:2px}
+.campv>.hcrest{position:absolute;z-index:2;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(20,14,50,.45))}
+.campv.c3w>.hcrest{opacity:0}
 .rklad{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:2px 14px 2px 6px;border-radius:999px;background:#fff;color:#2e2350;font-weight:700;font-size:15px;box-shadow:0 3px 0 rgba(46,35,80,.25);white-space:nowrap}
 @media (max-width:420px){.brow{gap:6px;padding:3px 8px}.brow .bx,.brow .bs{min-width:40px;font-size:12px}.brow .bp{min-width:22px}}
 /* the ladder of the ranks: my place on top, then all fourteen, each in its own colour (nothing is greyed: the far ones are what to wish for) */
@@ -8028,7 +8029,7 @@ var TrollModels = (function () {
       var tb = topBar(false), swap = swapped; swapped = false;
       var coinc = tb.querySelector('.coinchip'); // the coins of the camp open the dressing room (only here: the bar of the other screens is not touched)
       if (coinc && state.owned.length) { coinc.classList.add('tap'); coinc.setAttribute('role', 'button'); coinc.setAttribute('tabindex', '0'); coinc.addEventListener('click', function () { sfx.tap(); dress(); }); }
-      tb.insertBefore(h('button', { class: 'chip who', 'aria-label': 'הַחְלָפַת שַׂחְקָן', on: { click: function () { sfx.tap(); who(); } } }, state.owned.length ? rankBadge(rankNow().n) : icon('player', 'm'), h('span', { class: 'whon', text: curName() })), tb.firstChild); // the emblem of my rank is the picture of the player (Yaniv, 2026-12-14: my rank shows on the home screen, also when the 3D camp hides the flat troll and its plate)
+      tb.insertBefore(h('button', { class: 'chip who', 'aria-label': 'הַחְלָפַת שַׂחְקָן', on: { click: function () { sfx.tap(); who(); } } }, icon('player', 'm'), h('span', { class: 'whon', text: curName() })), tb.firstChild);
       el.appendChild(tb);
       var grid = h('div', { class: 'cgrid' });
       grid.appendChild(h('h1', { class: 'title', text: 'עוֹלַם הַטְּרוֹלִים' + (VILLAGE ? ' · ' + VILLAGE : '') }));
@@ -8071,6 +8072,8 @@ var TrollModels = (function () {
       var tentE = L.homeOf(state) === 'tent' ? mapImg(ART.tent, 'ctent') : homePic(L.homeOf(state), 'ctent'), fireE = h('span', { class: 'cfire', 'aria-hidden': 'true' }, mapImg(ART.fire)), petE = PETS.el(bs, 0, 'cpet'), pet2E = PETS.el(bs, 1, 'cpet');
       var cgE = h('div', { class: 'cground' }, dressB, tentE, pet2E, bud, fireE, petE); // from the start of the row: the dressing room, the tent, the companion, the fire, the pet
       var campV = h('div', { class: 'campv' }, bubble, cgE); grid.appendChild(campV);
+      // the emblem of my rank on my home, as a part of it, on the tent too (Yaniv, 2026-12-14); screens with no home show no emblem. campLife places it (crestLay)
+      var crestE = state.owned.length ? rankBadge(rankNow().n) : null; if (crestE) { crestE.classList.add('hcrest'); campV.appendChild(crestE); }
 
       // the one big button, and the smaller choices
       if (nb) nb.classList.add('cgo');
@@ -8167,7 +8170,7 @@ var TrollModels = (function () {
       if (lay) { lay(); if (window.ResizeObserver) { var fro = new ResizeObserver(function () { if (cur !== el) fro.disconnect(); else lay(); }); fro.observe(folk); } }
       fitPart(grid);
       if (st) st.start(el);
-      life = campLife(el, { cg: cgE, bud: bud, walk: walk, tent: tentE, fire: fireE, pet: petE || pet2E, pets: [petE, pet2E].filter(Boolean), paint: paint, id: mine, item: !!bs.handE, hello: !swap, off: !!dbgTrick, pets3: petActors(mine).length, view: campV, bub: bubble, heart: heart, grid: grid });
+      life = campLife(el, { cg: cgE, bud: bud, walk: walk, crest: crestE, home: L.homeOf(state), tent: tentE, fire: fireE, pet: petE || pet2E, pets: [petE, pet2E].filter(Boolean), paint: paint, id: mine, item: !!bs.handE, hello: !swap, off: !!dbgTrick, pets3: petActors(mine).length, view: campV, bub: bubble, heart: heart, grid: grid });
       if (sandbox) tv.life = life;
       M3.camp(el, { el: el, view: campV, bud: bud, bub: bubble, dress: dressB, jour: jour, stage: life.stage, troll: life.actor.state, spec: bs0, onPet: function () { life.go('pet'); } }); // task "camp3d": the island in 3D, when the device can
       if (life.on) [[tentE, 'tent'], [fireE, 'fire'], [petE, 'pet'], [pet2E, 'pet']].forEach(function (x) { if (x[0]) { x[0].classList.add('lft'); x[0].addEventListener('click', function () { life.go(x[1]); }); } }); // a tap on the tent, the fire or the pet sends the troll there
@@ -8258,7 +8261,7 @@ var TrollModels = (function () {
     var back = h('span', { class: 'lfl lfbk', 'aria-hidden': 'true' }), front = h('span', { class: 'lfl lffr', 'aria-hidden': 'true' });
     function R(e) { return e ? e.getBoundingClientRect() : null; }
     function decor() {
-      var c = R(cg), t = R(o.tent), u = Math.max(20, Math.round(c.height * .17));
+      var c = R(cg), t = R(o.tent), u = Math.max(20, Math.round(c.height * .17)); crestLay();
       if (!c.width || !TOY) return;
       back.innerHTML = ''; [].slice.call(front.querySelectorAll('.lfd')).forEach(function (x) { x.remove(); });
       var put1 = function (box, pic, x, y, sz) { box.appendChild(h('img', { class: 'lfd', src: 'assets/toy/' + pic + '.png', alt: '', draggable: 'false', style: 'left:' + Math.round(x) + 'px;top:' + Math.round(y - sz) + 'px;width:' + sz + 'px;height:' + sz + 'px' })); };
@@ -8321,8 +8324,20 @@ var TrollModels = (function () {
       var nv = campView({ el: el, view: view, bud: bud, bub: o.bub, dress: view.querySelector('.cdress'), jour: o.grid && o.grid.querySelector('.cjour') }); if (nv) api.stage({ V: nv, inst: null }); return !!nv;
     }
     if (window.ResizeObserver) { var roT = 0, ro3 = new ResizeObserver(function () { if (cur !== el) { ro3.disconnect(); return; } clearTimeout(roT); roT = later(function () { if (!V3 && !frozen) decor(); if (!frozen) relay3(); }, 80); }); ro3.observe(view); ro3.observe(bud); if (o.bub) ro3.observe(o.bub); (o.pets || []).forEach(function (pe) { ro3.observe(pe); }); }
+    // the emblem of the rank on the home. On the 3D island: on the plaque that the model of the home has over its door (TrollCamp3D.homeCrest: the middle
+    // of the plaque and its width, in the home's own units), drawn by the camp view. On the flat camp: on the upper part of the picture of the home.
+    function crestLay() {
+      var e = o.crest; if (!e) return;
+      var vr = R(o.view), x, y, sz; if (!vr) return;
+      if (V3) {
+        var hc = window.TrollCamp3D && window.TrollCamp3D.homeCrest ? window.TrollCamp3D.homeCrest(o.home) : null, p = hc && hc.p ? hc.p : o.home === 'tent' ? [0, 1.75, 0.5] : [0, 1.9, 0.95], sc = CAMP3.tent[3], g = c3tl(p[0], p[2]), q = V3.p(g[0], p[1] * sc, g[1]);
+        x = V3.left + q[0]; y = V3.top + q[1]; sz = (hc && hc.d ? hc.d : 0.62) * sc * q[2];
+      } else { var t = R(o.tent); if (!t || !t.width) { e.style.display = 'none'; return; } x = t.left - vr.left + t.width / 2; y = t.top - vr.top + t.height * .34; sz = t.height * .36; }
+      sz = Math.max(26, Math.min(72, sz));
+      e.style.display = ''; e.style.setProperty('--rs', sz.toFixed(1) + 'px'); e.style.left = (x - sz / 2).toFixed(1) + 'px'; e.style.top = (y - sz / 2).toFixed(1) + 'px';
+    }
     api.stage = function (st3) { // the 3D picture has come (or has gone): the troll glides to the home spot of that ground, and the life goes on there
-      var was = !!V3, ov = V3, og = G3; V3 = st3 ? st3.V : null; G3 = st3 && st3.inst ? st3.inst : null;
+      var was = !!V3, ov = V3, og = G3; V3 = st3 ? st3.V : null; G3 = st3 && st3.inst ? st3.inst : null; crestLay();
       var t3 = !!(G3 && G3.trollOn && G3.trollOn()); if (t3 !== T3) { T3 = t3; view.classList.toggle('c3t', T3); if (T3) { face3 = 0; G3.trollPose(campMood()); } }
       if (ov && V3 && og === G3 && ['left', 'W', 'H', 'hx', 'hy', 'ppu0', 'ox', 'oy'].every(function (k) { return Math.abs(ov[k] - V3[k]) < 0.6; })) { dress3(); return; } // (the same picture: nothing moves)
       view.classList.toggle('c3on', !!V3); if (o.grid) o.grid.classList.toggle('c3g', !!V3); dress3();
