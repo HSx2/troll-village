@@ -1538,7 +1538,8 @@ t('items: what a player did with a single item makes it easier or harder for tha
 });
 t('ranks: fourteen steps by experience points + success stars; the success stars start from the stars of the houses and never fall below them', () => {
   assert.strictEqual(L.RANKS.length, 14); assert.strictEqual(L.RANKS[0].min, 0); assert.strictEqual(L.RANKS[1].min, 40);
-  for (let i = 2; i < 14; i++) { const r = (L.RANKS[i].min - L.RANKS[i - 1].min) / (L.RANKS[i - 1].min - L.RANKS[i - 2].min); assert(r > 1.5 && r < 1.7, 'step ' + (i + 1) + ' asks ' + r + ' times the one before'); }
+  for (let i = 2; i < 14; i++) { const r = (L.RANKS[i].min - L.RANKS[i - 1].min) / (L.RANKS[i - 1].min - L.RANKS[i - 2].min); assert(r > 1.4 && r < 1.8, 'step ' + (i + 1) + ' asks ' + r + ' times the one before'); }
+  for (const k of L.RANKS) assert(k.min % (k.min >= 1000 ? 100 : 10) === 0, 'a round step: ' + k.min); // (2026-12-14: 1065 and its like read strange)
   assert.deepStrictEqual([0, 39, 40, 99, 100, 4499, 4500, 29999, 30000, 1e9].map(x => L.rankOf(x).n), [1, 1, 2, 2, 3, 9, 10, 13, 14, 14]);
   assert.deepStrictEqual([-5, NaN, 'x', null].map(x => L.rankOf(x).n), [1, 1, 1, 1], 'a broken number is the first rank');
   let r = L.rankOf(60); assert.deepStrictEqual([r.n, r.min, r.next], [2, 40, 100]); assert(Math.abs(r.part - 20 / 60) < 1e-9); assert.strictEqual(L.rankOf(99999).next, null); assert.strictEqual(L.rankOf(99999).part, 1);
