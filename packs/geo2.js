@@ -853,6 +853,8 @@
   function clockB(cx, cy, R, h, m, o) {
     o = o || {}; var s = '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="#fffdf5" stroke="' + INK + '" stroke-width="' + (R > 60 ? 4 : 3) + '"/>', i, a;
     if (o.shade) s += path('M' + cx + ' ' + (cy - R + 3) + ' A' + (R - 3) + ' ' + (R - 3) + ' 0 0 1 ' + cx + ' ' + (cy + R - 3) + ' Z', '#ffb300', 'none', 0, null, 0.35);
+    if (o.q === 1) s += path('M' + cx + ' ' + cy + ' L' + cx + ' ' + (cy - R + 3) + ' A' + (R - 3) + ' ' + (R - 3) + ' 0 0 1 ' + (cx + R - 3) + ' ' + cy + ' Z', '#ffb300', 'none', 0, null, 0.35); // the first quarter of the turn (quarter past)
+    if (o.q === 3) s += path('M' + cx + ' ' + cy + ' L' + (cx - R + 3) + ' ' + cy + ' A' + (R - 3) + ' ' + (R - 3) + ' 0 0 1 ' + cx + ' ' + (cy - R + 3) + ' Z', '#3aa0ff', 'none', 0, null, 0.35); // the quarter that is still left (quarter to)
     for (i = 1; i <= 12; i++) { a = i * 30 * RAD; if (!o.few || i % 3 === 0) s += tx(cx + Math.sin(a) * R * 0.78, cy - Math.cos(a) * R * 0.78, i, o.few ? R * 0.32 : R * 0.21, INK); else s += '<circle cx="' + n1(cx + Math.sin(a) * R * 0.82) + '" cy="' + n1(cy - Math.cos(a) * R * 0.82) + '" r="' + n1(R * 0.045) + '" fill="' + INK + '"/>'; }
     var ha = ((h % 12) + (o.exact ? 0 : m / 60)) * 30 * RAD, ma = m * 6 * RAD;
     s += ln([cx, cy], [cx + Math.sin(ma) * R * 0.7, cy - Math.cos(ma) * R * 0.7], '#8e5cff', Math.max(2.5, R * 0.055));
@@ -907,6 +909,33 @@
     return Q(r, K, { text: fwd ? 'מָה תִּהְיֶה הַשָּׁעָה בְּעוֹד חֲצִי שָׁעָה?' : 'מָה הָיְתָה הַשָּׁעָה לִפְנֵי חֲצִי שָׁעָה?', svg: clockBig(H, M), answer: lab(nx), options: uniq([lab(nx), lab(cur), lab(cur + (fwd ? -1 : 1)), lab(cur + (fwd ? 2 : -2)), lab(cur + 3)], 4),
       tip: 'בַּחֲצִי שָׁעָה הַמָּחוֹג הַגָּדוֹל עוֹשֶׂה חֲצִי סִבּוּב.',
       ex: [{ say: 'עַכְשָׁו הַשָּׁעָה ' + lab(cur) + '.', svg: clockBig(H, M) }, { say: fwd ? 'בַּחֲצִי שָׁעָה הַמָּחוֹג הַגָּדוֹל מִתְקַדֵּם חֲצִי סִבּוּב.' : 'לִפְנֵי חֲצִי שָׁעָה הַמָּחוֹג הַגָּדוֹל הָיָה חֲצִי סִבּוּב אָחוֹרָה.', svg: clockBig(Math.floor(nx / 2), nx % 2 ? 30 : 0) }, { say: fwd ? 'הַשָּׁעָה תִּהְיֶה ' + lab(nx) + '.' : 'הַשָּׁעָה הָיְתָה ' + lab(nx) + '.' }] });
+  }
+  // quarter hours (task "curriculum", 2026-12-14): quarter past and quarter to, on the clock with hands and on the digital clock
+  function labQ(t) { var H = wrap12(Math.floor(t / 4)), m = ((t % 4) + 4) % 4; return m === 0 ? String(H) : m === 1 ? H + ' וָרֶבַע' : m === 2 ? H + ' וָחֵצִי' : 'רֶבַע לְ-' + wrap12(H + 1); } // t = quarter hours
+  function quarterEx(h, to) {
+    return to ? [{ say: 'הַמָּחוֹג הַגָּדוֹל עַל 9: נִשְׁאַר לוֹ עוֹד רֶבַע סִבּוּב עַד 12. חָסֵר רֶבַע שָׁעָה לַשָּׁעָה הַבָּאָה.', svg: clockBig(h, 45, { q: 3 }) }, { say: 'הַמָּחוֹג הַקָּטָן כִּמְעַט הִגִּיעַ אֶל ' + wrap12(h + 1) + '.' }, { say: 'הַשָּׁעָה רֶבַע לְ-' + wrap12(h + 1) + '.' }]
+      : [{ say: 'הַמָּחוֹג הַגָּדוֹל עַל 3: הוּא עָבַר רֶבַע סִבּוּב. עָבְרָה רֶבַע שָׁעָה.', svg: clockBig(h, 15, { q: 1 }) }, { say: 'הַמָּחוֹג הַקָּטָן קְצָת אַחֲרֵי ' + h + '.' }, { say: 'הַשָּׁעָה ' + h + ' וָרֶבַע.' }];
+  }
+  function h_quarter(r, K) {
+    var t = K.ri(r, 0, 9), h = K.ri(r, 1, 12), to = r() < 0.5, H1 = wrap12(h + 1), i, ans = to ? 'רֶבַע לְ-' + H1 : h + ' וָרֶבַע';
+    var opts = to ? [ans, 'רֶבַע לְ-' + h, h + ' וָרֶבַע', H1 + ' וָרֶבַע'] : [ans, 'רֶבַע לְ-' + h, H1 + ' וָרֶבַע', h + ' וָחֵצִי'];
+    if (t <= 2) return Q(r, K, { text: 'מָה הַשָּׁעָה?', svg: clockBig(h, to ? 45 : 15), answer: ans, options: opts,
+      tip: to ? 'הַמָּחוֹג הַגָּדוֹל עַל 9: חָסֵר רֶבַע שָׁעָה לַשָּׁעָה הַבָּאָה.' : 'הַמָּחוֹג הַגָּדוֹל עַל 3: עָבְרָה רֶבַע שָׁעָה.', ex: quarterEx(h, to) });
+    if (t <= 5) {
+      var oh = {}, pics = to ? [clockPic(h, 45), clockPic(H1, 15), clockPic(H1, 45), clockPic(h, 30)] : [clockPic(h, 15), clockPic(wrap12(h - 1), 45), clockPic(h, 30), clockPic(h, 0)];
+      for (i = 0; i < 4; i++) oh[LET[i]] = pics[i];
+      return Q(r, K, { text: 'אֵיזֶה שָׁעוֹן מַרְאֶה ' + ans + '?', answer: LET[0], options: LET.slice(), optHtml: oh,
+        tip: to ? 'בְּ"רֶבַע לְ" הַמָּחוֹג הַגָּדוֹל עַל 9, וְהַמָּחוֹג הַקָּטָן כִּמְעַט עַל הַשָּׁעָה הַבָּאָה.' : 'בְּ"וָרֶבַע" הַמָּחוֹג הַגָּדוֹל עַל 3, וְהַמָּחוֹג הַקָּטָן קְצָת אַחֲרֵי הַשָּׁעָה.', ex: quarterEx(h, to) });
+    }
+    if (t <= 7) {
+      var dg = h + (to ? ':45' : ':15');
+      return Q(r, K, { text: 'אֵיךְ אוֹמְרִים אֶת הַשָּׁעָה?', svg: digiBig(dg), answer: ans, options: opts, tip: to ? '45 דַּקּוֹת: חֲסֵרוֹת 15 דַּקּוֹת, רֶבַע שָׁעָה, עַד הַשָּׁעָה הַבָּאָה.' : '15 דַּקּוֹת הֵן רֶבַע שָׁעָה.',
+        ex: [{ say: DIGI_EX, svg: digiBig(dg) }, { say: to ? '45 דַּקּוֹת: חֲסֵרוֹת 15 דַּקּוֹת, רֶבַע שָׁעָה, עַד הַשָּׁעָה ' + H1 + '.' : '15 דַּקּוֹת הֵן רֶבַע שָׁעָה, כִּי 15 + 15 + 15 + 15 = 60.', svg: clockBig(h, to ? 45 : 15, { q: to ? 3 : 1 }) }, { say: 'הַשָּׁעָה ' + ans + '.' }] });
+    }
+    var cur = h * 4 + K.ri(r, 0, 3), nx = cur + 1, HM = function (x) { return [Math.floor(x / 4), (x % 4) * 15]; };
+    return Q(r, K, { text: 'מָה תִּהְיֶה הַשָּׁעָה בְּעוֹד רֶבַע שָׁעָה?', svg: clockBig(HM(cur)[0], HM(cur)[1]), answer: labQ(nx), options: uniq([labQ(nx), labQ(cur), labQ(cur + 2), labQ(cur - 1), labQ(cur + 3)], 4),
+      tip: 'בְּרֶבַע שָׁעָה הַמָּחוֹג הַגָּדוֹל מִתְקַדֵּם רֶבַע סִבּוּב.',
+      ex: [{ say: 'עַכְשָׁו הַשָּׁעָה ' + labQ(cur) + '.', svg: clockBig(HM(cur)[0], HM(cur)[1]) }, { say: 'בְּרֶבַע שָׁעָה הַמָּחוֹג הַגָּדוֹל מִתְקַדֵּם רֶבַע סִבּוּב.', svg: clockBig(HM(nx)[0], HM(nx)[1]) }, { say: 'הַשָּׁעָה תִּהְיֶה ' + labQ(nx) + '.' }] });
   }
   var DIGI_EX = 'מִשְּׂמֹאל לַנְּקֻדָּתַיִם: הַשָּׁעוֹת. מִיָּמִין: הַדַּקּוֹת.';
   function digiSay(h, m) { return m ? '30 דַּקּוֹת הֵן חֲצִי שָׁעָה, כִּי 30 + 30 = 60. הַשָּׁעָה ' + h + ' וָחֵצִי.' : '00 דַּקּוֹת: שָׁעָה שְׁלֵמָה. הַשָּׁעָה ' + h + '.'; }
@@ -974,6 +1003,110 @@
   }
 
   // =====================================================================
+  // =====================================================================
+  // DATA (task "curriculum", 2026-12-14): reading pictograms, bar charts and tables. Sources and the way it is taught: docs/curriculum.
+  // Self-contained: every helper of this part starts with "dz", so the part reads the same in every grade's file.
+  // =====================================================================
+  var DZ_INK = '#3b2a55', DZ_COL = ['#3aa0ff', '#ffb300', '#3ec46d', '#ff5fa2'], DZ_SOFT = '#d9d2ea', DZ_MARK = '#fff3c4';
+  var DZ_SETS = [
+    ['תַּפּוּחִים', 'בָּנָנוֹת', 'תַּפּוּזִים', 'אַגָּסִים'],
+    ['כְּלָבִים', 'חֲתוּלִים', 'דָּגִים', 'אַרְנָבִים'],
+    ['כַּדּוּרִים', 'בֻּבּוֹת', 'קֻבִּיּוֹת', 'מְכוֹנִיּוֹת'],
+    ['סְפָרִים', 'עֶפְרוֹנוֹת', 'מַחְבָּרוֹת', 'מְחָקִים'],
+    ['פְּרָחִים', 'עֵצִים', 'פַּרְפָּרִים', 'צִפּוֹרִים']
+  ];
+  function dzN(x) { return Math.round(x * 10) / 10; }
+  function dzSvg(w, h, body) { return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '">' + body + '</svg>'; }
+  function dzT(x, y, s, size, fill) { return '<text x="' + dzN(x) + '" y="' + dzN(y) + '" font-size="' + size + '" font-weight="700" text-anchor="middle" dominant-baseline="central" font-family="Arial, sans-serif" fill="' + (fill || DZ_INK) + '">' + s + '</text>'; }
+  function dzU(arr, ans) { // up to four different positive options, the answer first; filled up with the numbers after the answer
+    var out = [], k = 1; arr.forEach(function (x) { if (out.length < 4 && x > 0 && out.indexOf(x) < 0) out.push(x); });
+    while (out.length < 4) { if (out.indexOf(ans + k) < 0) out.push(ans + k); k++; }
+    return out;
+  }
+  function dzOut(r, K, o, sig) { o.key = o.text + '|' + o.answer + '|' + sig; return K.q(r, o); }
+  function dzVals(r, K, lo, hi, mult) { var out = [], x; while (out.length < 4) { x = K.ri(r, lo, hi); if (out.indexOf(x) < 0) out.push(x); } return out.map(function (v) { return v * mult; }); }
+  // A bar chart: numbered lines every `step`, the names under the bars. o.hi / o.hi2: these bars are marked and the others fade;
+  // o.show: the value is written over a marked bar; o.guide: a dashed line from the top of bar o.hi to the numbers;
+  // o.two: a second series (a double bar chart) and o.leg: the names of the two series.
+  function dzBars(names, vals, step, o) {
+    o = o || {};
+    var two = o.two, all = two ? vals.concat(two) : vals, top = Math.ceil(Math.max.apply(null, all) / step) * step, n = top / step, x0 = 36, y0 = 14, PH = 108, W = 300, s = '', i, pitch = (W - x0 - 6) / names.length, bw = two ? pitch * 0.34 : pitch * 0.56;
+    var Y = function (v) { return dzN(y0 + PH - PH * v / top); }, marked = function (k) { return (o.hi == null && o.hi2 == null) || o.hi === k || o.hi2 === k; };
+    for (i = 0; i <= n; i++) s += '<line x1="' + x0 + '" y1="' + Y(i * step) + '" x2="' + (W - 4) + '" y2="' + Y(i * step) + '" stroke="' + (i ? DZ_SOFT : DZ_INK) + '" stroke-width="' + (i ? 1.5 : 2.5) + '"/>' + (n > 8 && i % 2 ? '' : dzT(x0 - 17, Y(i * step), i * step, 11));
+    s += '<line x1="' + x0 + '" y1="' + y0 + '" x2="' + x0 + '" y2="' + (y0 + PH) + '" stroke="' + DZ_INK + '" stroke-width="2.5"/>';
+    var bar = function (x, v, col, k) {
+      var on = marked(k);
+      return '<rect x="' + dzN(x) + '" y="' + Y(v) + '" width="' + dzN(bw) + '" height="' + dzN(PH * v / top) + '" rx="3" fill="' + col + '"' + (on ? '' : ' fill-opacity="0.3" stroke-opacity="0.4"') + ' stroke="' + DZ_INK + '" stroke-width="1.5"/>'
+        + (o.show && on ? dzT(x + bw / 2, Y(v) - 7, v, 11) : '')
+        + (o.guide && o.hi === k ? '<line x1="' + x0 + '" y1="' + Y(v) + '" x2="' + dzN(x) + '" y2="' + Y(v) + '" stroke="#ff5fa2" stroke-width="2.5" stroke-dasharray="5 4"/>' : '');
+    };
+    names.forEach(function (nm, k) {
+      var cx = x0 + pitch * (k + 0.5);
+      s += two ? bar(cx - bw - 1, vals[k], DZ_COL[0], k) + bar(cx + 1, two[k], DZ_COL[1], k) : bar(cx - bw / 2, vals[k], DZ_COL[k % 4], k);
+      s += dzT(cx, y0 + PH + 13, nm, 11);
+    });
+    if (two) s += '<rect x="186" y="' + (y0 + PH + 27) + '" width="12" height="12" rx="2" fill="' + DZ_COL[0] + '" stroke="' + DZ_INK + '" stroke-width="1.5"/>' + dzT(160, y0 + PH + 33, o.leg[0], 11)
+      + '<rect x="116" y="' + (y0 + PH + 27) + '" width="12" height="12" rx="2" fill="' + DZ_COL[1] + '" stroke="' + DZ_INK + '" stroke-width="1.5"/>' + dzT(90, y0 + PH + 33, o.leg[1], 11);
+    return dzSvg(W, y0 + PH + (two ? 46 : 26), s);
+  }
+  function dzBarData(r, K, steps, hi, half) { // half: a bar may end in the middle between two lines
+    var names = K.shuffle(r, K.pick(r, DZ_SETS)), step = K.pick(r, steps), u = half ? step / 2 : step, vals = dzVals(r, K, 1, half ? hi * 2 : hi, u);
+    return { names: names, vals: vals, raw: null, near: u, sig: 'b' + step + names.join('') + vals.join(','),
+      draw: function (o) { return dzBars(names, vals, step, o); },
+      tip: 'הוֹלְכִים מֵרֹאשׁ הָעַמּוּדָה אֶל הַמִּסְפָּרִים שֶׁבַּצַּד.',
+      read: function (i) { return [{ say: 'מוֹצְאִים אֶת הָעַמּוּדָה: ' + names[i] + '.', svg: dzBars(names, vals, step, { hi: i }) },
+        { say: 'הוֹלְכִים מֵרֹאשׁ הָעַמּוּדָה אֶל הַמִּסְפָּרִים שֶׁבַּצַּד.' + (vals[i] % step ? ' הָעַמּוּדָה נִגְמֶרֶת בָּאֶמְצַע, בֵּין ' + (vals[i] - u) + ' לְ-' + (vals[i] + u) + '.' : ''), svg: dzBars(names, vals, step, { hi: i, guide: 1 }) }]; },
+      both: function (a, b) { return dzBars(names, vals, step, { hi: a, hi2: b, show: 1 }); },
+      most: 'הָעַמּוּדָה הַגְּבוֹהָה בְּיוֹתֵר מַרְאָה מִמָּה יֵשׁ הֲכִי הַרְבֵּה.', least: 'הָעַמּוּדָה הַנְּמוּכָה בְּיוֹתֵר מַרְאָה מִמָּה יֵשׁ הֲכִי מְעַט.' };
+  }
+  // One exercise about a set of data d (a pictogram, a bar chart or a table): read one value, the most / the least, how many more, how many together.
+  function dzAsk(r, K, d, from) {
+    var t = K.ri(r, from || 0, 9), i = K.ri(r, 0, 3), j, a, b, ans, V = d.vals, N = d.names, st = d.near, w;
+    do { j = K.ri(r, 0, 3); } while (j === i);
+    a = V[i] > V[j] ? i : j; b = a === i ? j : i;
+    if (t <= 2) { ans = V[i];
+      return dzOut(r, K, { text: 'כַּמָּה ' + N[i] + ' יֵשׁ?', svg: d.draw({}), answer: ans, options: dzU([ans, d.raw ? d.raw[i] : ans + st, ans + st, ans - st, V[j], ans + 2 * st], ans), tip: d.tip,
+        ex: d.read(i).concat([{ say: 'יֵשׁ ' + ans + ' ' + N[i] + '.' }]) }, d.sig); }
+    if (t <= 4) { w = V.indexOf(t === 3 ? Math.max.apply(null, V) : Math.min.apply(null, V));
+      return dzOut(r, K, { text: t === 3 ? 'מִמָּה יֵשׁ הֲכִי הַרְבֵּה?' : 'מִמָּה יֵשׁ הֲכִי מְעַט?', svg: d.draw({}), answer: N[w], options: N.slice(), tip: t === 3 ? d.most : d.least,
+        ex: [{ say: t === 3 ? d.most : d.least, svg: d.both(w, w) }, { say: (t === 3 ? 'הֲכִי הַרְבֵּה: ' : 'הֲכִי מְעַט: ') + N[w] + ', ' + V[w] + '.' }] }, d.sig); }
+    if (t <= 7) { ans = V[a] - V[b];
+      return dzOut(r, K, { text: 'כַּמָּה ' + N[a] + ' יֵשׁ יוֹתֵר מֵאֲשֶׁר ' + N[b] + '?', svg: d.draw({}), answer: ans, options: dzU([ans, V[a] + V[b], V[a], ans + st, V[b], ans + 2 * st], ans), tip: 'מוֹצְאִים אֶת שְׁנֵי הַמִּסְפָּרִים, וּמְחַסְּרִים.',
+        ex: [{ say: 'קוֹרְאִים אֶת שְׁנֵי הַמִּסְפָּרִים: ' + N[a] + ' ' + V[a] + ', ' + N[b] + ' ' + V[b] + '.', svg: d.both(a, b) }, { say: 'כְּדֵי לָדַעַת כַּמָּה יֵשׁ יוֹתֵר, מְחַסְּרִים.', big: V[a] + ' − ' + V[b] + ' = ' + ans, ltr: true }] }, d.sig); }
+    ans = V[i] + V[j];
+    return dzOut(r, K, { text: 'כַּמָּה ' + N[i] + ' וְגַם ' + N[j] + ' יֵשׁ יַחַד?', svg: d.draw({}), answer: ans, options: dzU([ans, V[a] - V[b], ans + st, ans - st, V[a], ans + 2 * st], ans), tip: 'מוֹצְאִים אֶת שְׁנֵי הַמִּסְפָּרִים, וּמְחַבְּרִים.',
+      ex: [{ say: 'קוֹרְאִים אֶת שְׁנֵי הַמִּסְפָּרִים: ' + N[i] + ' ' + V[i] + ', ' + N[j] + ' ' + V[j] + '.', svg: d.both(i, j) }, { say: 'כְּדֵי לָדַעַת כַּמָּה יֵשׁ יַחַד, מְחַבְּרִים.', big: V[i] + ' + ' + V[j] + ' = ' + ans, ltr: true }] }, d.sig);
+  }
+  // A pictogram: a row of circles for every name (the name stands at the right of its row), every circle is worth k (the key is drawn when k > 1).
+  // o.hi / o.hi2: these rows are marked and the others fade; o.run: the running count is written inside the circles of a marked row.
+  function dzPict(names, counts, k, o) {
+    o = o || {};
+    var s = '', i, j, y, x, on, mk;
+    for (i = 0; i < names.length; i++) {
+      y = 18 + i * 33; mk = o.hi === i || o.hi2 === i; on = (o.hi == null && o.hi2 == null) || mk;
+      if (mk) s += '<rect x="3" y="' + (y - 15) + '" width="294" height="30" rx="8" fill="' + DZ_MARK + '"/>';
+      s += dzT(256, y, names[i], 13);
+      for (j = 0; j < counts[i]; j++) {
+        x = 196 - j * 22;
+        s += '<circle cx="' + x + '" cy="' + y + '" r="9.5" fill="' + DZ_COL[i % 4] + '"' + (on ? '' : ' fill-opacity="0.3" stroke-opacity="0.4"') + ' stroke="' + DZ_INK + '" stroke-width="1.5"/>';
+        if (o.run && mk) s += dzT(x, y, (j + 1) * k, (j + 1) * k > 9 ? 9 : 11);
+      }
+    }
+    s += '<line x1="212" y1="4" x2="212" y2="' + (names.length * 33 + 2) + '" stroke="' + DZ_INK + '" stroke-width="2"/>';
+    if (k > 1) { y = names.length * 33 + 20; s += '<circle cx="124" cy="' + y + '" r="9.5" fill="#fff" stroke="' + DZ_INK + '" stroke-width="1.5"/>' + dzT(158, y, '= ' + k, 15); }
+    return dzSvg(300, names.length * 33 + (k > 1 ? 36 : 6), s);
+  }
+  function dzPictData(r, K, keys, hi) {
+    var names = K.shuffle(r, K.pick(r, DZ_SETS)), k = K.pick(r, keys), raw = dzVals(r, K, 1, hi, 1), vals = raw.map(function (c) { return c * k; });
+    return { names: names, vals: vals, raw: k > 1 ? raw : null, near: k, sig: 'p' + k + names.join('') + vals.join(','),
+      draw: function (o) { return dzPict(names, raw, k, o); },
+      tip: k > 1 ? 'קֹדֶם קוֹרְאִים אֶת הַמַּפְתֵּחַ: כָּל עִגּוּל שָׁוֶה ' + k + '.' : 'כָּל עִגּוּל הוּא דָּבָר אֶחָד. סוֹפְרִים אֶת הָעִגּוּלִים שֶׁבַּשּׁוּרָה.',
+      read: function (i) { return k > 1 ? [{ say: 'קֹדֶם קוֹרְאִים אֶת הַמַּפְתֵּחַ: כָּל עִגּוּל שָׁוֶה ' + k + '.', svg: dzPict(names, raw, k, { hi: i }) }, { say: 'מִסְפַּר הָעִגּוּלִים בַּשּׁוּרָה: ' + raw[i] + '. סוֹפְרִים בְּדִלּוּגִים שֶׁל ' + k + '.', svg: dzPict(names, raw, k, { hi: i, run: 1 }) }]
+        : [{ say: 'מוֹצְאִים אֶת הַשּׁוּרָה: ' + names[i] + '. סוֹפְרִים אֶת הָעִגּוּלִים שֶׁבָּהּ.', svg: dzPict(names, raw, k, { hi: i, run: 1 }) }]; },
+      both: function (a, b) { return dzPict(names, raw, k, { hi: a, hi2: b, run: 1 }); },
+      most: 'הַשּׁוּרָה הָאֲרֻכָּה בְּיוֹתֵר מַרְאָה מִמָּה יֵשׁ הֲכִי הַרְבֵּה.', least: 'הַשּׁוּרָה הַקְּצָרָה בְּיוֹתֵר מַרְאָה מִמָּה יֵשׁ הֲכִי מְעַט.' };
+  }
+
   (window.TROLL_PACKS = window.TROLL_PACKS || []).push({
     sub: 'geo', grade: 2,
     tiles: [
@@ -1003,7 +1136,13 @@
         { name: 'שָׁעוֹת שְׁלֵמוֹת', f: h_hours },
         { name: 'חֲצָאֵי שָׁעוֹת', f: h_half },
         { name: 'שָׁעוֹן דִּיגִיטָלִי', f: h_digital },
-        { name: 'כַּמָּה זְמַן עָבַר', f: h_duration }
+        { name: 'כַּמָּה זְמַן עָבַר', f: h_duration },
+        { name: 'רִבְעֵי שָׁעוֹת', f: h_quarter }
+      ] },
+      { id: 'geo2data', world: 'שׁוּק הַנְּתוּנִים', name: 'חֵקֶר נְתוּנִים', icon: '📊', bld: 'house2', hero: 'נְתוּנִי', levels: [
+        { name: 'פִּיקְטוֹגְרָמָה', f: function (r, K) { return dzAsk(r, K, dzPictData(r, K, [1], 8)); } },
+        { name: 'פִּיקְטוֹגְרָמָה עִם מַפְתֵּחַ', f: function (r, K) { return dzAsk(r, K, dzPictData(r, K, [2, 5, 10], 6)); } },
+        { name: 'דִּיאַגְרָמַת עַמּוּדוֹת', f: function (r, K) { return dzAsk(r, K, dzBarData(r, K, [2, 5, 10], 6, false)); } }
       ] }
     ]
   });

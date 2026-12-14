@@ -42,6 +42,7 @@ const SKIP = {
   geo4sym: '"which shape has …" among pictures, completing a shape (the explanation shows the completed shape)',
   geo1data: 'reading a pictogram or a bar chart: the explanation marks the row or the bar in the chart of the question itself',
   geo3data: 'reading a table or a bar chart: the explanation marks the row or the bars in the chart of the question itself',
+  geo2data: 'reading a pictogram or a bar chart: the explanation marks the row or the bar in the chart of the question itself',
   geo4data: 'reading a bar chart (the explanation marks the bars), and the calendar: a calculation in words'
 };
 const stat = {}, bad = []; let runs = 0, scenes = 0;

@@ -920,7 +920,7 @@ t('friendship: only houses and bridges count, it never goes down, and level 6 is
   assert.deepStrictEqual(J6(L.journey(vet)), { houses: 2, bridges: 1, points: 4 }); assert.strictEqual(hs + 2 * bs, 4); assert.strictEqual(L.friend(vet).level, 2);
   assert.strictEqual(vet.mem, undefined); assert.deepStrictEqual(keysOf(vet).filter(k => /yesterday|sameDay|away|doneLast|hero/.test(k)), [], 'nothing dated is said to a veteran');
   // 8. calibration against the real content: a change of the content forces a look at FRIEND
-  const want = { 1: [56, 14], 2: [61, 16], 3: [80, 22], 4: [81, 20] }; // (task "curriculum", 2026-12-14: a tile of data in a grade adds its houses and its bridge)
+  const want = { 1: [56, 14], 2: [65, 17], 3: [80, 22], 4: [81, 20] }; // (task "curriculum", 2026-12-14: a tile of data in a grade adds its houses and its bridge)
   for (let g = 1; g <= 4; g++) {
     let st = LP.newState(g), maths = LP.newState(g), least = 1e9;
     for (const sub of LP.SUBS) {
