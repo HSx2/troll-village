@@ -69,11 +69,23 @@ var EnKit = (function () {
   // =====================================================================================================================
   // SMALL SIGNS (in a box of 24 x 24 around 0,0)
   // =====================================================================================================================
+  function REL(x, y, k) { // k: 0 on, 1 under, 2 in, 3 next to, 4 over, 5 behind
+    var ball = '<circle cx="' + x + '" cy="' + y + '" r="4.2" fill="#ffd23f" stroke="#c98a00" stroke-width="1.4"/>', box = k === 1 ? '<path d="M-8,3 v-8 h16 v8 M-9.6,-5 h19.2" fill="none" stroke="#1e6fe0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' : k === 3 ? '<rect x="-9" y="-3" width="11" height="11" rx="2" fill="#6aa8ee" stroke="#1e6fe0" stroke-width="1.6"/>' : k === 2 ? '<path d="M-7,-3 v10 h14 v-10" fill="#6aa8ee" stroke="#1e6fe0" stroke-width="1.8" stroke-linejoin="round"/>' : '<rect x="-6.4" y="' + (k === 4 ? 1 : -1) + '" width="12.8" height="' + (k === 4 ? 7.6 : 9.4) + '" rx="2" fill="#6aa8ee" stroke="#1e6fe0" stroke-width="1.6"/>';
+    return '<circle r="12" fill="#fff" stroke="#c9c2d6" stroke-width="1.6"/>' + (k === 5 ? ball + box : k === 2 ? '<g>' + ball + '</g><path d="M-7,1 v6 h14 v-6 z" fill="#6aa8ee" stroke="#1e6fe0" stroke-width="1.8" stroke-linejoin="round"/>' : box + ball) + (k === 4 ? '<path d="M-5,-3.4 h10" stroke="#9fb0c8" stroke-width="1.4" stroke-dasharray="1.6 2.4" stroke-linecap="round"/>' : '');
+  }
   var SIGN = {
     speaker: function () { return '<circle r="11" fill="#1e6fe0" stroke="#fff" stroke-width="2.2"/><path d="M-5.4,-2.6 h3.6 l4.6,-3.8 v12.8 l-4.6,-3.8 h-3.6 z" fill="#fff"/><path d="M4.6,-3.4 q3.4,3.4 0,6.8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>'; },
     heart: function () { return '<circle r="11" fill="#fff" stroke="#e8413c" stroke-width="2.2"/><path d="M0,6 C-9,0 -6,-7 0,-2.6 C6,-7 9,0 0,6 Z" fill="#e8413c"/>'; },
     no: function () { return '<circle r="11" fill="#fff" stroke="#8a84a0" stroke-width="2.2"/><path d="M-5,-5 L5,5 M5,-5 L-5,5" stroke="#8a84a0" stroke-width="3" stroke-linecap="round"/>'; },
     star: function () { return '<path d="M0,-12 l3.6,7.4 l8.1,1.1 l-5.9,5.7 l1.4,8.1 l-7.2,-3.9 l-7.2,3.9 l1.4,-8.1 l-5.9,-5.7 l8.1,-1.1 z" fill="#ffd23f" stroke="#c98a00" stroke-width="1.8" stroke-linejoin="round"/>'; },
+    // the second speaker of a letter or a syllable: its SOUND (an orange button with a mouth that speaks)
+    sound2: function () { return '<circle r="11" fill="#f07f2e" stroke="#fff" stroke-width="2.2"/><path d="M-6,-2 q6,-6 12,0 q-6,9 -12,0 z" fill="#fff"/><path d="M-3,1.2 q3,2.4 6,0" fill="none" stroke="#f07f2e" stroke-width="1.6" stroke-linecap="round"/>'; },
+    // where a thing is, for picture tiles: a yellow ball and a blue box
+    on: function () { return REL(0, -5.4, 0) ; }, under: function () { return REL(0, 7.6, 1); }, 'in': function () { return REL(0, 1, 2); }, next: function () { return REL(9, 3.4, 3); }, over: function () { return REL(0, -8.4, 4); }, behind: function () { return REL(4.6, -3.6, 5); },
+    like: function () { return SIGN.heart(); }, dont: function () { return SIGN.no(); }, yes: function () { return SIGN.check(); },
+    me: function () { return '<circle r="11" fill="#fff" stroke="#8e5cff" stroke-width="2.2"/><circle cy="-3.4" r="3.6" fill="#8e5cff"/><path d="M-6.4,7.4 q0,-7 6.4,-7 q6.4,0 6.4,7 z" fill="#8e5cff"/>'; },
+    eye: function () { return '<circle r="11" fill="#fff" stroke="#1e6fe0" stroke-width="2.2"/><path d="M-8,0 q8,-8 16,0 q-8,8 -16,0 z" fill="#fff" stroke="#2e2350" stroke-width="1.6"/><circle r="3" fill="#2e2350"/>'; },
+    hand: function () { return '<circle r="11" fill="#fff" stroke="#f07f2e" stroke-width="2.2"/><path d="M-5,6 v-7 q0,-2 2,-2 v-4 q0,-1.6 1.6,-1.6 q1.6,0 1.6,1.6 v-1 q0,-1.6 1.6,-1.6 q1.6,0 1.6,1.6 v2 q0,-1.4 1.4,-1.4 q1.4,0 1.4,1.4 v8 q0,4 -4,4 h-3 q-4,0 -4,0 z" fill="#ffd3ae" stroke="#b97a4a" stroke-width="1.2" stroke-linejoin="round"/>'; },
     check: function () { return '<circle r="9" fill="#3ec46d" stroke="#fff" stroke-width="2"/><path d="M-4,0 l3,3 l5,-6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'; }
   };
 
@@ -131,6 +143,65 @@ var EnKit = (function () {
     s += '<path d="M' + m + ',' + (hz - 4) + ' H' + W + ' V' + (hz + 40) + ' H' + m + ' Z" fill="' + lg('eksea', '#3fa9ea', '#7fd4f5') + '"/><path d="M' + m + ',' + (hz + 30) + ' q' + m * .25 + ',-14 ' + m * .5 + ',0 t' + m * .5 + ',0 V' + H + ' H' + m + ' Z" fill="' + lg('eksand', '#ffe9ad', '#f3cd7c') + '"/>';
     s += '<path d="M' + m + ',' + L.top + ' V' + (L.lane - L.laneH) + '" stroke="#fff" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round" opacity=".9"/>';
     return s + path(W, L, '#f1e6d2', '#dcc8a6');
+  };
+  // a plain place with a soft floor, in a colour: for letters, numbers, colours and shapes. o.c, o.c2: the wall; o.f: the floor
+  SCN.plain = function (W, H, L, o) {
+    o = o || {}; var hz = L.hor + 30, a = o.c || '#bfe6ff', b = o.c2 || '#e9f7ff', f = o.f || '#ffe9c4', s = '<rect width="' + W + '" height="' + H + '" fill="' + lg('ekpl' + a.slice(1), a, b) + '"/>', i;
+    for (i = 0; i < 9; i++) s += '<circle cx="' + n1((i * 97 + 40) % W) + '" cy="' + n1(L.top + 10 + (i * 53) % Math.max(30, hz - L.top - 10)) + '" r="' + (5 + i % 3 * 3) + '" fill="#fff" opacity=".28"/>';
+    return s + '<path d="M0,' + (hz + 10) + ' Q' + W / 2 + ',' + (hz - 12) + ' ' + W + ',' + (hz + 10) + ' V' + H + ' H0 Z" fill="' + lg('ekpf' + f.slice(1), f, tone(f, -.12)) + '"/>' + path(W, L, tone(f, .3), tone(f, -.04));
+  };
+  // a classroom: the green board on the wall, a floor of tiles
+  SCN['class'] = function (W, H, L) {
+    var s = SCN.room(W, H, L, { wall: '#d9f2e4', wall2: '#bfe6d2', nowin: 1, norug: 1 }), hz = L.hor + 26, bw = Math.min(190, W * .5), bh = Math.min(70, Math.max(26, (hz - L.top) * .5)), bx = W * .08, by = Math.max(L.top + 2, hz - bh - 22);
+    return s + '<rect x="' + n1(bx) + '" y="' + n1(by) + '" width="' + n1(bw) + '" height="' + n1(bh) + '" rx="6" fill="#2f7a55" stroke="#c9793a" stroke-width="5"/><path d="M' + n1(bx + 14) + ',' + n1(by + bh * .4) + ' h' + n1(bw * .4) + ' M' + n1(bx + 14) + ',' + n1(by + bh * .66) + ' h' + n1(bw * .26) + '" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>';
+  };
+  // a kitchen: tiles on the wall
+  SCN.kitchen = function (W, H, L) {
+    var s = SCN.room(W, H, L, { wall: '#e4f3ff', wall2: '#cfe6fa', norug: 1 }), hz = L.hor + 26, x, y, j = 0;
+    for (y = hz - 40; y < hz; y += 20, j++) for (x = (j % 2) * 20; x < W; x += 40) s += '<rect x="' + x + '" y="' + n1(y) + '" width="20" height="20" fill="#fff" opacity=".4"/>';
+    return s;
+  };
+  // a street: houses on the horizon, a pavement, a road as the lane
+  SCN.street = function (W, H, L) {
+    var hz = L.hor, s = sky(W, H, L, '#7fd0ff', '#e6f7ff') + cloud(W * .3, hz * .46, .8) + cloud(W * .8, hz * .6, .6), i, x = -10, cols = ['#ffd9a0', '#ffb3a0', '#c7e3ff', '#d6f0b8', '#f3c8f0'];
+    for (i = 0; x < W; i++) { var w = 52 + (i * 17) % 30, h = 44 + (i * 29) % 38, c = cols[i % 5]; s += '<rect x="' + x + '" y="' + n1(hz + 14 - h) + '" width="' + w + '" height="' + h + '" rx="3" fill="' + c + '" stroke="' + tone(c, -.3) + '" stroke-width="1.6"/><path d="M' + (x - 3) + ',' + n1(hz + 14 - h) + ' h' + (w + 6) + '" stroke="' + tone(c, -.36) + '" stroke-width="5" stroke-linecap="round"/><g fill="#fff" opacity=".85"><rect x="' + (x + 9) + '" y="' + n1(hz + 24 - h) + '" width="11" height="12" rx="2"/><rect x="' + (x + w - 20) + '" y="' + n1(hz + 24 - h) + '" width="11" height="12" rx="2"/></g>'; x += w + 5; }
+    s += '<rect y="' + (hz + 14) + '" width="' + W + '" height="' + (H - hz) + '" fill="' + lg('ekpave', '#e9e4f2', '#cfc8de') + '"/>';
+    for (x = 20; x < W; x += 70) s += '<path d="M' + x + ',' + (hz + 14) + ' l-26,' + (L.lane - hz) + '" stroke="#fff" stroke-width="2" opacity=".5"/>';
+    return s + path(W, L, '#8a84a0', '#6e6888') + '<path d="M0,' + L.lane + ' H' + W + '" stroke="#fff" stroke-width="4" stroke-dasharray="18 16" opacity=".8"/>';
+  };
+  // a beach: the sea on the horizon, sand
+  SCN.beach = function (W, H, L) {
+    var hz = L.hor, s = sky(W, H, L, '#5cc3ff', '#d9f4ff') + '<circle cx="' + n1(W * .22) + '" cy="' + n1(hz * .5) + '" r="40" fill="#ffe27a" opacity=".4"/><circle cx="' + n1(W * .22) + '" cy="' + n1(hz * .5) + '" r="27" fill="#ffd23f"/>' + cloud(W * .7, hz * .5, .8);
+    s += '<rect y="' + (hz - 6) + '" width="' + W + '" height="60" fill="' + lg('eksea', '#3fa9ea', '#7fd4f5') + '"/><path d="M0,' + (hz + 8) + ' h' + W * .3 + ' M' + W * .5 + ',' + (hz + 20) + ' h' + W * .34 + '" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>';
+    return s + '<path d="M0,' + (hz + 38) + ' q' + W * .25 + ',-16 ' + W * .5 + ',0 t' + W * .5 + ',0 V' + H + ' H0 Z" fill="' + lg('eksand', '#ffe9ad', '#f3cd7c') + '"/>' + path(W, L, '#fff3cf', '#f0d591');
+  };
+  // snow: a white hill, flakes, fir trees on the horizon
+  SCN.snow = function (W, H, L) {
+    var hz = L.hor, s = sky(W, H, L, '#9fb9e6', '#e3ecfb'), i;
+    for (i = 0; i < 26; i++) s += '<circle cx="' + n1((i * 53 + 17) % W) + '" cy="' + n1(L.top + (i * 97) % Math.max(40, L.z1 - L.top)) + '" r="' + (2 + i % 3) + '" fill="#fff" opacity=".9"/>';
+    for (i = 0; i < 3; i++) { var x = W * [.1, .86, .68][i], k = [1, .9, .6][i]; s += '<g transform="translate(' + n1(x) + ' ' + (hz + 8) + ') scale(' + k + ')"><rect x="-4" y="-12" width="8" height="14" fill="#8a5a34"/><path d="M-22,-10 L0,-44 L22,-10 Z M-17,-30 L0,-60 L17,-30 Z" fill="#2f9a6a"/><path d="M-9,-44 L0,-60 L9,-44 q-9,6 -18,0 z" fill="#fff"/></g>'; }
+    return s + '<path d="M0,' + (hz + 10) + ' Q' + W * .5 + ',' + (hz - 22) + ' ' + W + ',' + (hz + 8) + ' V' + H + ' H0 Z" fill="' + lg('eksnow', '#ffffff', '#d5e2f6') + '"/>' + path(W, L, '#f1f5fd', '#d5deef');
+  };
+  // under the sea: water, light from above, sand at the bottom, weeds
+  SCN.sea = function (W, H, L) {
+    var s = '<rect width="' + W + '" height="' + H + '" fill="' + lg('ekdeep', '#7fd4f5', '#2f86d6') + '"/>', i;
+    for (i = 0; i < 4; i++) s += '<path d="M' + n1(W * (.1 + i * .27)) + ',0 l' + n1(W * .12) + ',0 l-' + n1(W * .2) + ',' + H + ' l-' + n1(W * .12) + ',0 z" fill="#fff" opacity=".1"/>';
+    for (i = 0; i < 12; i++) s += '<circle cx="' + n1((i * 71 + 23) % W) + '" cy="' + n1(L.top + 20 + (i * 113) % Math.max(40, L.z1 - L.top)) + '" r="' + (3 + i % 3 * 2) + '" fill="none" stroke="#fff" stroke-width="1.8" opacity=".6"/>';
+    s += '<path d="M0,' + (L.z1 + 6) + ' q' + W * .25 + ',-18 ' + W * .5 + ',0 t' + W * .5 + ',0 V' + H + ' H0 Z" fill="' + lg('eksand', '#ffe9ad', '#f3cd7c') + '"/>';
+    for (i = 0; i < 4; i++) { var x = W * [.05, .95, .3, .72][i]; s += '<path d="M' + n1(x) + ',' + (L.lane + 6) + ' q-12,-22 0,-44 q12,-20 0,-42" fill="none" stroke="#2f9a6a" stroke-width="7" stroke-linecap="round" opacity="' + (i < 2 ? 1 : .5) + '"/>'; }
+    return s + path(W, L, '#fff3cf', '#f0d591');
+  };
+  // the sky: clouds all over, far hills very low
+  SCN.sky = function (W, H, L) {
+    var s = sky(W, H, L, '#4fb4ff', '#d8f3ff') + cloud(W * .2, L.top + 50, 1) + cloud(W * .8, L.top + 110, .8) + cloud(W * .34, L.z1 - 30, 1.1) + cloud(W * .88, L.z1 - 70, .7) + cloud(W * .06, L.z1 - 110, .6);
+    return s + '<path d="M0,' + (L.z1 + 20) + ' Q' + W * .3 + ',' + (L.z1 - 4) + ' ' + W * .6 + ',' + (L.z1 + 16) + ' T' + W + ',' + (L.z1 + 12) + ' V' + H + ' H0 Z" fill="' + lg('ekgrass', '#9ae56c', '#55ba4b') + '"/>' + path(W, L, '#f6dfa6', '#e6c27c');
+  };
+  // the night: a dark sky with stars, a dark meadow
+  SCN.night = function (W, H, L) {
+    var hz = L.hor, s = sky(W, H, L, '#2a2a6e', '#6a6fc4'), i;
+    for (i = 0; i < 22; i++) s += '<circle cx="' + n1((i * 67 + 31) % W) + '" cy="' + n1(L.top + (i * 41) % Math.max(30, hz - L.top + 30)) + '" r="' + (1.2 + i % 3 * .8) + '" fill="#fff" opacity=".9"/>';
+    s += '<circle cx="' + n1(W * .78) + '" cy="' + n1(hz * .55) + '" r="24" fill="#fff6c9"/><circle cx="' + n1(W * .78 + 10) + '" cy="' + n1(hz * .55 - 6) + '" r="21" fill="#3a3b86"/>';
+    return s + '<path d="M0,' + (hz + 14) + ' Q' + W / 2 + ',' + (hz - 18) + ' ' + W + ',' + (hz + 14) + ' V' + H + ' H0 Z" fill="' + lg('eknight', '#4f9a6a', '#2f6e58') + '"/>' + path(W, L, '#c9b98e', '#a8966c');
   };
   // far things of the scenes (not objects to learn, so they are not in the object sheet's count of words)
   add('barn', 'scene', function () {

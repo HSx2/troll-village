@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>English learning pages: examples</title>
 <!-- A static gallery of the example pages of the English learning track. Not part of the game.
-     ?view=all (default) | sheet | objects | one      &ids=a,b,c,d   &mode=learn|practice|both   &w=360&h=640   &sel=2   &move=1
+     ?view=all (default) | sheet | objects | one      &ids=a,b,c,d   &grade=1..5   &built=N   &mode=learn|practice|both   &w=360&h=640   &sel=2   &move=1
      Open over http, or from a file with the Edge flag --allow-file-access-from-files (the troll's drawing is read out of ../index.html). -->
 <style>
 @font-face{font-family:"Rubik";src:url("../assets/font/rubik-hebrew.woff2") format("woff2");font-weight:300 900;unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
@@ -41,12 +41,13 @@ h1{font-size:20px;margin:0;padding:16px 20px 0}
   // the real troll of the game: the script with id="troll" of index.html
   try { var x = new XMLHttpRequest(); x.open('GET', '../index.html', false); x.send(); var m = /<script id="troll">([\s\S]*?)<\/script>/.exec(x.responseText); if (m) (0, eval)(m[1] + '\n;window.TrollArt=TrollArt;'); } catch (e) { console.log('troll not loaded: ' + e.message); }
   var SPECS = [{ id: 'k1', body: '#7ad27a', hairColor: '#ff5fa2', hair: 3, acc: 0, eyes: 1 }, { id: 'k2', body: '#6fb6ff', hairColor: '#ffb21c', hair: 5, acc: 0, eyes: 2 }, { id: 'k3', body: '#ffb86b', hairColor: '#8e5cff', hair: 1, acc: 0, eyes: 0 }, { id: 'k4', body: '#c79bff', hairColor: '#3ec46d', hair: 7, acc: 0, eyes: 3 }];
-  var uid = 0;
+  var uid = 0, T = TrollEnPages, EnPages = T.PAGES, grade = +q.grade || 3;
   function troll(i, size, mood) { if (!window.TrollArt) return ''; uid++; return TrollArt.trollSVG(SPECS[i % SPECS.length], { mood: mood || 'happy', size: size, uid: 'g' + uid }); }
   var view = q.view || 'all', W = +q.w || 360, H = +q.h || 640, g = document.getElementById('g'), html = '', count = [];
   var st = document.createElement('style'); st.textContent = EnPage.CSS; document.head.appendChild(st);
   function frame(pg, mode, i, sel) {
-    var L = EnPage.layout(W, H), n = pg.items.length, s = sel != null ? sel : (i * 2 + 1) % n, o = { mode: mode, still: !q.move, page: [(i % 5) + 1, 5], tx: [.08, .62, .3, .7][i % 4] };
+    if (pg.kind === 'build') pg = Object.assign({}, pg, { items: pg.items.map(function (b) { var ch = T.chunks(b, grade); return Object.assign({}, b, { chunks: ch, order: ch.map(function (c, j) { return (j * 2 + 1) % ch.length; }).filter(function (v, j, a) { return a.indexOf(v) === j; }).concat(ch.map(function (c, j) { return j; })).filter(function (v, j, a) { return a.indexOf(v) === j; }) }); }) });
+    var L = EnPage.layout(W, H, { build: pg.kind === 'build' }), n = pg.items.length, s = sel != null ? sel : (i * 2 + 1) % n, o = { mode: mode, label: T.label(grade), cur: 0, built: q.built == null ? 1 : +q.built, page: [(i % 5) + 1, 5], tx: [.08, .62, .3, .7][i % 4] };
     if (mode === 'learn') { o.sel = s; o.heard = [(s + 1) % n, (s + 3) % n]; o.troll = troll(i, L.ts, 'curious'); } else { o.ask = s; o.found = 1; o.troll = troll(i, L.ts, 'cheer'); }
     var h = EnPage.render(pg, W, H, o); count.push(pg.id + ' ' + mode + ': ' + EnKit.nodes(h.replace(o.troll, '')));
     return '<div><div class="ph">' + h + '</div><div class="cap">' + pg.id + ' · ' + mode + '</div></div>';
@@ -59,7 +60,7 @@ h1{font-size:20px;margin:0;padding:16px 20px 0}
     if (q.small) names.slice(0, 20).forEach(function (k) { body += '<div class="small"><svg viewBox="-4 -2 108 104">' + EnKit.obj(k) + '</svg>44 px</div>'; });
     sh.innerHTML = '<svg width="0" height="0" style="position:absolute">' + EnKit.defs() + '</svg>' + body;
   } else {
-    var ids = q.ids ? q.ids.split(',') : view === 'sheet' ? ['animals1', 'where', 'likes', 'family'] : EnPages.map(function (p) { return p.id; }), mode = q.mode || (view === 'all' ? 'both' : 'learn');
+    var ids = q.ids ? q.ids.split(',') : view === 'sheet' ? ['farm', 'where2', 'like1', 'family'] : EnPages.map(function (p) { return p.id; }), mode = q.mode || (view === 'all' ? 'both' : 'learn');
     ids.forEach(function (id, i) {
       var parts = id.split(':'), pg = EnPages.filter(function (p) { return p.id === parts[0]; })[0]; if (!pg) return;
       var md = parts[1] || mode, sel = parts[2] != null ? +parts[2] : q.sel != null ? +q.sel : null;

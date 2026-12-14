@@ -78,4 +78,5 @@ EnKit.ext('world', function (T) {
     else s += '<circle cx="' + (a === 'morning' ? 30 : a === 'evening' ? 70 : 50) + '" cy="' + K[2] + '" r="13" fill="' + (a === 'evening' ? '#ff6b3a' : '#ffd23f') + '" stroke="#c98a00" stroke-width="1.8"/>';
     return s + '<path d="M8,74 Q30,58 52,72 T92,66 V90 H8 Z" fill="' + (a === 'night' ? '#2f6a4a' : '#57c24f') + '"/></g><rect x="8" y="14" width="84" height="72" rx="12" fill="none" stroke="' + ol(K[0]) + '" stroke-width="2.4"/>';
   });
+  add('igloo', 'places', function () { var c = '#e6f1fb'; return sd(50, 44, 92, 4) + p('M10,90 C10,44 34,28 54,28 C76,28 92,50 92,90 Z', c) + ln('M14,70 h76 M22,52 h62 M36,36 h36 M30,52 v18 M50,52 v18 M70,52 v18 M40,36 v16 M60,36 v16 M22,70 v20 M82,70 v20', '#9fb9e6', 1.8) + p('M34,90 V70 C34,56 62,56 62,70 V90 Z', c) + p('M40,90 V72 C40,62 56,62 56,72 V90 Z', '#34406e', { w: 1.8 }) + hl(34, 42, 10, 4, -30, .6); });
 });
