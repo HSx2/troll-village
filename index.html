@@ -3118,6 +3118,25 @@ body.toy .goldmap .mnode.rec .mcard{box-shadow:0 0 0 3px #fff,0 0 0 5px #c9971a,
 /* task "houses": ten categories (the homes): one row of ten, or on a phone five and five. In that category the home stands behind a smaller troll */
 .ctabs{grid-template-columns:repeat(10,minmax(0,1fr))}
 @media (max-width:640px){.ctabs{grid-template-columns:repeat(20,minmax(0,1fr))}.ctab:nth-child(n+6){grid-column:span 4}}
+/* task "looks": six groups in one row and, under them, the categories of the open group; the cards scroll inside their own area */
+.ctabs,.csubr{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;flex:0 0 auto}
+@media (max-width:640px){.ctabs{grid-template-columns:none}.ctab,.ctab:nth-child(n+6){grid-column:auto}}
+.csubr:empty{display:none}
+.csubr{padding:5px;border-radius:16px;background:rgba(255,255,255,.34)}
+.ctab.csub{min-height:48px}
+.ctab .ti .plook{display:block;height:100%;width:calc(clamp(25px,4.1vmin,34px)*1.3)}
+.plook svg{overflow:hidden;filter:none;border-radius:8px}
+.plook .troll .tb,.plook .troll .hair,.plook .troll .eyes,.plook .troll .pup{animation:none}
+.cpic .plook{width:auto;height:100%;aspect-ratio:1.25;max-width:94%}
+.cgridw{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.cgridw::-webkit-scrollbar{display:none}
+.cgridw.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 18px),transparent);mask-image:linear-gradient(#000 calc(100% - 18px),transparent)}
+.cgridc{position:relative;inset:auto;padding:3px 3px 6px}
+.cfoot{justify-content:center}
+@media (max-height:520px){.kpanel{gap:3px}.ctabs{gap:4px}}
+.ctabs .ctab.gopen{display:none}
+.ctabs .ctab.csub{box-shadow:inset 0 0 0 2px var(--accent,#ffc93c),0 2px 0 rgba(46,35,80,.14)}
+@media (max-width:420px){.ctabs,.csubr{gap:5px}.csubr{padding:4px 2px}}
 .cpic .hpic{transform:scale(1.4)}
 .cprev .chome{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%}
 .cprev .chome~svg.troll{inset:auto;left:2%;bottom:0;width:44%;height:50%}
@@ -5312,10 +5331,35 @@ var TrollLogic = (function () {
 
   var NAMES_A = ['בּוֹבִּי', 'פּוֹפִּי', 'גּוֹגוֹ', 'נָנוֹ', 'זִיזִי', 'מִימִי', 'טוֹפִי', 'לוּלִי', 'קִיקִי', 'רוֹמִי', 'שׁוּקִי', 'דּוּדִי'];
   var NAMES_B = ['נוֹצֵץ', 'קַפְצָן', 'חָמוּד', 'צַחְקָן', 'עַלִּיז', 'מָתוֹק', 'פָּרוּעַ', 'רַקְדָן'];
-  var BODIES = ['#ff8fb1', '#8fd3ff', '#9be58f', '#ffd36b', '#c3a1ff', '#ffa77a', '#6fe0d0', '#f58ae0'];
-  var HAIR_COLORS = ['#ff4f9a', '#3aa0ff', '#34c759', '#ffb300', '#8e5cff', '#ff6a3d', '#14c8b4', '#e040c8'];
+  // task "looks": five more colours of each kind, for the dressing room only. A troll is BORN with one of the first COLOR_BORN colours and one of
+  // the first HAIR_BORN hairstyles, exactly as before (trollFromId): nobody's troll changed.
+  var BODIES = ['#ff8fb1', '#8fd3ff', '#9be58f', '#ffd36b', '#c3a1ff', '#ffa77a', '#6fe0d0', '#f58ae0', '#ff6f6f', '#6e94ff', '#c4ea52', '#fff0d2', '#d39a68'];
+  var HAIR_COLORS = ['#ff4f9a', '#3aa0ff', '#34c759', '#ffb300', '#8e5cff', '#ff6a3d', '#14c8b4', '#e040c8', '#f0283c', '#dfe7ff', '#4a3a6b', '#b5651d', '#a8e000'];
   var GOLD_BODY = '#ffc21a'; // task "gifted": the body of the gold troll (the troll block draws it as polished gold)
-  var HAIR_STYLES = 6, BASE_ACC = 6; // new trolls are born with one of the first BASE_ACC accessories
+  // LOOKS: the kinds of every feature a child may choose (task "looks"): how many there are, 0 = the look of before. On the SPEC of a troll they are small
+  // numbers under these keys: eyes (0-2 were the three eyes a troll is born with), br brows, ns nose, mt mouth, er ears, sh body shape, pt the pattern
+  // on the body, hp the pattern of the hair. In the SAVE (dress[troll]) they are two OPTIONAL fields: eyes (a number) and lk, one text of seven digits
+  // in the order of LOOK_KEYS (so that the public record of the companion, at most 200 characters, still fits with everything chosen).
+  // Missing = 0 = today's troll; an older page drops them at its next save. lookApply puts them on a spec, lookPut writes one choice into a dress.
+  var COLOR_BORN = 8, HAIR_BORN = 6, LOOKS = { eyes: 7, br: 5, ns: 6, mt: 5, er: 5, sh: 5, pt: 6, hp: 6 };
+  function lookOk(k, v) { return typeof v === 'number' && v >= 0 && v < LOOKS[k] && v === Math.floor(v); }
+  var LOOK_KEYS = ['br', 'ns', 'mt', 'er', 'sh', 'pt', 'hp'];
+  function lkOk(v) { if (typeof v !== 'string' || v.length !== LOOK_KEYS.length) return false; for (var i = 0; i < v.length; i++) { var c = v.charCodeAt(i) - 48; if (!(c >= 0 && c < LOOKS[LOOK_KEYS[i]])) return false; } return true; }
+  function lookApply(spec, d) {
+    delete spec.lk;
+    if (d && lookOk('eyes', d.eyes)) spec.eyes = d.eyes;
+    if (d && lkOk(d.lk)) LOOK_KEYS.forEach(function (k, i) { var n = +d.lk.charAt(i); if (n) spec[k] = n; });
+    return spec;
+  }
+  function lookPut(d, key, val) {
+    if (!lookOk(key, val)) return d;
+    if (key === 'eyes') { d.eyes = val; return d; }
+    var a = lkOk(d.lk) ? d.lk.split('') : LOOK_KEYS.map(function () { return '0'; });
+    a[LOOK_KEYS.indexOf(key)] = String(val);
+    if (/^0+$/.test(a.join(''))) delete d.lk; else d.lk = a.join('');
+    return d;
+  }
+  var HAIR_STYLES = 11, BASE_ACC = 6; // new trolls are born with one of the first BASE_ACC accessories
   var ACCESSORIES = ['none', 'bow', 'glasses', 'crown', 'flower', 'hat', 'sunglasses', 'bowtie', 'scarf', 'headphones', 'star', 'butterfly', 'balloon', 'wand', 'wings', 'necklace'];
   var FREE_ITEMS = ['none', 'bow'];
   // Shop catalogue: [slot, id, emoji ('' = drawn accessory), name, price in coins]
@@ -5538,9 +5582,9 @@ var TrollLogic = (function () {
     var spec = {
       id: id,
       name: NAMES_A[Math.floor(r() * NAMES_A.length)] + ' ' + NAMES_B[Math.floor(r() * NAMES_B.length)],
-      body: BODIES[Math.floor(r() * BODIES.length)],
-      hairColor: HAIR_COLORS[Math.floor(r() * HAIR_COLORS.length)],
-      hair: Math.floor(r() * HAIR_STYLES),
+      body: BODIES[Math.floor(r() * COLOR_BORN)],
+      hairColor: HAIR_COLORS[Math.floor(r() * COLOR_BORN)],
+      hair: Math.floor(r() * HAIR_BORN),
       acc: ACCESSORIES[Math.floor(r() * BASE_ACC)],
       eyes: Math.floor(r() * 3)
     };
@@ -5747,6 +5791,7 @@ var TrollLogic = (function () {
       if (typeof d.hairColor === 'string' && hex.test(d.hairColor)) e.hairColor = d.hairColor;
       if (typeof d.body === 'string' && hex.test(d.body)) e.body = d.body;
       if (ACCESSORIES.indexOf(d.acc) >= 0) e.acc = d.acc;
+      if (lookOk('eyes', d.eyes)) e.eyes = d.eyes; if (lkOk(d.lk) && !/^0+$/.test(d.lk)) e.lk = d.lk; // task "looks"
       EMOJI_SLOTS.forEach(function (k) { if (typeof d[k] === 'string' && ITEM[d[k]] && ITEM[d[k]].slot === k) e[k] = d[k]; });
       if (isPet(d.pet2) && d.pet2 !== e.pet && s.items.indexOf(d.pet2) >= 0) e[e.pet ? 'pet2' : 'pet'] = d.pet2; // task "pets": the optional second pet, only an owned one; alone it is simply the pet
       s.dress[k] = e;
@@ -6061,7 +6106,7 @@ var TrollLogic = (function () {
     MEM_MAX: MEM_MAX, memEv: memEv, memAdd: memAdd, memFacts: memFacts, memTriggers: memTriggers, memLines: memLines, stageMemo: stageMemo, MEMO: MEMO,
     houseDone: houseDone, journey: journey, FRIEND: FRIEND, friend: friend, friendLines: friendLines, journal: journal,
     GROW_STEP: GROW_STEP, GROW_MAX: GROW_MAX, growOf: growOf, growLevel: growLevel, growClean: growClean, growAdd: growAdd,
-    BODIES: BODIES, HAIR_COLORS: HAIR_COLORS, HAIR_STYLES: HAIR_STYLES, ACCESSORIES: ACCESSORIES
+    BODIES: BODIES, HAIR_COLORS: HAIR_COLORS, HAIR_STYLES: HAIR_STYLES, HAIR_BORN: HAIR_BORN, COLOR_BORN: COLOR_BORN, LOOKS: LOOKS, lookOk: lookOk, LOOK_KEYS: LOOK_KEYS, lookApply: lookApply, lookPut: lookPut, ACCESSORIES: ACCESSORIES
   };
 })();
 // ================= the calculation sheet: when is it offered (task "pad", docs/prompts/pad-spec.md section 2) =================
@@ -6136,7 +6181,7 @@ var TrollLogic = (function () {
 <script id="troll">
 // Troll drawing: pure string generation, no DOM access. One light from the upper left; every mood is a row of parameters.
 //   TrollArt.trollSVG(spec, opts)
-//   spec: {id, body, hairColor, hair (0-5), acc, eyes (0-2)} + optional emoji items hatE, faceE, handE, petE, pet2E (task "pets": a second pet; petK / pet2K: a living animal, see petAt)
+//   spec: {id, body, hairColor, hair (0-10), acc, eyes (0-6)} + optional kinds, 0 = the usual one (task "looks"): br brows, ns nose, mt mouth, er ears, sh body shape, pt body pattern, hp hair pattern + optional emoji items hatE, faceE, handE, petE, pet2E (task "pets": a second pet; petK / pet2K: a living animal, see petAt)
 //   opts.mood: happy | think | cheer | sad | curious | surprised | proud | focused | sleepy | wave (or waving) | oops
 //   opts.size: the height it is shown at, in px. Up to 72: the small troll (outlined, fewer parts, class "sm"); above: the large "toy" troll.
 //              Without a size the large troll is drawn and marked data-u, and the page draws it again small if it turns out small (trollFit in the ui block).
@@ -6189,9 +6234,16 @@ var TrollArt = (function () {
     circ(64, 82, 32) + circ(136, 82, 32) + circ(100, 52, 40) + circ(100, 96, 36),
     'M56,120 C30,66 62,36 100,36 C130,36 150,14 122,4 C172,0 176,66 144,120 Z',
     'M100,104 Q66,44 18,18 Q10,86 74,116 Z M126,116 Q190,86 182,18 Q134,44 100,104 Z ' + circ(100, 100, 28), // every part runs the same way round: parts that run opposite ways cut a hole where they overlap
-    'M60,120 Q44,32 114,6 Q98,40 142,22 Q128,54 160,60 Q140,86 142,120 Z'
+    'M60,120 Q44,32 114,6 Q98,40 142,22 Q128,54 160,60 Q140,86 142,120 Z',
+    // task "looks": five more. 6 a crest of beads, 7 long hair down both sides, 8 two buns, 9 a palm, 10 a sun of spikes
+    circ(100, 98, 26) + circ(100, 68, 23) + circ(100, 40, 19) + circ(100, 16, 13),
+    'M100,46 C50,46 20,86 24,150 C26,190 32,214 44,228 C54,214 54,196 51,180 L56,120 L144,120 L149,180 C146,196 146,214 156,228 C168,214 174,190 176,150 C180,86 150,46 100,46 Z',
+    'M50,120 Q46,62 100,58 Q154,62 150,120 Z ' + circ(52, 56, 30) + circ(148, 56, 30),
+    'M46,124 Q24,116 12,138 Q0,166 14,196 Q20,208 30,212 Q44,196 44,170 Q44,150 52,136 L52,124 Q54,80 100,76 Q146,80 148,124 L148,136 Q156,150 156,170 Q156,196 170,212 Q180,208 186,196 Q200,166 188,138 Q176,116 154,124 Q152,56 100,54 Q48,56 46,124 Z',
+    'M52,120 L20,96 L50,86 L30,50 L66,60 L68,18 L100,48 L132,18 L134,60 L170,50 L150,86 L180,96 L148,120 Z'
   ];
-  function hairSmall(hs, f) { return '<path d="' + HAIRD[hs] + '" fill="' + f + '"' + (hs === 1 ? ' stroke="' + f + '" stroke-width="12" stroke-linejoin="round"' : '') + '/>'; }
+  var HAIRW = { 1: 12, 10: 10 }; // the silhouettes of spikes are widened by a round line of their own colour
+  function hairSmall(hs, f) { return '<path d="' + HAIRD[hs] + '" fill="' + f + '"' + (HAIRW[hs] ? ' stroke="' + f + '" stroke-width="' + HAIRW[hs] + '" stroke-linejoin="round"' : '') + '/>'; }
   var HAIR = [
     function (f, l, d, lv, big) {
       return '<path d="' + HAIRD[0] + '" fill="' + f + '"/><path d="M78,116 Q70,62 100,26 Q130,62 122,116 Z" fill="' + l + '" opacity=".4"/>' +
@@ -6220,8 +6272,86 @@ var TrollArt = (function () {
     function (f, l, d, lv, big) {
       return '<path d="' + HAIRD[5] + '" fill="' + f + '"/><path d="M82,112 Q76,58 104,34" fill="none" stroke="' + l + '" stroke-width="8" stroke-linecap="round" opacity=".5"/>' +
         (big && lv > 1 ? '<path d="M104,112 Q104,70 128,42 M126,112 Q128,88 146,70" fill="none" stroke="' + d + '" stroke-width="3" stroke-linecap="round" opacity=".4"/>' : '');
+    },
+    function (f, l, d, lv, big) { // 6: a crest of four beads
+      return '<g fill="' + f + '"><circle cx="100" cy="98" r="26"/><circle cx="100" cy="68" r="23"/><circle cx="100" cy="40" r="19"/><circle cx="100" cy="16" r="13"/></g>' +
+        (big ? '<path d="M83,84 Q87,76 96,73 M85,56 Q89,49 97,47 M88,31 Q91,25 98,24 M92,10 Q95,6 100,6" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".45"/>' : '') +
+        (big && lv > 1 ? '<path d="M119,106 q5,-8 1,-17 M117,76 q4,-7 0,-15 M114,46 q3,-6 0,-12" fill="none" stroke="' + d + '" stroke-width="3" stroke-linecap="round" opacity=".35"/>' : '');
+    },
+    function (f, l, d, lv, big) { // 7: long hair
+      return '<path d="' + HAIRD[7] + '" fill="' + f + '"/><path d="M100,54 C72,54 48,74 40,114 L58,119 C60,90 78,70 100,68 Z" fill="' + l + '" opacity=".4"/>' +
+        (big && lv > 1 ? '<path d="M37,124 C35,162 38,196 46,216 M163,124 C165,162 162,196 154,216 M130,60 C150,70 160,90 160,114" fill="none" stroke="' + d + '" stroke-width="3" stroke-linecap="round" opacity=".4"/>' : '') +
+        (big ? '<path d="M34,108 Q38,74 72,58 M30,150 Q30,172 36,192" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".38"/>' : '');
+    },
+    function (f, l, d, lv, big) { // 8: two buns
+      return '<g fill="' + f + '"><path d="M50,120 Q46,62 100,58 Q154,62 150,120 Z"/><circle cx="52" cy="56" r="30"/><circle cx="148" cy="56" r="30"/></g><path d="M78,114 Q76,80 100,72 Q124,80 122,114 Z" fill="' + l + '" opacity=".35"/>' +
+        (big ? '<path d="M32,46 Q38,32 52,30 M128,46 Q134,32 148,30" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".45"/>' : '') +
+        (big && lv > 1 ? '<path d="M74,60 q8,10 4,22 M170,60 q8,10 2,22 M100,66 v40" fill="none" stroke="' + d + '" stroke-width="3" stroke-linecap="round" opacity=".35"/>' : '');
+    },
+    function (f, l, d, lv, big) { // 9: two pigtails, each held by a band
+      return '<path d="' + HAIRD[9] + '" fill="' + f + '"/><path d="M22,142 Q12,164 22,190 M62,86 Q76,68 98,65" fill="none" stroke="' + l + '" stroke-width="7" stroke-linecap="round" opacity=".5"/>' +
+        (big && lv > 1 ? '<path d="M178,142 Q190,166 178,192 M100,58 V92" fill="none" stroke="' + d + '" stroke-width="3.5" stroke-linecap="round" opacity=".4"/>' : '') +
+        '<circle cx="45" cy="127" r="8.5" fill="' + l + '"/><circle cx="155" cy="127" r="8.5" fill="' + l + '"/>' + (big ? '<path d="M40,124 q3,-4 7,-4 M150,124 q3,-4 7,-4" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".7"/>' : '');
+    },
+    function (f, l, d, lv, big) { // 10: a sun of spikes
+      return '<path d="' + HAIRD[10] + '" fill="' + f + '" stroke="' + f + '" stroke-width="10" stroke-linejoin="round"/><path d="M86,114 L100,60 L114,114 Z" fill="' + l + '" opacity=".42"/>' +
+        (big && lv > 1 ? '<path d="M134,108 L148,70 M150,108 L164,96 M66,108 L52,70" fill="none" stroke="' + d + '" stroke-width="3" stroke-linecap="round" opacity=".4"/>' : '') +
+        (big ? '<path d="M36,58 L50,82 M71,28 L73,56 M26,97 L44,100" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".38"/>' : '');
     }
   ];
+  // ---------- task "looks": the kinds of the features. Every kind is a way of DRAWING the feature; the moods still move it (eyes look, lids close, brows lift, mouths change) ----------
+  // body shapes: the outline, how far the ears move in (ear) and where the arms start (arm), against the usual shape
+  var SHAPE = [
+    { d: 'M100,96 C150,96 166,140 166,186 C166,226 140,246 100,246 C60,246 34,226 34,186 C34,140 50,96 100,96 Z', ear: 0, arm: 0 },
+    { d: 'M100,98 C146,98 175,130 175,176 C175,222 143,248 100,248 C57,248 25,222 25,176 C25,130 54,98 100,98 Z', ear: -8, arm: -7 },   // round
+    { d: 'M100,88 C140,88 155,134 155,182 C155,224 134,246 100,246 C66,246 45,224 45,182 C45,134 60,88 100,88 Z', ear: 9, arm: 8, hat: -8 },    // tall and slim
+    { d: 'M100,96 C134,96 149,126 157,158 C167,196 166,247 100,247 C34,247 33,196 43,158 C51,126 66,96 100,96 Z', ear: 7, arm: -2 },   // a pear
+    { d: 'M100,98 C150,98 167,104 167,150 L167,200 C167,236 150,247 100,247 C50,247 33,236 33,200 L33,150 C33,104 50,98 100,98 Z', ear: -1, arm: -1 } // a block
+  ];
+  var EYE = [{}, { pr: 9.5 }, { lash: 1 }, { tall: 1.24 }, { iris: '#2f8de4', pr: 9.5 }, { iris: '#2fae55', pr: 9.5, lash: 1 }, { pr: 10.5, spark: 1 }];
+  var BROW = [{}, { w: 1.6 }, { w: .75, on: 1 }, { w: 1.7, on: 1, hair: 1 }, { w: 1.3, on: 1, len: 7 }], LIP = '#e0245e';
+  function kindOf(v, n) { v = +v; return v > 0 && v < n && v === Math.floor(v) ? v : 0; }
+  function heart(x, y, r) { return 'M' + n1(x) + ',' + n1(y + r) + ' C' + n1(x - r * 1.6) + ',' + n1(y - r * .1) + ' ' + n1(x - r * .7) + ',' + n1(y - r * 1.25) + ' ' + n1(x) + ',' + n1(y - r * .35) + ' C' + n1(x + r * .7) + ',' + n1(y - r * 1.25) + ' ' + n1(x + r * 1.6) + ',' + n1(y - r * .1) + ' ' + n1(x) + ',' + n1(y + r) + ' Z'; }
+  function star5(x, y, r) { var d = '', i, a, q; for (i = 0; i < 10; i++) { a = -Math.PI / 2 + i * Math.PI / 5; q = i % 2 ? r * .45 : r; d += (i ? 'L' : 'M') + n1(x + Math.cos(a) * q) + ',' + n1(y + Math.sin(a) * q) + ' '; } return d + 'Z'; }
+  // the left ear (the right one is its mirror). x: its middle, where the body's side is
+  function earOf(kind, x, fill, olA, dk, big) {
+    var e = function (dx, dy, rx, ry, irx, iry) { return '<ellipse cx="' + (x + dx) + '" cy="' + (166 + dy) + '" rx="' + rx + '" ry="' + ry + '" fill="' + fill + '"' + olA + '/>' + (big ? '<ellipse cx="' + (x + dx) + '" cy="' + (166 + dy) + '" rx="' + irx + '" ry="' + iry + '" fill="' + dk + '" opacity=".5"/>' : ''); };
+    var p = function (o, i) { return '<path d="' + o + '" fill="' + fill + '"' + olA + ' stroke-linejoin="round"/>' + (big ? '<path d="' + i + '" fill="' + dk + '" opacity=".5"/>' : ''); };
+    if (kind === 1) return p('M' + (x + 10) + ',146 Q' + (x - 14) + ',138 ' + (x - 32) + ',108 Q' + (x - 26) + ',160 ' + (x + 4) + ',186 Z', 'M' + (x + 4) + ',152 Q' + (x - 10) + ',146 ' + (x - 22) + ',126 Q' + (x - 17) + ',156 ' + (x + 1) + ',174 Z');
+    if (kind === 2) return e(-6, -3, 22, 26, 11, 15);
+    if (kind === 3) return e(3, 2, 9, 12, 4, 6);
+    if (kind === 4) return p('M' + (x + 10) + ',148 Q' + (x - 22) + ',142 ' + (x - 27) + ',182 Q' + (x - 27) + ',208 ' + (x - 11) + ',203 Q' + (x + 2) + ',192 ' + (x + 8) + ',176 Z', 'M' + (x + 3) + ',156 Q' + (x - 14) + ',154 ' + (x - 18) + ',182 Q' + (x - 17) + ',196 ' + (x - 9) + ',192 Q' + (x - 1) + ',184 ' + (x + 3) + ',172 Z');
+    return e(0, 0, 14, 18, 6, 9);
+  }
+  function noseOf(kind, col, deep, big, lv) {
+    var hl = function (x, y, rx, ry) { return big && lv > 1 ? '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" fill="#fff" opacity=".45"/>' : ''; };
+    if (kind === 1) return '<circle cx="100" cy="180" r="10.5" fill="' + col + '"/>' + hl(96.5, 176, 4, 2.6);
+    if (kind === 2) return '<ellipse cx="100" cy="181" rx="4.6" ry="3.6" fill="' + col + '"/>';
+    if (kind === 3) return '<path d="M90,174 Q100,171 110,174 Q109,183 100,188 Q91,183 90,174 Z" fill="' + col + '" stroke="' + col + '" stroke-width="2" stroke-linejoin="round"/>' + hl(96.5, 176.5, 3.4, 1.8);
+    if (kind === 4) return '<ellipse cx="100" cy="181" rx="13" ry="8.5" fill="' + col + '"/><path d="' + circ(95, 181.5, 2.4) + circ(105, 181.5, 2.4) + '" fill="' + deep + '" opacity=".75"/>' + hl(94, 176, 4, 1.8);
+    if (kind === 5) return '<path d="' + heart(100, 180, 8.5) + '" fill="' + col + '" stroke="' + col + '" stroke-width="2" stroke-linejoin="round"/>' + hl(95.5, 176.5, 2.6, 1.6);
+    return '<ellipse cx="100" cy="180" rx="8" ry="6" fill="' + col + '"/>' + hl(97.5, 178, 3, 1.8);
+  }
+  // the patterns of the body, as one path over the whole body (it is clipped to the outline and lies under the lights, so it follows the shading)
+  var PAT_AT = [[100, 113], [58, 130], [142, 130], [41, 172], [159, 172], [47, 210], [153, 210], [74, 232], [126, 232], [100, 236]], PAT_AT3 = [[100, 114], [50, 150], [150, 150], [56, 218], [144, 218]];
+  function patOf(kind, big) {
+    var d = '', i, j, at = big ? PAT_AT : PAT_AT3, r = big ? 9 : 14;
+    if (kind === 1) for (i = 0; i < 6; i++) { j = 104 + i * 27; d += 'M20,' + j + ' Q100,' + (j + 16) + ' 180,' + j + ' v13 Q100,' + (j + 29) + ' 20,' + (j + 13) + ' Z'; }
+    else if (kind === 2) for (i = 0; i < 8; i++) for (j = 0; j < 8; j++) { if ((i + j) % 2) d += 'M' + (20 + j * 21) + ',' + (92 + i * 21) + 'h21v21h-21Z'; }
+    else if (kind === 3) at.forEach(function (q) { d += heart(q[0], q[1], r); });
+    else if (kind === 4) at.forEach(function (q) { d += star5(q[0], q[1], r * 1.25); });
+    else if (kind === 5) at.forEach(function (q) { d += circ(q[0], q[1], r * .85); });
+    return d;
+  }
+  // the patterns of the hair are paints that take the place of its gradient (the lights and lines of the hairstyle stay on top): 1 streaks, 2 a rainbow,
+  // 3 tips of another colour, 4 hearts, 5 stars
+  function hairPaint(kind, pid, c, long) {
+    var lt = tone(c, .5), y2 = long ? 228 : 124, rgb = hx(c), tip = '#' + [rgb[2], rgb[0], rgb[1]].map(function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''), us = 'gradientUnits="userSpaceOnUse" ';
+    if (kind === 1) return grad('linear', pid, us + 'x1="0" y1="0" x2="26" y2="11" spreadMethod="repeat"', [[0, c], [.5, c], [.5, lt], [.8, lt], [.8, c], [1, c]]);
+    if (kind === 2) { var cs = ['#ff4f6a', '#ff9f1c', '#ffd23f', '#34c759', '#3aa0ff', '#8e5cff'], st = []; cs.forEach(function (x, i) { st.push([n1(i / 6), x], [n1((i + 1) / 6), x]); }); return grad('linear', pid, us + 'x1="88" y1="0" x2="112" y2="' + y2 + '"', st); }
+    if (kind === 3) return grad('linear', pid, us + 'x1="100" y1="0" x2="100" y2="' + y2 + '"', [[0, tone(tip, .15)], [.36, tip], [.58, c], [1, tone(c, -.15)]]);
+    return '<pattern id="' + pid + '" width="34" height="34" patternUnits="userSpaceOnUse" patternTransform="rotate(-14)"><rect width="34" height="34" fill="' + c + '"/><path d="' + (kind === 4 ? heart(17, 16, 8) : star5(17, 17, 11)) + '" fill="' + lt + '"/></pattern>';
+  }
 
   // ---------- accessories: the game's drawings, unchanged ----------
   var ACC = {
@@ -6277,6 +6407,72 @@ var TrollArt = (function () {
     return '<image class="em' + (cls || '') + '" href="' + api.assetRoot + 'assets/ico/' + cp + '.png" x="' + n1(x - size / 2) + '" y="' + n1(y - size * 0.9) + '" width="' + size + '" height="' + size + '"/>';
   }
 
+  // ---------- task "looks": the hats sit on the head. Every item of the slot "hat" (the key is its emoji, spec.hatE) is drawn in code around the top of
+  // the head (100, 100): f(big) in front of the face, b(big) behind the body (after the hair), sq: a real hat presses the hair down to this share of its
+  // height, so that it shows around the hat and not through it. Things that are not hats are worn the way they can be: a bow, a clip, a band, a ring.
+  // big: with lights and shade (the small troll gets the flat shapes). An emoji that is not here is still its picture, as before.
+  function dome(x0, x1, yb, yt) { return 'M' + x0 + ',' + yb + ' Q' + x0 + ',' + yt + ' 100,' + yt + ' Q' + x1 + ',' + yt + ' ' + x1 + ',' + yb; }
+  function shine(d, w, o) { return '<path d="' + d + '" fill="none" stroke="#fff" stroke-width="' + (w || 5) + '" stroke-linecap="round" opacity="' + (o || .42) + '"/>'; }
+  function fillp(d, c, o) { return '<path d="' + d + '" fill="' + c + '"' + (o ? ' opacity="' + o + '"' : '') + '/>'; }
+  function linep(d, c, w, o) { return '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"' + (o ? ' opacity="' + o + '"' : '') + '/>'; }
+  var CONTACT = '<ellipse cx="100" cy="119" rx="50" ry="7" fill="#2a2148" opacity=".18"/>';
+  var HAT = {
+    '🧢': { sq: .5, f: function (b) { // a cap
+      return CONTACT + fillp(dome(54, 146, 116, 58) + ' Q100,126 54,116 Z', '#3b8cff') + (b ? fillp('M146,116 Q146,58 100,58 Q130,68 128,120 Z', '#1546a8', .35) + linep('M100,58 Q97,90 100,121 M100,58 Q72,72 68,119', '#1f63d6', 2.5, .55) : '') +
+        fillp('M56,104 Q22,106 14,121 Q18,131 40,129 Q82,130 114,117 Q86,105 56,104 Z', '#1f63d6') + (b ? shine('M64,100 Q64,76 84,67', 6) + shine('M24,120 Q38,112 58,110', 3, .5) : '') + '<circle cx="100" cy="58" r="5.5" fill="#ffd23f"/>'; } },
+    '🎀': { f: function (b) { // a giant bow
+      return fillp('M100,96 Q70,54 42,62 Q32,94 48,126 Q78,124 100,96 Z', '#ff5fa2') + fillp('M100,96 Q130,54 158,62 Q168,94 152,126 Q122,124 100,96 Z', b ? '#f0468f' : '#ff5fa2') +
+        (b ? linep('M96,96 Q78,84 58,86 M104,96 Q122,84 142,86', '#c92f74', 3, .55) + fillp('M48,126 Q78,124 100,96 Q76,112 46,110 Z M152,126 Q122,124 100,96 Q124,112 154,110 Z', '#c92f74', .3) + shine('M50,80 Q58,68 72,68', 5, .5) : '') +
+        '<rect x="87" y="80" width="26" height="32" rx="11" fill="#ff8fc0"/>' + (b ? shine('M93,88 v12', 4, .5) : ''); } },
+    '👒': { sq: .5, f: function (b) { // a straw hat
+      return '<ellipse cx="100" cy="122" rx="56" ry="6" fill="#2a2148" opacity=".16"/><ellipse cx="100" cy="110" rx="72" ry="14" fill="#f0c865"/>' + (b ? fillp('M28,110 A72,14 0 0 0 172,110 A72,8 0 0 1 28,110 Z', '#c99632', .55) : '') +
+        fillp(dome(60, 140, 108, 60) + ' Q100,118 60,108 Z', '#f7db8e') + (b ? fillp('M140,108 Q140,60 100,60 Q124,68 124,112 Z', '#c99632', .3) + linep('M68,76 Q100,84 132,76 M63,88 Q100,97 137,88', '#d6a744', 2, .6) : '') +
+        fillp('M60,96 Q100,108 140,96 L140,108 Q100,120 60,108 Z', '#ff5fa2') + (b ? fillp('M124,101 L140,96 L140,108 L124,113 Z', '#c92f74', .35) + shine('M68,92 Q68,76 84,67', 6) + shine('M40,106 Q56,100 74,99', 3, .5) : ''); } },
+    '⛑': { sq: .5, f: function (b) { // a rescue helmet
+      return CONTACT + fillp(dome(52, 148, 114, 54) + ' Z', '#f03a3e') + (b ? fillp('M148,114 Q148,54 100,54 Q130,64 130,114 Z', '#a8141c', .35) : '') + fillp('M48,110 Q100,126 152,110 L152,119 Q100,135 48,119 Z', '#c8242c') +
+        '<circle cx="100" cy="88" r="16" fill="#fff"/>' + fillp('M95.5,77 h9 v6.5 h6.5 v9 h-6.5 v6.5 h-9 v-6.5 h-6.5 v-9 h6.5 Z', '#f03a3e') + (b ? shine('M62,98 Q62,72 82,62', 6) + shine('M54,116 Q70,121 86,123', 3, .4) : ''); } },
+    '🍄': { sq: .5, f: function (b) { // a mushroom cap
+      return CONTACT + fillp('M34,108 Q100,122 166,108 Q164,117 100,127 Q36,117 34,108 Z', '#ffe9c9') + fillp('M34,108 Q36,46 100,44 Q164,46 166,108 Q100,122 34,108 Z', '#f03a3e') +
+        (b ? fillp('M166,108 Q164,46 100,44 Q142,58 144,113 Z', '#a8141c', .32) : '') + fillp(circ(66, 84, 10) + circ(104, 68, 12) + circ(138, 92, 9) + circ(92, 102, 6) + circ(122, 108, 5) + circ(46, 104, 5), '#fff') + (b ? shine('M46,96 Q48,66 76,54', 6) : ''); } },
+    '🎩': { sq: .5, f: function (b) { // a top hat
+      return CONTACT + '<ellipse cx="100" cy="110" rx="62" ry="12" fill="#2e2350"/>' + fillp('M66,108 L62,44 Q100,36 138,44 L134,108 Q100,118 66,108 Z', '#3b2a55') + (b ? fillp('M138,44 L134,108 Q126,112 118,113 L122,41 Z', '#1c1436', .45) : '') +
+        '<ellipse cx="100" cy="43" rx="38" ry="8" fill="#5a4a86"/>' + fillp('M65,90 Q100,100 135,90 L134,105 Q100,115 66,105 Z', '#e0245e') + (b ? shine('M72,54 L74,84', 5, .28) + shine('M44,106 Q60,100 80,100', 3, .25) + shine('M80,41 Q92,38 104,38', 2.5, .4) : ''); } },
+    '💫': { f: function (b) { // stars that go round the head
+      var st = function (x, y, r) { return '<path d="' + star5(x, y, r) + '" fill="#ffd23f" stroke="#e8a800" stroke-width="1.5" stroke-linejoin="round"/>' + (b ? '<circle cx="' + (x - r * .22) + '" cy="' + (y - r * .25) + '" r="' + n1(r * .16) + '" fill="#fff" opacity=".8"/>' : ''); };
+      return '<ellipse cx="100" cy="92" rx="62" ry="15" fill="none" stroke="#ffd23f" stroke-width="3" stroke-dasharray="3 8" stroke-linecap="round" opacity=".85" transform="rotate(-8 100 92)"/>' + st(42, 100, 11) + st(94, 77, 14) + st(153, 83, 11) + st(126, 105, 9); } },
+    '🎓': { sq: .5, f: function (b) { // a graduation cap
+      return CONTACT + fillp(dome(62, 138, 116, 78) + ' Q100,126 62,116 Z', '#2e2350') + fillp('M32,78 L100,100 L168,78 L168,85 L100,107 L32,85 Z', '#241a40') + fillp('M100,56 L168,78 L100,100 L32,78 Z', '#3f2f62') +
+        (b ? shine('M96,61 L50,76', 3, .28) : '') + linep('M100,78 Q138,80 152,86 L152,110', '#ffd23f', 3.5) + fillp('M147,108 h10 l2,19 h-14 Z', '#ffb300') + '<circle cx="100" cy="78" r="5" fill="#ffd23f"/>'; } },
+    '🌈': { b: function (b) { // a rainbow: an arch from behind one ear to behind the other
+      var c = ['#ff4f6a', '#ff9f1c', '#ffd23f', '#34c759', '#3aa0ff', '#8e5cff'], o = '', i, r, dx;
+      for (i = 0; i < 6; i++) { r = 70 - i * 5.2; dx = Math.sqrt(r * r - 28 * 28); o += linep('M' + n1(100 - dx) + ',160 A' + r + ',' + r + ' 0 1 1 ' + n1(100 + dx) + ',160', c[i], 5.6); }
+      return o + (b ? shine('M44,96 Q60,68 92,63', 3, .5) : ''); }, f: function () { return ''; } },
+    '🍒': { f: function (b) { // cherries on a clip
+      return linep('M78,82 Q64,92 57,104 M78,82 Q86,96 83,108', '#2f9e44', 3.2) + fillp('M78,82 Q92,66 108,76 Q96,90 78,82 Z', '#34c759') + (b ? linep('M82,81 Q94,76 104,77', '#1f8f3c', 1.6, .6) : '') +
+        '<circle cx="56" cy="113" r="12.5" fill="#e0242e"/><circle cx="83" cy="118" r="12.5" fill="#f0383c"/>' + (b ? fillp(seg(56, 113, 12.5, .3, 1) + seg(83, 118, 12.5, .3, 1), '#8f0f18', .3) + shine('M49,108 q2,-5 7,-6 M76,113 q2,-5 7,-6', 3, .7) : ''); } },
+    '🍀': { f: function (b) { // a clover clip
+      var o = '', i; for (i = 0; i < 4; i++) o += '<path transform="rotate(' + (i * 90 + 45) + ' 62 100)" d="' + heart(62, 87, 10) + '" fill="' + (b && (i === 1 || i === 2) ? '#259c3f' : '#34c759') + '" stroke="#1f8f3c" stroke-width="1.2" stroke-linejoin="round"/>';
+      return linep('M62,100 Q70,112 66,124', '#1f8f3c', 3.2) + o + (b ? shine('M48,90 q3,-5 8,-5 M70,88 q3,-4 7,-3', 2.6, .6) : '') + '<circle cx="62" cy="100" r="2.6" fill="#1f8f3c"/>'; } },
+    '🌻': { f: function (b) { // a sunflower clip
+      var o = '', i; for (i = 0; i < 12; i++) o += '<ellipse cx="140" cy="77" rx="6.5" ry="12" transform="rotate(' + i * 30 + ' 140 98)" fill="' + (i % 2 ? '#ffb000' : '#ffc928') + '"/>';
+      return o + '<circle cx="140" cy="98" r="12.5" fill="#7a4a1e"/>' + (b ? fillp(seg(140, 98, 12.5, .35, 1), '#4d2c0d', .4) + fillp(circ(136, 94, 1.4) + circ(142, 93, 1.4) + circ(139, 99, 1.4) + circ(145, 98, 1.4) + circ(135, 101, 1.4), '#c98d4a', .8) + shine('M131,92 q3,-4 8,-5', 2.4, .5) : ''); } },
+    '🎃': { sq: .5, f: function (b) { // a pumpkin
+      return CONTACT + fillp('M40,110 Q38,56 100,54 Q162,56 160,110 Q100,126 40,110 Z', '#ff8a1f') + (b ? fillp('M160,110 Q162,56 100,54 Q140,66 140,116 Z', '#b84c00', .32) : '') +
+        linep('M100,55 Q93,88 100,119 M72,59 Q56,86 66,115 M128,59 Q144,86 134,115', '#d9640a', 3, .6) + fillp('M93,57 Q90,40 104,34 L111,41 Q102,46 104,57 Z', '#2f9e44') + (b ? shine('M50,98 Q50,72 70,62', 6) : ''); } },
+    '🌟': { f: function (b) { // a glowing star on a band
+      return linep('M54,118 Q100,94 146,118', '#ffc21a', 5.5) + (b ? '<circle cx="100" cy="76" r="33" fill="#fff6b0" opacity=".5"/>' : '') + '<path d="' + star5(100, 77, 27) + '" fill="#ffd23f" stroke="#f2a100" stroke-width="2.5" stroke-linejoin="round"/>' +
+        (b ? fillp(star5(100, 77, 14), '#fff3a8', .7) + shine('M86,70 q2,-6 8,-9', 3, .8) : ''); } },
+    '🎂': { sq: .5, f: function (b) { // a birthday cake
+      var o = '', i, x, c = ['#5bb8ff', '#ffd23f', '#34c759'];
+      for (i = 0; i < 3; i++) { x = 82 + i * 18; o += '<rect x="' + (x - 2.8) + '" y="52" width="5.6" height="24" rx="2" fill="' + c[i] + '"/>' + fillp('M' + x + ',40 q-5,7 0,11 q5,-4 0,-11 Z', '#ff9f1c') + (b ? fillp('M' + x + ',44 q-2,4 0,6 q2,-2 0,-6 Z', '#fff3a8') : ''); }
+      return CONTACT + '<ellipse cx="100" cy="112" rx="56" ry="9" fill="#fff" stroke="#d9d3e8" stroke-width="1.5"/>' + fillp('M62,110 L62,78 Q100,68 138,78 L138,110 Q100,122 62,110 Z', '#ff9ec4') + (b ? fillp('M138,78 L138,110 Q130,114 122,116 L122,76 Z', '#d95f95', .35) : '') +
+        fillp('M62,78 Q100,68 138,78 L138,90 q-6,10 -12,0 q-7,12 -13,1 q-6,10 -13,1 q-7,12 -13,0 q-6,10 -12,-1 q-6,9 -13,-1 Z', '#fff') + o + (b ? shine('M68,104 v-8', 4, .45) : ''); } },
+    '🛸': { sq: .5, f: function (b) { // a flying saucer
+      return CONTACT + '<ellipse cx="100" cy="108" rx="72" ry="16" fill="#aeb8cc"/><ellipse cx="100" cy="104" rx="70" ry="12.5" fill="#dfe6f2"/>' + fillp(circ(44, 111, 4) + circ(71, 118, 4) + circ(100, 120.5, 4) + circ(129, 118, 4) + circ(156, 111, 4), '#ffd23f') +
+        fillp(dome(68, 132, 104, 56) + ' Q100,112 68,104 Z', '#7fe3f5', .92) + (b ? fillp('M132,104 Q132,56 100,56 Q120,64 120,107 Z', '#2aa7c4', .35) + shine('M76,96 Q76,74 90,64', 5, .6) + shine('M38,102 Q56,95 76,94', 3, .5) : ''); } }
+  };
+  function hatOf(e) { return e ? HAT[String(e).replace(/️/g, '')] : null; }
+
   // ---------- expressions: every mood is a row of parameters for the one drawing ----------
   // eye: open | joy (closed, laughing) | wide      look: [x, y] -1..1       lid / lidB: share of the eye covered from above / below
   // brow: [heightL, slantL, heightR, slantR]  (height: minus = up; slant: plus = inner end up, kind or worried; minus = inner end down, concentrating)
@@ -6315,8 +6511,8 @@ var TrollArt = (function () {
     out:  [44, 196, -18, 4, -31, -12],
     warm: [40, 198, -12, 14, 13, 23, 1]
   };
-  function arm(pose, right, cls, col, lv, big, ol) {
-    var a = ARMS[pose] || ARMS.down, k = right ? -1 : 1, sx = right ? 200 - a[0] : a[0], ex = sx + k * a[4], ey = a[1] + a[5];
+  function arm(pose, right, cls, col, lv, big, ol, dx) {
+    var a = ARMS[pose] || ARMS.down, k = right ? -1 : 1, a0 = a[0] + (dx || 0), sx = right ? 200 - a0 : a0, ex = sx + k * a[4], ey = a[1] + a[5];
     var d = 'M' + sx + ',' + a[1] + ' q' + k * a[2] + ',' + a[3] + ' ' + k * a[4] + ',' + a[5];
     if (!big && !ol) return { s: '<path class="arm ' + cls + '" fill="none" stroke-linecap="round" stroke-width="15" stroke="' + col + '" d="' + d + '"/>', front: !!a[6], ex: ex, ey: ey };
     var s = '<g class="arm ' + cls + '" fill="none" stroke-linecap="round" stroke-width="15" stroke="' + col + '">' +
@@ -6324,21 +6520,29 @@ var TrollArt = (function () {
       '<path d="' + d + '"/>' + (big ? '<path d="M' + ex + ',' + ey + 'h0" stroke-width="19"/>' : '') + '</g>';
     return { s: s, front: !!a[6], ex: ex, ey: ey };
   }
-  function mouthOf(type, big) {
-    var w = big ? 6 : 7.5, line = function (d) { return '<path d="' + d + '" fill="none" stroke="' + MOUTH + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>'; };
+  // kind (task "looks"): 1 a tooth, 2 two fangs, 3 red lips, 4 a cat's mouth. Teeth show in the mouths that smile or open; the others stay as they are
+  var TOOTH = { smile: [205, 1], wide: [207, 1], small: [203, .8], grin: [195, 1.2, 1], open: [197, 1, 1], bigO: [195.5, .8, 1] };
+  function mouthOf(type, big, kind) {
+    var mc = kind === 3 ? LIP : MOUTH, w = (big ? 6 : 7.5) + (kind === 3 ? 1.5 : 0), cat = kind === 4, line = function (d) { return '<path d="' + d + '" fill="none" stroke="' + mc + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>'; };
+    var t = TOOTH[type] || (/^(o|osmall|yawn|tongue|wobble|frown)$/.test(type) ? null : TOOTH.smile), teeth = '';
+    if (t && (kind === 1 || kind === 2)) {
+      var y = t[0], z = t[1] * (big ? 1 : 1.25), a = 'fill="#fff" stroke="' + MOUTH + '" stroke-width="1.5" stroke-linejoin="round"/>';
+      teeth = kind === 1 ? '<rect x="' + n1(100 - 5.5 * z) + '" y="' + y + '" width="' + n1(11 * z) + '" height="' + n1((t[2] ? 8.5 : 11.5) * z) + '" rx="' + n1(2.6 * z) + '" ' + a
+        : '<path d="M' + n1(100 - 13 * z) + ',' + (y - (t[2] ? 0 : 2.5)) + ' l' + n1(3.6 * z) + ',' + n1(10.5 * z) + ' l' + n1(3.6 * z) + ',' + n1(-9.5 * z) + ' Z M' + n1(100 + 5.8 * z) + ',' + (y - (t[2] ? 0 : 1.5)) + ' l' + n1(3.6 * z) + ',' + n1(9.5 * z) + ' l' + n1(3.6 * z) + ',' + n1(-10.5 * z) + ' Z" ' + a;
+    }
     switch (type) {
-      case 'grin': return '<path d="M80,194 Q100,228 120,194 Z" fill="' + MOUTH + '" stroke="' + MOUTH + '" stroke-width="4" stroke-linejoin="round"/><path d="M90,208 Q100,200 110,208 Q100,220 90,208 Z" fill="' + TONGUE + '"/>';
-      case 'open': return '<path d="M84,196 Q100,220 116,196 Z" fill="' + MOUTH + '" stroke="' + MOUTH + '" stroke-width="4" stroke-linejoin="round"/>' + (big ? '<path d="M93,207 Q100,202 107,207 Q100,214 93,207 Z" fill="' + TONGUE + '"/>' : '');
-      case 'o': return '<ellipse cx="104" cy="202" rx="' + (big ? 6 : 7) + '" ry="' + (big ? 7 : 8) + '" fill="' + MOUTH + '"/>';
-      case 'osmall': return '<ellipse cx="98" cy="202" rx="' + (big ? 5 : 6.5) + '" ry="' + (big ? 5.5 : 7) + '" fill="' + MOUTH + '"/>';
-      case 'yawn': return '<ellipse cx="100" cy="203" rx="' + (big ? 6 : 7) + '" ry="' + (big ? 4.5 : 6) + '" fill="' + MOUTH + '"/>';
-      case 'bigO': return '<ellipse cx="100" cy="206" rx="10" ry="12" fill="' + MOUTH + '"/>' + (big ? '<ellipse cx="100" cy="212" rx="6" ry="4" fill="' + TONGUE + '"/>' : '');
-      case 'small': return line('M91,201 Q100,207 109,201');
+      case 'grin': return '<path d="M80,194 Q100,228 120,194 Z" fill="' + MOUTH + '" stroke="' + mc + '" stroke-width="4" stroke-linejoin="round"/><path d="M90,208 Q100,200 110,208 Q100,220 90,208 Z" fill="' + TONGUE + '"/>' + teeth;
+      case 'open': return '<path d="M84,196 Q100,220 116,196 Z" fill="' + MOUTH + '" stroke="' + mc + '" stroke-width="4" stroke-linejoin="round"/>' + (big ? '<path d="M93,207 Q100,202 107,207 Q100,214 93,207 Z" fill="' + TONGUE + '"/>' : '') + teeth;
+      case 'o': return '<ellipse cx="104" cy="202" rx="' + (big ? 6 : 7) + '" ry="' + (big ? 7 : 8) + '" fill="' + MOUTH + '"' + (kind === 3 ? ' stroke="' + LIP + '" stroke-width="3"' : '') + '/>';
+      case 'osmall': return '<ellipse cx="98" cy="202" rx="' + (big ? 5 : 6.5) + '" ry="' + (big ? 5.5 : 7) + '" fill="' + MOUTH + '"' + (kind === 3 ? ' stroke="' + LIP + '" stroke-width="3"' : '') + '/>';
+      case 'yawn': return '<ellipse cx="100" cy="203" rx="' + (big ? 6 : 7) + '" ry="' + (big ? 4.5 : 6) + '" fill="' + MOUTH + '"' + (kind === 3 ? ' stroke="' + LIP + '" stroke-width="3"' : '') + '/>';
+      case 'bigO': return '<ellipse cx="100" cy="206" rx="10" ry="12" fill="' + MOUTH + '"' + (kind === 3 ? ' stroke="' + LIP + '" stroke-width="3.5"' : '') + '/>' + (big ? '<ellipse cx="100" cy="212" rx="6" ry="4" fill="' + TONGUE + '"/>' : '') + teeth;
+      case 'small': return teeth + line(cat ? 'M90,201 Q95,208 100,202 Q105,208 110,201' : 'M91,201 Q100,207 109,201');
       case 'tongue': return line('M88,200 Q97,206 106,201') + '<circle cx="109" cy="204" r="' + (big ? 6 : 7) + '" fill="' + TONGUE + '" stroke="' + MOUTH + '" stroke-width="2"/>';
-      case 'wide': return line('M78,194 Q100,222 122,194');
+      case 'wide': return teeth + line(cat ? 'M78,195 Q89,218 100,201 Q111,218 122,195' : 'M78,194 Q100,222 122,194');
       case 'wobble': return line('M84,203 q5,-8 10,0 t10,0 t10,0');
       case 'frown': return line('M84,208 Q100,193 116,208');
-      default: return line('M82,196 Q100,216 118,196');
+      default: return teeth + line(cat ? 'M82,197 Q91,213 100,200 Q109,213 118,197' : 'M82,196 Q100,216 118,196');
     }
   }
 
@@ -6357,7 +6561,7 @@ var TrollArt = (function () {
     var m = MOODS[mood], big = !(o.size && o.size <= 72), lv = o.v === 2 || o.v === 3 ? o.v : big ? 2 : 3, lit = big && LIT[s.acc], uid = 0;
     if (!o.size && !o.again) { uid = ++seq; mem[uid] = [s, o]; delete mem[uid - KEEP]; } // may be drawn again small (see again)
     var id = 't' + (o.uid != null ? o.uid : uid || ++seq) + '-', U = function (n) { return 'url(#' + id + n + ')'; };
-    var gold = !!s.gold, body = gold ? GOLD.body : s.body || '#ff8fb1', hairC = s.hairColor || '#8e5cff', hs = HAIR[s.hair] ? s.hair : 0; // task "gifted": spec.gold = the gold troll, polished metal whatever body colour was chosen
+    var gold = !!s.gold, body = gold ? GOLD.body : s.body || '#ff8fb1', hairC = s.hairColor || '#8e5cff', hs = HAIR[s.hair] ? s.hair : 0, SH = SHAPE[gold ? 0 : kindOf(s.sh, SHAPE.length)], sh0 = SH === SHAPE[0], EY = EYE[kindOf(s.eyes, EYE.length)], BR = BROW[kindOf(s.br, BROW.length)], ptK = gold ? 0 : kindOf(s.pt, 6), hpK = gold ? 0 : kindOf(s.hp, 6); // the kinds of task "looks" (0 = the usual drawing); task "gifted": spec.gold = the gold troll, polished metal whatever body colour was chosen
     var K = lv === 3 ? 1.35 : lv === 2 ? 1.15 : 1;                               // contrast of the shading
     var lt = shade(body, 0.45), dk = tone(body, -0.22), deep = tone(body, -0.48), ol = lv === 3 ? (gold ? GOLD.line : tone(body, -0.42)) : null, olH = lv === 3 ? tone(hairC, -0.4) : null;
 
@@ -6365,7 +6569,7 @@ var TrollArt = (function () {
     var defs =
       grad('radial', id + 'b', 'cx=".35" cy=".27" r=".85"', gold ? (big ? GOLD.big : GOLD.small) : big ? [[0, tone(body, .3 * K)], [.5, body], [1, tone(body, -.17 * K)]] : [[0, tone(body, .26 * K)], [.62, body], [1, tone(body, -.11 * K)]]) +
       (gold && big ? grad('radial', id + 'y', '', [[0, '#fff6b0', .9], [.55, '#ffd84a', .45], [1, '#ffd84a', 0]]) + grad('linear', id + 'z', 'x1="0" y1="0" x2="1" y2="1"', [[0, '#fff', .95], [.5, '#fff', .15], [1, '#fff', .6]]) : '') +
-      (hs === 2 && big ? grad('radial', id + 'h', 'cx=".34" cy=".28" r=".78"', [[0, tone(hairC, .24 * K)], [.5, hairC], [1, tone(hairC, -.17 * K)]])
+      (hpK ? hairPaint(hpK, id + 'h', hairC, hs === 7) : (hs === 2 || hs === 6 || hs === 8) && big ? grad('radial', id + 'h', 'cx=".34" cy=".28" r=".78"', [[0, tone(hairC, .24 * K)], [.5, hairC], [1, tone(hairC, -.17 * K)]])
                 : grad('linear', id + 'h', 'x1=".2" y1="0" x2=".8" y2="1"', big ? [[0, tone(hairC, .22 * K)], [.4, hairC], [1, tone(hairC, -.17 * K)]] : [[0, tone(hairC, .2 * K)], [1, tone(hairC, -.15 * K)]])) +
       grad('radial', id + 's', '', big ? [[0, '#2a2148', lv > 1 ? .5 : .4], [.5, '#2a2148', .2], [1, '#2a2148', 0]] : [[0, '#2a2148', .5], [1, '#2a2148', 0]]) +
       (big ? grad('radial', id + 'g', '', [[0, '#fff', lv > 1 ? .7 : .55], [1, '#fff', 0]]) +
@@ -6373,49 +6577,54 @@ var TrollArt = (function () {
     var limbL = gold ? GOLD.limbL : soft(body, -.14), limbR = gold ? GOLD.limbR : soft(body, -.26 * K);                  // lit side, shaded side
 
     // arms
-    var aL = arm(m.arms[0], false, 'armL', limbL, lv, big, ol), aR = arm(m.arms[1], true, 'armR', limbR, lv, big, ol);
+    var aL = arm(m.arms[0], false, 'armL', limbL, lv, big, ol, SH.arm), aR = arm(m.arms[1], true, 'armR', limbR, lv, big, ol, SH.arm);
     var armsBack = (aL.front ? '' : aL.s) + (aR.front ? '' : aR.s), armsFront = (aL.front ? aL.s : '') + (aR.front ? aR.s : '');
 
     // eyes
     var lk = o.look || (m.look ? { x: m.look[0], y: m.look[1] } : { x: 0, y: 0 }), lx = +lk.x || 0, ly = +lk.y || 0, ll = Math.sqrt(lx * lx + ly * ly);
     if (ll > 1) { lx /= ll; ly /= ll; }
-    var wide = m.eye === 'wide', R = wide ? 18 : big ? 16 : 17, pr = ([7.5, 9.5, 7.5][s.eyes] || 7.5) * (wide ? .8 : 1) + (big ? 0 : 1.5), reach = R - pr - 1.5;
+    var wide = m.eye === 'wide', R = wide ? 18 : big ? 16 : 17, pr = (EY.pr || 7.5) * (wide ? .8 : 1) + (big ? 0 : 1.5), reach = R - pr - 1.5;
     var hasLook = !!(o.look || m.look), px = hasLook ? lx * reach : 2, py = hasLook ? ly * reach : 1, ex = [76, 124], ey = 160, eyes, brows = '';
     if (m.eye === 'joy') {
       eyes = '<path d="M62,164 q14,-18 28,0 M110,164 q14,-18 28,0" fill="none" stroke="' + INK + '" stroke-width="' + (big ? 6 : 8) + '" stroke-linecap="round"/>';
     } else {
-      var hl = big ? 3.5 : 3.2;
+      var hl = (big ? 3.5 : 3.2) * (EY.spark ? 1.35 : 1), h2 = EY.spark ? 2.8 : 1.5;
       eyes = '<g class="eyes"><path d="' + circ(ex[0], ey, R) + circ(ex[1], ey, R) + '" fill="#fff" stroke="' + (ol || deep) + '" stroke-width="' + (lv === 3 ? 2.5 : 2) + '" stroke-opacity="' + (lv === 3 ? .8 : .4) + '"/>' +
-        '<g class="pup"><path d="' + circ(n1(ex[0] + px), n1(ey + py), pr) + circ(n1(ex[1] + px), n1(ey + py), pr) + '" fill="' + INK + '"/>' +
+        '<g class="pup"><path d="' + circ(n1(ex[0] + px), n1(ey + py), pr) + circ(n1(ex[1] + px), n1(ey + py), pr) + '" fill="' + (EY.iris ? EY.iris + '" stroke="' + tone(EY.iris, -.4) + '" stroke-width="1.6' : INK) + '"/>' +
+        (EY.iris ? '<path d="' + circ(n1(ex[0] + px), n1(ey + py), n1(pr * .5)) + circ(n1(ex[1] + px), n1(ey + py), n1(pr * .5)) + '" fill="' + INK + '"/>' : '') +
         '<path d="' + circ(n1(ex[0] + px - pr * .36), n1(ey + py - pr * .42), hl) + circ(n1(ex[1] + px - pr * .36), n1(ey + py - pr * .42), hl) +
-        (big && lv > 1 ? circ(n1(ex[0] + px + pr * .42), n1(ey + py + pr * .42), 1.5) + circ(n1(ex[1] + px + pr * .42), n1(ey + py + pr * .42), 1.5) : '') + '" fill="#fff"/></g>' +
+        ((big && lv > 1) || EY.spark ? circ(n1(ex[0] + px + pr * .42), n1(ey + py + pr * .42), h2) + circ(n1(ex[1] + px + pr * .42), n1(ey + py + pr * .42), h2) : '') + '" fill="#fff"/></g>' +
         (m.lid ? '<path d="' + seg(ex[0], ey, R + 1, m.lid) + seg(ex[1], ey, R + 1, m.lid) + '" fill="' + tone(body, -.1) + '" stroke="' + deep + '" stroke-width="2" stroke-linejoin="round"/>' : '') +
         (m.lidB ? '<path d="' + seg(ex[0], ey, R + 1, m.lidB, 1) + seg(ex[1], ey, R + 1, m.lidB, 1) + '" fill="' + body + '" stroke="' + deep + '" stroke-opacity=".45" stroke-width="2" stroke-linejoin="round"/>' : '') +
-        (s.eyes === 2 ? '<path d="M61,150 l-7,-5 M66,145 l-4,-8 M139,150 l7,-5 M134,145 l4,-8" stroke="' + INK + '" stroke-width="' + (big ? 3.5 : 5) + '" stroke-linecap="round"/>' : '') + '</g>';
+        (EY.lash ? '<path d="M61,150 l-7,-5 M66,145 l-4,-8 M139,150 l7,-5 M134,145 l4,-8" stroke="' + INK + '" stroke-width="' + (big ? 3.5 : 5) + '" stroke-linecap="round"/>' : '') + '</g>';
     }
-    if (m.brow) {
-      var bd = '', hl2 = 14, i;
+    var browUp = 0; // tall eyes: the whole pair is stretched around its middle line (outside the group that blinks), and the brows sit higher
+    if (EY.tall && m.eye !== 'joy') { eyes = '<g transform="translate(0 ' + n1(ey * (1 - EY.tall)) + ') scale(1 ' + EY.tall + ')">' + eyes + '</g>'; browUp = R * (EY.tall - 1); }
+    var mb = m.brow || (BR.on ? [-2, 4, -2, 4] : null); // brows that always show have a quiet place of their own in the moods that draw none
+    if (mb) {
+      var bd = '', hl2 = BR.len || 14, i;
       for (i = 0; i < 2; i++) {
-        var sg = i ? -1 : 1, by = ey - R - 9 + m.brow[i * 2], an = m.brow[i * 2 + 1] * Math.PI / 180, cx = ex[i] + (i ? 1 : -1) * 1, c = Math.cos(an) * hl2, sn = Math.sin(an) * hl2;
+        var sg = i ? -1 : 1, by = ey - R - 9 - browUp + mb[i * 2], an = mb[i * 2 + 1] * Math.PI / 180, cx = ex[i] + (i ? 1 : -1) * 1, c = Math.cos(an) * hl2, sn = Math.sin(an) * hl2;
         bd += 'M' + n1(cx - sg * c) + ',' + n1(by + sn) + ' Q' + cx + ',' + n1(by - 4) + ' ' + n1(cx + sg * c) + ',' + n1(by - sn);
       }
-      brows = '<path d="' + bd + '" fill="none" stroke="' + INK + '" stroke-width="' + (big ? 5 : 7) + '" stroke-linecap="round"/>';
+      brows = '<path d="' + bd + '" fill="none" stroke="' + (BR.hair ? tone(hairC, -.35) : INK) + '" stroke-width="' + n1((big ? 5 : 7) * (BR.w || 1)) + '" stroke-linecap="round"/>';
     }
 
     var onFace = s.acc === 'glasses' || s.acc === 'sunglasses';
     var face = '<g class="fc">' + (big ? '<circle cx="55" cy="189" r="13.5" fill="' + U('c') + '"/><circle cx="145" cy="189" r="13.5" fill="' + U('c') + '"/>'
                     : '<path d="' + circ(56, 188, 10) + circ(144, 188, 10) + '" fill="#ff7aa8" opacity=".7"/>') +
       eyes + brows +
-      '<ellipse cx="100" cy="180" rx="8" ry="6" fill="' + soft(body, -.27) + '"/>' + (big && lv > 1 ? '<ellipse cx="97.5" cy="178" rx="3" ry="1.8" fill="#fff" opacity=".45"/>' : '') +
-      mouthOf(m.mouth, big) +
+      noseOf(kindOf(s.ns, 6), soft(body, -.27), deep, big, lv) +
+      mouthOf(m.mouth, big, kindOf(s.mt, 5)) +
       (onFace ? ACC[s.acc] : '') + em(s.faceE, 100, 186, 72) + '</g>' +
       (m.tear && o.tear !== false ? '<path class="tear" d="M138,180 q-6,10 0,15 q6,-5 0,-15 Z" fill="#7fd4ff"/>' : '') +
       (m.zz && o.zz !== false ? '<g class="zz"><path d="M168,116 h13 l-13,15 h13 M186,90 h9 l-9,11 h9" fill="none" stroke="#fff" stroke-width="' + (big ? 8 : 10) + '" stroke-linecap="round" stroke-linejoin="round"/><path d="M168,116 h13 l-13,15 h13 M186,90 h9 l-9,11 h9" fill="none" stroke="#6c5a8e" stroke-width="' + (big ? 4 : 5.5) + '" stroke-linecap="round" stroke-linejoin="round"/></g>' : '');
 
-    var BODYD = 'M100,96 C150,96 166,140 166,186 C166,226 140,246 100,246 C60,246 34,226 34,186 C34,140 50,96 100,96 Z';
+    var BODYD = SH.d, clipQ = ' clip-path="url(#' + id + 'q)"';
     var olA = ol ? ' stroke="' + ol + '" stroke-width="' + (big ? 3 : 5) + '"' : '';
-    if (o.glow) defs += grad('radial', id + 'f', '', [[0, '#ffb347', .9], [.55, '#ff9a3c', .4], [1, '#ff8a30', 0]]) + '<clipPath id="' + id + 'q"><path d="' + BODYD + '"/></clipPath>'; // opts.glow -1 | 1: a warm light on that side of the body (the camp fire); its strength is the CSS variable --fw
-    var hair = (olH ? '<path d="' + HAIRD[hs] + '" fill="none" stroke="' + olH + '" stroke-width="' + ((hs === 1 ? 12 : 0) + (big ? 6 : 9)) + '" stroke-linejoin="round"/>' : '') +
+    if (o.glow) defs += grad('radial', id + 'f', '', [[0, '#ffb347', .9], [.55, '#ff9a3c', .4], [1, '#ff8a30', 0]]); if (o.glow || ptK || !sh0) defs += '<clipPath id="' + id + 'q"><path d="' + BODYD + '"/></clipPath>'; // opts.glow -1 | 1: a warm light on that side of the body (the camp fire); its strength is the CSS variable --fw
+    var HT = hatOf(s.hatE), hatT = SH.hat ? ' transform="translate(0 ' + SH.hat + ')"' : '';
+    var hair = (olH ? '<path d="' + HAIRD[hs] + '" fill="none" stroke="' + olH + '" stroke-width="' + ((HAIRW[hs] || 0) + (big ? 6 : 9)) + '" stroke-linejoin="round"/>' : '') +
       (big ? HAIR[hs](U('h'), tone(hairC, .5), tone(hairC, -.4), lv, big) : hairSmall(hs, U('h')));
 
     var sit = m.pose === 'sit', pad = tone(body, .34); // sitting: the feet are drawn after the body, as two soles turned to the child
@@ -6423,20 +6632,25 @@ var TrollArt = (function () {
       '<path d="M49,238a10,7 0 1,0 20,0a10,7 0 1,0 -20,0M131,238a10,7 0 1,0 20,0a10,7 0 1,0 -20,0" fill="' + pad + '" opacity="' + (big ? .6 : .75) + '"/>' +
       (big ? '<path d="M46,228a3.2,3.2 0 1,0 6.4,0a3.2,3.2 0 1,0 -6.4,0M56,224a3.2,3.2 0 1,0 6.4,0a3.2,3.2 0 1,0 -6.4,0M66,226a3.2,3.2 0 1,0 6.4,0a3.2,3.2 0 1,0 -6.4,0M127.6,226a3.2,3.2 0 1,0 6.4,0a3.2,3.2 0 1,0 -6.4,0M137.6,224a3.2,3.2 0 1,0 6.4,0a3.2,3.2 0 1,0 -6.4,0M147.6,228a3.2,3.2 0 1,0 6.4,0a3.2,3.2 0 1,0 -6.4,0" fill="' + pad + '" opacity=".6"/>' : '') + '</g>' : '';
     var inner =
-      '<g class="hair">' + hair + '</g>' + (lit && BACK[s.acc] ? lit(U) : BACK[s.acc] || '') + armsBack +
+      (HT && HT.sq ? '<g transform="translate(0 ' + n1(120 * (1 - HT.sq)) + ') scale(1 ' + HT.sq + ')"><g class="hair">' + hair + '</g></g>' : '<g class="hair">' + hair + '</g>') + (HT && HT.b ? '<g class="hatb"' + hatT + '>' + HT.b(big) + '</g>' : '') +
+      (lit && BACK[s.acc] ? lit(U) : BACK[s.acc] || '') + armsBack +
       (sit ? '' : '<ellipse class="ft ftL" cx="74" cy="246" rx="22" ry="10" fill="' + limbL + '"' + olA + '/><ellipse class="ft ftR" cx="126" cy="246" rx="22" ry="10" fill="' + limbR + '"' + olA + '/>') +
-      '<ellipse cx="36" cy="166" rx="14" ry="18" fill="' + tone(body, .12) + '"' + olA + '/><ellipse cx="164" cy="166" rx="14" ry="18" fill="' + tone(body, -.14 * K) + '"' + olA + '/>' +
-      (big ? '<path d="M29,166a6,9 0 1,0 12,0a6,9 0 1,0 -12,0M159,166a6,9 0 1,0 12,0a6,9 0 1,0 -12,0" fill="' + dk + '" opacity=".5"/>' : '') +
+      (!kindOf(s.er, 5) && sh0 ? '<ellipse cx="36" cy="166" rx="14" ry="18" fill="' + tone(body, .12) + '"' + olA + '/><ellipse cx="164" cy="166" rx="14" ry="18" fill="' + tone(body, -.14 * K) + '"' + olA + '/>' + // the ears of before, letter for letter
+        (big ? '<path d="M29,166a6,9 0 1,0 12,0a6,9 0 1,0 -12,0M159,166a6,9 0 1,0 12,0a6,9 0 1,0 -12,0" fill="' + dk + '" opacity=".5"/>' : '') :
+        earOf(kindOf(s.er, 5), 36 + SH.ear, tone(body, .12), olA, dk, big) + '<g transform="translate(200 0) scale(-1 1)">' + earOf(kindOf(s.er, 5), 36 + SH.ear, tone(body, -.14 * K), olA, dk, big) + '</g>') +
       '<path d="' + BODYD + '" fill="' + U('b') + '"' + olA + '/>' +
-      (lv > 1 && big ? '<path d="M164.5,198 C161,228 138,244.5 106,246 C134,240 155,225 164.5,198 Z" fill="' + (gold ? '#fff7c4' : tone(body, .6)) + '" opacity="' + (gold ? .85 : .42) + '"/>' : '') +   // rim light, lower right
+      (ptK ? '<g' + clipQ + '><path d="' + patOf(ptK, big) + '" fill="' + (ptK < 3 ? tone(body, -.2) : tone(body, .62)) + '" opacity="' + (ptK < 3 ? .5 : .85) + '"/></g>' : '') +
+      (sh0 ? '' : '<g' + clipQ + '>') + // another shape: its lights are cut to its outline, and its rim light is its own outline moved towards the light
+      (lv > 1 && big && !sh0 ? '<path d="' + BODYD + '" transform="translate(-4 -5)" fill="none" stroke="' + tone(body, .6) + '" stroke-width="7" opacity=".42"/>' : '') +
+      (lv > 1 && big && sh0 ? '<path d="M164.5,198 C161,228 138,244.5 106,246 C134,240 155,225 164.5,198 Z" fill="' + (gold ? '#fff7c4' : tone(body, .6)) + '" opacity="' + (gold ? .85 : .42) + '"/>' : '') +   // rim light, lower right
       (gold && big ? '<path d="M159,150 C166,176 163,206 149,224 C157,202 160,176 154,151 Z" fill="#a85a00" opacity=".3"/>' : '') +                                 // gold: the dark band a polished surface shows beside its rim
       '<ellipse cx="100" cy="218" rx="36" ry="22" fill="' + lt + '" opacity="' + (lv > 1 ? .5 : .55) + '"/>' +
       '<ellipse cx="76" cy="122" rx="30" ry="15" transform="rotate(-30 76 122)" fill="' + (big ? U('g') + '"' : '#fff" opacity=".3"') + '/>' +                                                // soft light on the head
-      (lv > 1 && big ? '<ellipse cx="69" cy="113" rx="10" ry="4.5" transform="rotate(-33 69 113)" fill="#fff" opacity=".62"/>' : '') + // vinyl sheen
+      (lv > 1 && big ? '<ellipse cx="69" cy="113" rx="10" ry="4.5" transform="rotate(-33 69 113)" fill="#fff" opacity=".62"/>' : '') + (sh0 ? '' : '</g>') + // vinyl sheen
       (gold ? (big ? '<path d="M44,176 C41,146 54,118 80,104" fill="none" stroke="' + U('z') + '" stroke-width="8" stroke-linecap="round" opacity=".8"/><path d="M118,104 C136,108 149,122 155,141" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".5"/>'
                    : '<path d="M46,172 C44,146 56,122 78,108" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".75"/>') : '') + // gold: the long reflections of a polished surface
-      (o.glow ? '<g clip-path="url(#' + id + 'q)"><ellipse class="fgl" cx="' + (o.glow < 0 ? 34 : 166) + '" cy="204" rx="84" ry="76" fill="' + U('f') + '"/></g>' : '') +
-      face + soles + armsFront + (onFace ? '' : lit && !BACK[s.acc] ? lit(U) : ACC[s.acc] || '') + em(s.hatE, 100, 114, 62) +
+      (o.glow ? '<g' + clipQ + '><ellipse class="fgl" cx="' + (o.glow < 0 ? 34 : 166) + '" cy="204" rx="84" ry="76" fill="' + U('f') + '"/></g>' : '') +
+      face + soles + armsFront + (onFace ? '' : lit && !BACK[s.acc] ? lit(U) : ACC[s.acc] || '') + (HT ? '<g class="hatc"' + hatT + '>' + HT.f(big) + '</g>' : em(s.hatE, 100, 114, 62)) +
       (aR.front ? em(s.handE, 172, 240, 46, ' hE') : em(s.handE, aR.ex + 6, aR.ey + 12, 46, ' hE')) + (gold ? GOLD.spark(big) : '');
 
     return '<svg class="troll ' + mood + (hasLook ? ' lk' : '') + (big ? '' : ' sm') + (gold ? ' gold' : '') + '"' + (uid ? ' data-u="' + uid + '"' : '') + ' viewBox="0 0 200 262" preserveAspectRatio="xMidYMax meet" style="--td:' + (-((s.id || 0) % 17) / 5) + 's">' + defs +
@@ -6451,6 +6665,7 @@ var TrollArt = (function () {
   function partSVG(kind, id, color) {
     var c = color || '#ff4f9a', pid = 'p' + kind.charAt(0) + id + String(c).replace('#', '') + '-', U = function (n) { return 'url(#' + pid + n + ')'; }, inner, defs = '';
     if (kind === 'hair') { if (!HAIR[id]) id = 0; defs = grad('linear', pid + 'h', 'x1=".2" y1="0" x2=".8" y2="1"', [[0, tone(c, .25)], [.4, c], [1, tone(c, -.2)]]); inner = HAIR[id](U('h'), tone(c, .5), tone(c, -.4), 2, true); }
+    else if (kind === 'hat') { var ht = hatOf(id); inner = ht ? (ht.b ? ht.b(true) : '') + ht.f(true) : ''; } // task "looks": id is the emoji of the hat
     else { inner = LIT[id] ? LIT[id](U) : (BACK[id] || '') + (ACC[id] || ''); defs = litDefs(id, pid); }
     return inner ? '<svg class="part" viewBox="0 0 200 262" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + defs + inner + '</svg>' : '';
   }
@@ -6719,7 +6934,7 @@ var TrollModels = (function () {
   var MIX = { id: 'mix', name: 'כָּל הַנּוֹשְׂאִים', world: 'מִקְדַּשׁ הַהַפְתָּעוֹת', icon: TOY ? '🎁' : '🌈', bld: 'pyramidMayan' };
   // building picture for each topic (assets/, see assets/CREDITS.txt)
   var GATE = { id: 'gate', world: 'שַׁעַר הָאֶתְגָּר', bld: 'castleSmallAlt' };
-  var HAIR_REQ = [0, 0, 0, 5, 12, 20]; // stars needed for each hairstyle
+  var HAIR_REQ = [0, 0, 0, 5, 12, 20, 30, 45, 60, 80, 100]; // stars needed for each hairstyle (task "looks": the five new ones go on up the same ladder)
   var ACC_NAMES = { none: 'בְּלִי אֲבִיזָר', bow: 'סֶרֶט', glasses: 'מִשְׁקָפַיִם', crown: 'כֶּתֶר', flower: 'פֶּרַח', hat: 'כּוֹבַע מְסִבָּה', sunglasses: 'מִשְׁקְפֵי שֶׁמֶשׁ', bowtie: 'עֲנִיבַת פַּרְפַּר', scarf: 'צָעִיף', headphones: 'אָזְנִיּוֹת', star: 'סִכַּת כּוֹכָב', butterfly: 'פַּרְפַּר', balloon: 'בָּלוֹן', wand: 'שַׁרְבִיט קְסָמִים', wings: 'כְּנָפַיִם', necklace: 'שַׁרְשֶׁרֶת' };
   // What the companion says. Two voices (grades 1-2: warm; grades 3-4: short and dry), praise that says what the child did,
   // and a bag for each list so that a line does not come back before all the others were said.
@@ -7281,7 +7496,7 @@ var TrollModels = (function () {
   function later(f, ms) { var t = setTimeout(f, ms); timers.push(t); return t; }
   function restart(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
   function center(el) { var r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
-  function specOf(id, st) { st = st || state; var s = L.trollFromId(id), d = st.dress[id] || {}, k; for (k in d) s[k] = d[k]; return resolve(s); }
+  function specOf(id, st) { st = st || state; var s = L.trollFromId(id), d = st.dress[id] || {}, k; for (k in d) s[k] = d[k]; L.lookApply(s, d); return resolve(s); }
   function fit(el) { var fs = parseFloat(getComputedStyle(el).fontSize) || 40; while (el.scrollWidth > el.clientWidth + 1 && fs > 14) { fs -= 2; el.style.fontSize = fs + 'px'; } }
   // The companion: the troll the player picked (or the newest one), or the guide before any troll is won.
   function buddyId() { return buddyOf(state); }
@@ -10722,14 +10937,29 @@ var TrollModels = (function () {
   ICONS.balloon = 'M128,16a88.1,88.1,0,0,0-88,88c0,23.43,9.4,49.42,25.13,69.5,12.08,15.41,26.5,26,41.91,31.09L96.65,228.85A8,8,0,0,0,104,240h48a8,8,0,0,0,7.35-11.15L149,204.59c15.4-5.07,29.83-15.68,41.91-31.09C206.6,153.42,216,127.43,216,104A88.1,88.1,0,0,0,128,16Zm49.32,87.89A8.52,8.52,0,0,1,176,104a8,8,0,0,1-7.88-6.68,41.29,41.29,0,0,0-33.43-33.43,8,8,0,1,1,2.64-15.78,57.5,57.5,0,0,1,46.57,46.57A8,8,0,0,1,177.32,103.89Z';
   ICONS.move = 'M100,36a28,28,0,1,1,28,28A28,28,0,0,1,100,36ZM227.6,92.57A15.7,15.7,0,0,0,212,80H44a16,16,0,0,0-6.7,30.53l.06,0,53.89,23.73-21.92,83.3a16,16,0,0,0,7.9,20.91A15.83,15.83,0,0,0,84,240a16,16,0,0,0,14.44-9.06L128,180l29.58,51a16,16,0,0,0,29.07-13.35l-21.92-83.3,54-23.76A15.7,15.7,0,0,0,227.6,92.57Z';
   ICONS.confetti = 'M111.49,52.63a15.8,15.8,0,0,0-26,5.77L33,202.78A15.83,15.83,0,0,0,47.76,224a16,16,0,0,0,5.46-1l144.37-52.5a15.8,15.8,0,0,0,5.78-26ZM65.14,161.13l19.2-52.79,63.32,63.32-52.8,19.2ZM160,72a37.8,37.8,0,0,1,3.84-15.58C169.14,45.83,179.14,40,192,40c6.7,0,11-2.29,13.65-7.21A22,22,0,0,0,208,23.94,8,8,0,0,1,224,24c0,12.86-8.52,32-32,32-6.7,0-11,2.29-13.65,7.21A22,22,0,0,0,176,72.06,8,8,0,0,1,160,72ZM136,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm101.66,82.34a8,8,0,1,1-11.32,11.31l-16-16a8,8,0,0,1,11.32-11.32Zm4.87-42.75-24,8a8,8,0,0,1-5.06-15.18l24-8a8,8,0,0,1,5.06,15.18Z';
-  var TABS = [['hair', 'תִּסְרֹקֶת', 'scissors'], ['hairColor', 'צֶבַע שֵׂעָר', 'sw-hair'], ['body', 'צֶבַע גּוּף', 'sw-body'], ['acc', 'אֲבִיזָרִים', 'crown'], ['hat', 'כּוֹבָעִים', 'hat'], ['hand', 'בַּיָּד', 'balloon'], ['pet', 'חַיּוֹת מַחְמָד', 'paw'], ['move', 'תְּנוּעוֹת', 'move'], ['party', 'חֲגִיגוֹת', 'confetti'], ['home', 'בָּתִּים', 'home']];
+  var TABS = [['hair', 'תִּסְרֹקֶת', 'scissors'], ['hairColor', 'צֶבַע שֵׂעָר', 'sw-hair'], ['body', 'צֶבַע גּוּף', 'sw-body'], ['acc', 'אֲבִיזָרִים', 'crown'], ['hat', 'כּוֹבָעִים', 'hat'], ['hand', 'בַּיָּד', 'balloon'], ['pet', 'חַיּוֹת מַחְמָד', 'paw'], ['move', 'תְּנוּעוֹת', 'move'], ['party', 'חֲגִיגוֹת', 'confetti'], ['home', 'בָּתִּים', 'home'],
+    ['hp', 'דֻּגְמַת שֵׂעָר', '@'], ['pt', 'דֻּגְמַת גּוּף', '@'], ['eyes', 'עֵינַיִם', '@'], ['br', 'גַּבּוֹת', '@'], ['ns', 'אַף', '@'], ['mt', 'פֶּה', '@'], ['er', 'אָזְנַיִם', '@'], ['sh', 'מִבְנֵה גּוּף', '@']];
+  // task "looks" (Yaniv, 2026-12-14: not too many buttons in the shop): the eighteen categories above are gathered in SIX groups. The first row of the cart
+  // shows the groups, the second row the categories of the open group (none when the group is one category). TABS keeps its order: a category is still
+  // named by its place in it (tabOf, goCart, &tab=N). GROUPS: [name, icon ('@face': the face of the troll itself), the places in TABS].
+  // The picture of a new category ('@') and of each of its cards is the troll itself with that choice, cut to the part that changes (LOOK_CROP).
+  var GROUPS = [['שֵׂעָר וּצְבָעִים', 'palette', [0, 1, 10, 2, 11]], ['פָּנִים וְגוּף', '@face', [12, 13, 14, 15, 16, 17]], ['לְבוּשׁ', 'dress', [3, 4, 5]], ['חַיּוֹת מַחְמָד', 'paw', [6]], ['תְּנוּעוֹת וַחֲגִיגוֹת', 'confetti', [7, 8]], ['בָּתִּים', 'home', [9]]];
+  function groupOf(tab) { for (var g = 0; g < GROUPS.length; g++) if (GROUPS[g][2].indexOf(tab) >= 0) return g; return 0; }
+  var LOOK_CROP = { hp: '6 0 188 150', pt: '22 92 156 160', eyes: '44 126 112 68', br: '44 116 112 68', ns: '62 150 76 56', mt: '60 176 80 54', er: '-4 122 92 84', sh: '-14 56 228 206', face: '30 118 140 112' };
+  function lookPic(spec, key, val) {
+    var t = {}, k; for (k in spec) t[k] = spec[k];
+    t.hatE = t.faceE = t.handE = t.petE = t.pet2E = ''; if (key !== 'hp' && key !== 'sh') t.acc = 'none';
+    if (val != null) t[key] = val;
+    var svg = A.trollSVG(t, { size: 200, mood: key === 'br' ? 'wave' : 'happy', uid: 'lk' + key + (val == null ? 'T' : val) });
+    return h('span', { class: 'ppart plook', html: svg.replace('viewBox="0 0 200 262" preserveAspectRatio="xMidYMax meet"', 'viewBox="' + LOOK_CROP[key] + '" preserveAspectRatio="xMidYMid meet"') });
+  }
   // what an item does: the small icon on its card, and the line under the cards when it is tapped
   var DOES = { look: ['dress', 'לְבוּשׁ לַטְּרוֹל'], pet: ['paw', 'חַיָּה שֶׁבָּאָה גַּם לַמַּחֲנֶה וְגַם לַמַּפָּה'], move: ['move', 'תְּנוּעַת נִצָּחוֹן אַחֲרֵי תְּשׁוּבָה נְכוֹנָה'], party: ['confetti', 'חֲגִיגָה בְּסוֹף שָׁלָב'], home: ['home', 'הַבַּיִת שֶׁל הַטְּרוֹל בַּמַּחֲנֶה'] };
   function doesOf(it) { return DOES[it.slot] || DOES.look; }
   // task "animals": the glasses and masks (the slot "face") have no category of their own any more: their cards are among the accessories, by price. The
   // items, their slot and what a troll wears did not change. inTab: does the item belong to the category with this key.
   function inTab(it, key) { return it.slot === key || (key === 'acc' && it.slot === 'face'); }
-  var TAB_OLD = [0, 1, 2, 3, 4, 3, 5, 6, 7, 8, 9]; // the layout checks name a category by its number of before (&tab=5 was the glasses, 6 the hand, 7 the pets, 8, 9)
+  var TAB_OLD = [0, 1, 2, 3, 4, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]; // the layout checks name a category by its number of before (&tab=5 was the glasses, 6 the hand, 7 the pets, 8, 9)
   function tabOf(it) { for (var i = 0; i < TABS.length; i++) if (TABS[i][0] === it.slot) return i; return 3; }
   function icoImg(e, cls) { var cp = cpOf(e); if (!cls && TOY && IC_OF[cp]) return icon(IC_OF[cp], 't'); return ICO[cp] ? h('img', { class: cls || 'ico', src: icoSrc(cp), alt: e, draggable: 'false' }) : h('span', { class: 'emo', text: e }); }
   // code-drawn pieces (accessories, hairstyles): the viewBox hugs the drawing, measured once the piece is in the page
@@ -10744,7 +10974,7 @@ var TrollModels = (function () {
   function partEl(kind, id, color) { var w = h('span', { class: 'ppart', html: A.partSVG(kind, id, color) }); if (w.firstChild) w.firstChild.setAttribute('data-k', kind + '-' + id); return w; }
   // the picture of a shop item by itself
   function homePic(id, cls) { return h('img', { class: cls || 'pimg hpic', src: 'assets/home/' + (id || 'tent') + '.png', alt: '', draggable: 'false' }); } // task "houses": the picture of a home ('' = the tent)
-  function itemPic(it) { return it.slot === 'home' ? homePic(it.id) : it.pet3 ? PETS.pic(it.id, 'pimg') : it.slot === 'acc' ? (it.id === 'none' ? icoImg('🚫', 'pimg') : partEl('acc', it.id)) : icoImg(it.e, 'pimg'); }
+  function itemPic(it) { return it.slot === 'home' ? homePic(it.id) : it.slot === 'hat' && A.partSVG('hat', it.e) ? partEl('hat', it.e) : it.pet3 ? PETS.pic(it.id, 'pimg') : it.slot === 'acc' ? (it.id === 'none' ? icoImg('🚫', 'pimg') : partEl('acc', it.id)) : icoImg(it.e, 'pimg'); }
   // the celebration effects of the end-of-stage screen (items of the slot "party"): one shot, built from the particles the game already has
   function partyFx(id, x, y) {
     if (id === 'prain') confetti(60);
@@ -10773,12 +11003,12 @@ var TrollModels = (function () {
       el.classList.add('rmap', 'cart');
       el.appendChild(topBar(true, dressBack()));
       var prev = h('div', { class: 'cprev' }), nameEl = h('span', { class: 'cname' }), ths = h('div', { class: 'cths' });
-      var tabs = h('div', { class: 'ctabs' }), gridw = h('div', { class: 'cgridw' }), grid = h('div', { class: 'cgridc' }), msg = h('div', { class: 'kmsg' }), pgEl = h('span', { class: 'cpg' }), act = h('div', { class: 'cact' });
+      var tabs = h('div', { class: 'ctabs' }), subs = h('div', { class: 'csubr' }), top0 = true, gridw = h('div', { class: 'cgridw' }), grid = h('div', { class: 'cgridc' }), msg = h('div', { class: 'kmsg' }), pgEl = h('span', { class: 'cpg' }), act = h('div', { class: 'cact' });
       gridw.appendChild(grid);
       function arrow(t, label, fn) { return h('button', { class: 'parr', 'aria-label': label, on: { click: function () { sfx.tap(); fn(); } } }, icon(t)); }
       function owns(it) { return state.items.indexOf(it.id) >= 0 || (it.slot === 'acc' && base.acc === it.id); }
       function isFx(key) { return key === 'move' || key === 'party' || key === 'home'; }
-      function wornVal(key) { if (isFx(key)) return L.fxOf(state, key); var v = specOf(id)[key]; return v == null ? '' : v; }
+      function wornVal(key) { if (isFx(key)) return L.fxOf(state, key); if (L.LOOKS[key]) return +specOf(id)[key] || 0; var v = specOf(id)[key]; return v == null ? '' : v; }
       function wears(o) { if (o.key !== 'pet') return wornVal(o.key) === o.val; var ps = L.petsOf(state.dress[id]); return o.val ? ps.indexOf(o.val) >= 0 : !ps.length; } // task "pets": up to two pets are worn
       function cur1() {
         var s = specOf(id);
@@ -10809,6 +11039,7 @@ var TrollModels = (function () {
         if (key === 'hair') for (k = 0; k < L.HAIR_STYLES; k++) list.push({ key: key, val: k, name: '', label: TABS[0][1] + ' ' + (k + 1), pic: partEl('hair', k, s.hairColor), lock: state.stars < HAIR_REQ[k] && base.hair !== k ? HAIR_REQ[k] - state.stars : 0, req: HAIR_REQ[k] });
         else if (key === 'hairColor') L.HAIR_COLORS.forEach(function (c, i) { list.push({ key: key, val: c, name: '', label: TABS[1][1] + ' ' + (i + 1), pic: sw(c) }); });
         else if (key === 'body') L.BODIES.forEach(function (c, i) { list.push({ key: key, val: c, name: '', label: TABS[2][1] + ' ' + (i + 1), pic: sw(c) }); });
+        else if (L.LOOKS[key]) for (k = 0; k < L.LOOKS[key]; k++) list.push({ key: key, val: k, name: '', label: TABS[tab][1] + ' ' + (k + 1), pic: lookPic(s, key, k) }); // task "looks": free choices, each shown on the troll itself
         else {
           if (key === 'home') list.push({ key: key, val: '', name: 'אֹהֶל', pic: homePic('') }); // the tent: free, it stands there while no home is chosen
           else if (key !== 'acc') list.push({ key: key, val: '', name: 'בְּלִי', pic: icoImg('🚫', 'pimg') });
@@ -10821,8 +11052,8 @@ var TrollModels = (function () {
       function put(key, val, off) { // wear, choose or take off; saved at once. off: the one pet that leaves (task "pets")
         if (isFx(key)) state = L.setFx(state, key, val);
         else if (key === 'pet') state = val ? L.petPut(state, id, val) : L.petDrop(state, id, off || '');
-        else { var d = state.dress[id] || {}; d[key] = val; state.dress[id] = d; }
-        save();
+        else { var d = state.dress[id] || {}; if (L.LOOKS[key]) L.lookPut(d, key, val); else d[key] = val; state.dress[id] = d; }
+        save(); if (!isFx(key) && key !== 'pet') drawTabs();
       }
       // the one button under the cards, for the card that was tapped
       function drawAct(note) { drawAct1(note); if (TABS[tab][0] === 'pet') msg.appendChild(PETS.pips(L.petsOf(state.dress[id]).length)); } // task "pets": two paws = the two places of a troll
@@ -10873,33 +11104,34 @@ var TrollModels = (function () {
         });
         return b;
       }
-      // the cards never scroll: as many as fit, and the arrows turn the page
-      var prevB = arrow('caret-right', 'הַדַּף הַקּוֹדֵם', function () { page--; drawGrid(); }), nextB = arrow('caret-left', 'הַדַּף הַבָּא', function () { page++; drawGrid(); });
+      // the cards scroll inside their own area (Yaniv, 2026-12-14: scrolling in place of pages); the screen itself never scrolls, so the troll and the one
+      // button stay in view. When there are more cards than fit, the rows are a little lower, so that the top of the next row shows there is more.
       function measure() {
-        var W = gridw.clientWidth, H = gridw.clientHeight, vm = Math.min(window.innerWidth, window.innerHeight) / 100;
+        var W = gridw.clientWidth - 6, H = gridw.clientHeight - 9, vm = Math.min(window.innerWidth, window.innerHeight) / 100;
         var mw = Math.max(98, Math.min(170, 19 * vm)), mh = Math.max(76, Math.min(160, 17 * vm)), rows = Math.max(1, Math.floor((H + 8) / (mh + 8)));
         cols = Math.max(2, Math.floor((W + 8) / (mw + 8)));
         grid.style.gridTemplateColumns = 'repeat(' + cols + ',minmax(0,1fr))';
-        grid.style.gridAutoRows = Math.max(40, Math.floor(Math.min(190, (H - 8 * (rows - 1)) / rows))) + 'px';
-        return cols * rows;
+        var more = grid.children.length > cols * rows, full = (H - 8 * (rows - 1)) / rows, peek = (H - 8 * rows) / (rows + .38), rh = more && peek >= 76 ? peek : full; // (an area too low for that keeps whole rows)
+        grid.style.gridAutoRows = Math.max(48, Math.floor(Math.min(190, rh))) + 'px';
+        return cols * rows + (more ? .5 : 0);
       }
+      function moreMark() { gridw.classList.toggle('more', gridw.scrollTop + gridw.clientHeight < gridw.scrollHeight - 4); } // more cards below: the lower edge of the area fades
+      gridw.addEventListener('scroll', moreMark, { passive: true });
       function drawGrid() {
-        var list = options(), n = measure();
-        if (n !== per) { per = n; if (pick) list.forEach(function (o, i) { if (same(o)) page = Math.floor(i / per); }); }
-        var pages = Math.max(1, Math.ceil(list.length / per));
-        if (pg === 'last') { page = pages - 1; pg = null; }
-        page = Math.max(0, Math.min(pages - 1, page));
+        var list = options(), st = top0 ? 0 : gridw.scrollTop; top0 = false;
         grid.innerHTML = '';
-        list.slice(page * per, page * per + per).forEach(function (o) { grid.appendChild(card(o)); });
+        list.forEach(function (o) { grid.appendChild(card(o)); });
+        per = measure();
         fitPart(grid);
         [].forEach.call(grid.querySelectorAll('.cnm'), function (nm) { // a name too long for one line: two lines on a tall card, smaller letters on a short one
           if (nm.scrollWidth <= nm.clientWidth + 1) return;
           if (nm.parentNode.clientHeight >= 104) { nm.classList.add('two'); return; }
           var fs = parseFloat(getComputedStyle(nm).fontSize) || 12; while (nm.scrollWidth > nm.clientWidth + 1 && fs > 9) { fs -= 0.5; nm.style.fontSize = fs + 'px'; }
         });
-        prevB.disabled = page <= 0; nextB.disabled = page >= pages - 1;
-        prevB.classList.toggle('gone', pages < 2); nextB.classList.toggle('gone', pages < 2);
-        pgEl.textContent = pages > 1 ? (page + 1) + ' / ' + pages : '';
+        gridw.scrollTop = pg === 'last' ? gridw.scrollHeight : st; pg = null;
+        var pk = grid.querySelector('.citem.pick'); // the card that was tapped (or the item the cart was opened on) is always in view
+        if (pk && (pk.offsetTop < gridw.scrollTop || pk.offsetTop + pk.offsetHeight > gridw.scrollTop + gridw.clientHeight)) gridw.scrollTop = Math.max(0, pk.offsetTop - 8);
+        moreMark();
       }
       function surprise() { // a random outfit from what the player already owns
         var d = state.dress[id] || {}, hairs = [], k;
@@ -10911,18 +11143,32 @@ var TrollModels = (function () {
         var ps = L.petsOf(d); d.pet = ps[0] || ''; if (ps[1]) d.pet2 = ps[1]; else delete d.pet2; // task "pets": the pet was drawn again; a second one stays only beside a different first one
         for (k = 0; k < L.HAIR_STYLES; k++) if (state.stars >= HAIR_REQ[k] || base.hair === k) hairs.push(k);
         d.hair = rnd(hairs); d.hairColor = rnd(L.HAIR_COLORS); d.body = rnd(L.BODIES);
-        state.dress[id] = d; pick = null; save();
+        state.dress[id] = d; pick = null; save(); drawTabs();
         sfx.item(); confetti(30); drawPrev(true); drawGrid(); drawAct('תִּלְבֹּשֶׁת הַפְתָּעָה!'); drawThumbs();
       }
-      TABS.forEach(function (t, n) {
-        var b = h('button', { class: 'ctab' + (n === tab ? ' on' : ''), 'aria-label': t[1] }, h('span', { class: 'ti' }, /^sw-/.test(t[2]) ? h('i', { class: 'tsw ' + t[2] }) : icon(t[2])), h('span', { class: 'tl', text: t[1] }));
-        b.addEventListener('click', function () {
-          sfx.tap(); tab = n; pick = null; page = 0;
-          [].forEach.call(tabs.children, function (x, m) { x.classList.toggle('on', m === n); });
-          drawPrev(false); drawGrid(); drawAct();
+      // the two rows of categories: the groups, and the categories of the open group
+      function tabPic(t) { return /^sw-/.test(t[2]) ? h('i', { class: 'tsw ' + t[2] }) : t[2] === '@' ? lookPic(specOf(id), t[0]) : icon(t[2]); }
+      function setTab(n) { if (n === tab) return; tab = n; pick = null; top0 = true; drawTabs(); drawPrev(false); drawGrid(); drawAct(); }
+      function lowScr() { return window.innerHeight <= 520; } // a low screen (a phone on its side) has no room for two rows: the open group unfolds in its place in the one row
+      var lowWas = lowScr();
+      function drawTabs() {
+        var low = lowWas = lowScr(), grp = groupOf(tab), act1 = document.activeElement, fk = act1 && act1.classList && act1.classList.contains('csub') ? act1.getAttribute('data-k') : null;
+        tabs.innerHTML = ''; subs.innerHTML = '';
+        GROUPS.forEach(function (g, gi) {
+          var b = h('button', { class: 'ctab' + (gi === grp ? ' on' : ''), 'aria-label': g[0], 'data-g': gi }, h('span', { class: 'ti' }, g[1] === '@face' ? lookPic(specOf(id), 'face') : icon(g[1])), h('span', { class: 'tl', text: g[0] }));
+          b.addEventListener('click', function () { sfx.tap(); if (gi !== groupOf(tab)) setTab(g[2][0]); });
+          tabs.appendChild(b);
         });
-        tabs.appendChild(b);
-      });
+        var into = low ? tabs : subs, before = low ? tabs.children[grp + 1] || null : null;
+        if (low && GROUPS[grp][2].length > 1) tabs.children[grp].classList.add('gopen');
+        if (GROUPS[grp][2].length > 1) GROUPS[grp][2].forEach(function (n) {
+          var t = TABS[n], b = h('button', { class: 'ctab csub' + (n === tab ? ' on' : ''), 'aria-label': t[1], 'data-k': t[0] }, h('span', { class: 'ti' }, tabPic(t)), h('span', { class: 'tl', text: t[1] }));
+          b.addEventListener('click', function () { sfx.tap(); setTab(n); });
+          into.insertBefore(b, before); if (fk === t[0]) b.focus();
+        });
+        tabs.style.setProperty('--swh', specOf(id).hairColor); subs.style.setProperty('--swh', specOf(id).hairColor); subs.style.setProperty('--swb', specOf(id).body);
+      }
+      drawTabs();
       var pickB = h('button', { class: 'btn pick' });
       function drawPick() { var is = buddyId() === id; pickB.textContent = ''; pickB.appendChild(icon(is ? 'heart' : 'heart-off', 't')); pickB.appendChild(document.createTextNode(is ? ' הַמְּלַוֶּה שֶׁלִּי' : ' שֶׁיִּהְיֶה הַמְּלַוֶּה שֶׁלִּי')); pickB.classList.toggle('is', is); }
       pickB.addEventListener('click', function () { makeBuddy(id); drawPick(); drawPrev(true); });
@@ -10948,7 +11194,7 @@ var TrollModels = (function () {
       }
       // another troll steps into the frame; the screen itself stays put
       function go(i) {
-        idx = (i + ids.length) % ids.length; id = ids[idx]; base = L.trollFromId(id); pick = null; tpage = -1;
+        idx = (i + ids.length) % ids.length; id = ids[idx]; base = L.trollFromId(id); pick = null; tpage = -1; drawTabs();
         drawPrev(true); drawGrid(); drawAct(); drawPick(); drawThumbs();
       }
       el.appendChild(h('div', { class: 'cwrap' },
@@ -10956,10 +11202,10 @@ var TrollModels = (function () {
           h('div', { class: 'chead' }, h('b', { class: 'ctitle', text: 'הָעֲגָלָה' }), nameEl), prev,
           ids.length > 1 ? h('div', { class: 'cpickr' }, tPrev, ths, tNext) : null,
           h('div', { class: 'cacts' }, pickB, h('button', { class: 'btn pick', on: { click: surprise } }, icon('shuffle', 't'), ' הַפְתָּעָה!'))),
-        h('div', { class: 'kpanel' }, tabs, gridw, h('div', { class: 'cmsgr' }, msg, pgEl), h('div', { class: 'cfoot' }, prevB, act, nextB))));
+        h('div', { class: 'kpanel' }, tabs, subs, gridw, h('div', { class: 'cmsgr' }, msg), h('div', { class: 'cfoot' }, act))));
       if (sel) options().forEach(function (o) { if (o.item && o.item.id === sel) pick = o; }); // opened on one item (the savings goal, a gift)
       drawPrev(false); drawGrid(); drawAct(); drawThumbs();
-      if (window.ResizeObserver) { var ro = new ResizeObserver(function () { if (cur !== el) { ro.disconnect(); return; } if (measure() !== per) drawGrid(); drawThumbs(); }); ro.observe(gridw); ro.observe(ths); }
+      if (window.ResizeObserver) { var ro = new ResizeObserver(function () { if (cur !== el) { ro.disconnect(); return; } if (lowScr() !== lowWas) drawTabs(); var n0 = per; if (measure() !== n0) drawGrid(); drawThumbs(); }); ro.observe(gridw); ro.observe(ths); }
     });
   }
 
@@ -11592,6 +11838,7 @@ var TrollModels = (function () {
     if (typeof d.hair === 'number' && d.hair >= 0 && d.hair < L.HAIR_STYLES && d.hair === Math.floor(d.hair)) s.hair = d.hair;
     if (L.HAIR_COLORS.indexOf(d.hairColor) >= 0) s.hairColor = d.hairColor;
     if (L.BODIES.indexOf(d.body) >= 0) s.body = d.body;
+    L.lookApply(s, d); // task "looks"
     return resolve(s);
   }
   function trollOf(p, mood) { return A.trollSVG(remoteTroll(p), mood ? { mood: mood } : undefined); }
@@ -13195,6 +13442,7 @@ var TrollModels = (function () {
     if (!document.querySelector('.ovl,.rov')) [].forEach.call(cur.querySelectorAll('button'), function (b) {
       var r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
       if (!r.width || x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight || offStrip(b)) return;
+      var sc = b.closest('.cgridw'), sq = sc && sc.getBoundingClientRect(); if (sq && (y < sq.top || y > sq.bottom)) return; // a card of the cart that is scrolled out of its area
       var top = document.elementFromPoint(x, y);
       if (!top || top === b || b.contains(top) || top.contains(b) || top.closest('button')) return;
       var c = top.getBoundingClientRect(); // only a layer that covers most of the screen counts (a list that scrolls hides its own buttons on purpose)
@@ -13208,14 +13456,16 @@ var TrollModels = (function () {
       if (r.left < tr.left - 1 || r.right > tr.right + 1 || r.top < tr.top - 1 || r.bottom > tr.bottom + 1 || (lab && lab.scrollWidth > lab.clientWidth + 1) || (top && top.scrollWidth > a.clientWidth + 1)) bad++;
       stops.slice(i + 1).forEach(function (b) { var q = b.getBoundingClientRect(); if (r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1) bad++; });
     });
-    // the cart and the gift: nothing scrolls, so no button and no card may be cut or pushed off the screen, and no name may be clipped
+    // the cart and the gift: the screen never scrolls, so no button may be cut or pushed off the screen and no name may be clipped; in the cart the cards
+    // scroll up and down inside their own area (.cgridw), never sideways, and at least one whole row of them shows
     if (cur.classList.contains('cart') || cur.classList.contains('giftm')) {
       var gw = cur.querySelector('.cgridw'), gr = gw && gw.getBoundingClientRect();
-      [].forEach.call(cur.querySelectorAll('button'), function (b) { var r = b.getBoundingClientRect(); if (r.width && (r.top < -1 || r.bottom > window.innerHeight + 1)) bad++; });
-      [].forEach.call(cur.querySelectorAll('.citem'), function (b) { var r = b.getBoundingClientRect(), nm = b.querySelector('.cnm'), pc = b.querySelector('.cpic').getBoundingClientRect(); if (r.top < gr.top - 1 || r.bottom > gr.bottom + 1 || r.left < gr.left - 1 || r.right > gr.right + 1 || r.width < 47.5 || r.height < 47.5 || pc.height < 26 || (nm && (nm.scrollWidth > nm.clientWidth + 1 || nm.scrollHeight > nm.clientHeight + 1))) bad++; });
+      [].forEach.call(cur.querySelectorAll('button'), function (b) { var r = b.getBoundingClientRect(); if (r.width && !(gw && gw.contains(b)) && (r.top < -1 || r.bottom > window.innerHeight + 1)) bad++; }); // (a card may be scrolled out of its area)
+      [].forEach.call(cur.querySelectorAll('.citem'), function (b) { var r = b.getBoundingClientRect(), nm = b.querySelector('.cnm'), pc = b.querySelector('.cpic').getBoundingClientRect(); if (r.left < gr.left - 1 || r.right > gr.right + 1 || r.width < 47.5 || r.height < 47.5 || pc.height < 26 || (nm && (nm.scrollWidth > nm.clientWidth + 1 || nm.scrollHeight > nm.clientHeight + 1))) bad++; });
       [].forEach.call(cur.querySelectorAll('.parr,.ctab,.cth,.cbtn,.cacts .btn'), function (b) { var r = b.getBoundingClientRect(); if (r.width && Math.min(r.width, r.height) < 47.5) bad++; });
       [].forEach.call(cur.querySelectorAll('.cstage,.kpanel,.kmsg,.chead,.ggrid,.gframe'), function (x) { if (x.scrollHeight > x.clientHeight + 1 || x.scrollWidth > x.clientWidth + 1) bad++; });
       if (cur.classList.contains('cart') && !cur.querySelector('.citem')) bad++;
+      if (cur.classList.contains('cart') && gw && (gw.scrollWidth > gw.clientWidth + 1 || gr.top < -1 || gr.bottom > window.innerHeight + 1 || (cur.querySelector('.citem') && cur.querySelector('.citem').getBoundingClientRect().bottom > gr.bottom + 1))) bad++;
     }
     var why = [], no = function (w) { bad++; if (why.indexOf(w) < 0) why.push(w); };
     if (cur.classList.contains('gft')) giftFit(no); // task "gifted"
@@ -13288,7 +13538,7 @@ var TrollModels = (function () {
     if (card && card.classList.contains('xshow')) ovf = Math.max(ovf, 120 - md.clientHeight, 200 - md.clientWidth);
     [].forEach.call(document.querySelectorAll('[data-fit]'), function (x) { // the layers of a race: invitation, launch, track, results
       var r = x.getBoundingClientRect(); ovf = Math.max(ovf, x.scrollHeight - x.clientHeight, x.scrollWidth - x.clientWidth, r.bottom - window.innerHeight, -r.top);
-      [].forEach.call(x.querySelectorAll('button,.rp,.run'), function (b) { var q = b.getBoundingClientRect(); if (q.width && (q.left < -1 || q.right > window.innerWidth + 1 || q.top < -1 || q.bottom > window.innerHeight + 1)) bad++; });
+      [].forEach.call(x.querySelectorAll('button,.rp,.run'), function (b) { var q = b.getBoundingClientRect(); if (q.width && !b.closest('.cgridw') && (q.left < -1 || q.right > window.innerWidth + 1 || q.top < -1 || q.bottom > window.innerHeight + 1)) bad++; }); // (the cards of the cart scroll inside their area)
     });
     if (card) ovf = Math.max(ovf, card.scrollHeight - card.clientHeight, card.scrollWidth - card.clientWidth, md.scrollHeight - md.clientHeight, md.scrollWidth - md.clientWidth, card.getBoundingClientRect().bottom - window.innerHeight);
     if (again !== true && (ovf > 1 || cur.scrollHeight - cur.clientHeight > 1 || cur.scrollWidth - cur.clientWidth > 1)) { setTimeout(function () { fitCheck(true); }, 3000); return; } // measured mid-animation on a busy machine: look once more

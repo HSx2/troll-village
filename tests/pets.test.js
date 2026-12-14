@@ -103,7 +103,9 @@ t('loading: old data is untouched; the second pet survives only when it is an ow
 
 t('the public record of a player (the dress of the companion as text, at most 200 characters) still fits with a second pet', () => {
   const longest = slot => L.ITEMS.filter(it => it.slot === slot).map(it => it.id).sort((a, b) => b.length - a.length)[0];
-  const d = { hair: 5, hairColor: '#ff4f9a', body: '#8fd3ff', acc: 'sunglasses', hat: longest('hat'), face: longest('face'), hand: longest('hand'), pet: longest('pet'), pet2: 'elephant' };
+  const d = { hair: 10, hairColor: '#ff4f9a', body: '#8fd3ff', acc: 'sunglasses', hat: longest('hat'), face: longest('face'), hand: longest('hand'), pet: longest('pet'), pet2: 'elephant' };
+  L.lookPut(d, 'eyes', L.LOOKS.eyes - 1); L.LOOK_KEYS.forEach(k => L.lookPut(d, k, L.LOOKS[k] - 1)); // task "looks": and with every look chosen (they are saved as one short text)
+  assert(d.eyes === 6 && d.lk.length === 7 && Object.keys(d).length === 11);
   assert(JSON.stringify(d).length <= 200, JSON.stringify(d).length + ' characters');
 });
 
