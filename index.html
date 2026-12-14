@@ -961,6 +961,27 @@ body.night .cfire:before{inset:-100%;background:radial-gradient(closest-side,rgb
    The screen is built in its final state; every part marked .ea comes in after its delay (--d), from a "from" keyframe only,
    so that a skipped or disabled animation (.fin, reduced motion, the layout check) leaves the complete picture. ---------- */
 .screen.endm{gap:clamp(4px,1.2vmin,12px)}
+/* task "enlearn": the path of the English pages, and a page (its own styles come with assets/en/page.js) */
+.screen.entrack{gap:8px}
+.enhead{display:flex;flex-direction:column;align-items:center;gap:4px;flex:0 0 auto;width:100%}
+.enhead .engo{min-height:60px;font-size:clamp(20px,5.4vmin,30px)}
+.enwait,.enall{font-weight:700;font-size:18px;color:#3b2a55;background:rgba(255,255,255,.9);border-radius:16px;padding:10px 16px;text-align:center}
+.enmore{background:rgba(255,255,255,.82);border:0;border-radius:999px;color:#3b2a55;font:inherit;font-size:15px;font-weight:700;min-height:48px;padding:0 18px;margin-top:6px;box-shadow:0 3px 0 rgba(46,35,80,.16);cursor:pointer}
+.enlist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;max-width:640px;flex:1 1 auto;min-height:0;overflow-y:auto;align-content:start;padding:6px 4px 24px;box-sizing:border-box}
+.enpg{position:relative;min-height:66px;border-radius:16px;border:0;background:#fff;color:#2e2350;font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 4px;box-shadow:0 3px 0 rgba(46,35,80,.18);cursor:pointer}
+.enpg b{font-size:20px;line-height:1}
+.enpg span{font-size:13px;line-height:1.15;text-align:center;font-weight:500}
+.enpg.done{background:#e3f7ea}
+.enpg.done::after{content:"";position:absolute;top:6px;inset-inline-start:7px;width:14px;height:14px;border-radius:50%;background:#3ec46d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3.6 7.2l2.4 2.4 4.4-5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+.enpg.nx{background:#ffe98a;outline:3px solid #ffb400;outline-offset:-1px}
+.enpg.shut{background:rgba(255,255,255,.5);color:rgba(46,35,80,.55);box-shadow:none}
+.enpg.shake{animation:enpgno .4s}
+@keyframes enpgno{25%{transform:translateX(-5px)}60%{transform:translateX(5px)}}
+.screen.enscr{padding:0;gap:0;overflow:hidden}
+.screen.enscr .enp{width:100%;height:100%;flex:none}
+.screen.enscr .enp-top .icon{flex:none}
+.endefs{position:absolute;width:0;height:0;overflow:hidden}
+@media (prefers-reduced-motion:reduce){.enpg.shake{animation:none}}
 .egrid{overflow-x:clip;flex:1 1 0;min-height:0;width:100%;max-width:720px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;grid-template-areas:"title" "res" "pic" "caps" "btns";gap:clamp(6px,1.4vmin,13px);justify-items:center;align-items:center}
 .endm .h2{grid-area:title}
 .endm .ea{animation:eaIn .4s cubic-bezier(.2,1.4,.4,1) both;animation-delay:var(--d,0s)}
@@ -6211,6 +6232,7 @@ var TrollLogic = (function () {
     // A player of grade 4 who holds that troll and has no record passed that test: it counts as the pass of the school year 2026, so the gold topics open.
     if (!s.exam && s.grade === 4 && s.owned.indexOf(GOLD_ID) >= 0 && schoolYear() === 2026) s.exam = { y: 2026, g: 4 };
     var gw = growClean(o.grow, s.owned); if (gw) s.grow = gw; // optional (task "village", see growAdd): the points of the trolls
+    var enl = enClean(o.en); if (enl) s.en = enl; // optional (task "enlearn"): the English pages that were practised and the record of every word
     var dr = obj(o.dress);
     Object.keys(dr).forEach(function (k) {
       var d = dr[k]; if (!d || typeof d !== 'object') return;
@@ -6255,6 +6277,16 @@ var TrollLogic = (function () {
     var p = growPts(points), all = p, lv = 1;
     while (lv < 5 && p >= GROW_STEP[lv - 1]) { p -= GROW_STEP[lv - 1]; lv++; }
     return { level: lv, points: all, done: lv < 5 ? p : 0, need: lv < 5 ? GROW_STEP[lv - 1] : 0 };
+  }
+  // task "enlearn": the optional field `en` of a save, written by the English learning track (assets/en/pages.js):
+  // d: { page id: times practised }, w: { word: box * 100000 + when it was last asked }, n: pages practised. Junk is dropped; nothing is invented.
+  function enClean(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    var en = { d: {}, w: {}, n: 0 }, k, v;
+    if (raw.d && typeof raw.d === 'object' && !Array.isArray(raw.d)) for (k in raw.d) { v = raw.d[k]; if (typeof v === 'number' && v >= 1 && isFinite(v) && k.length < 24) en.d[k] = Math.min(999, Math.floor(v)); }
+    if (raw.w && typeof raw.w === 'object' && !Array.isArray(raw.w)) for (k in raw.w) { v = raw.w[k]; if (typeof v === 'number' && v >= 0 && v < 600000 && k.length < 40) en.w[k] = Math.floor(v); }
+    if (typeof raw.n === 'number' && raw.n >= 0 && isFinite(raw.n)) en.n = Math.min(1e9, Math.floor(raw.n));
+    return en;
   }
   function growClean(raw, owned) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !Array.isArray(owned)) return null;
@@ -6547,7 +6579,7 @@ var TrollLogic = (function () {
     loadState: loadState, newState: newState, shuffle: shuffle, seeded: seeded, dayNum: dayNum,
     MEM_MAX: MEM_MAX, memEv: memEv, memAdd: memAdd, memFacts: memFacts, memTriggers: memTriggers, memLines: memLines, stageMemo: stageMemo, MEMO: MEMO,
     houseDone: houseDone, journey: journey, FRIEND: FRIEND, friend: friend, friendLines: friendLines, journal: journal,
-    GROW_STEP: GROW_STEP, GROW_MAX: GROW_MAX, GROW_TOP: GROW_TOP, GROW_TIER: GROW_TIER, growTier: growTier, growOf: growOf, growLevel: growLevel, growClean: growClean, growAdd: growAdd,
+    GROW_STEP: GROW_STEP, GROW_MAX: GROW_MAX, GROW_TOP: GROW_TOP, GROW_TIER: GROW_TIER, growTier: growTier, growOf: growOf, growLevel: growLevel, growClean: growClean, growAdd: growAdd, enClean: enClean,
     BODIES: BODIES, HAIR_COLORS: HAIR_COLORS, HAIR_STYLES: HAIR_STYLES, HAIR_BORN: HAIR_BORN, COLOR_BORN: COLOR_BORN, LOOKS: LOOKS, lookOk: lookOk, LOOK_KEYS: LOOK_KEYS, lookApply: lookApply, lookPut: lookPut, ACCESSORIES: ACCESSORIES
   };
 })();
@@ -8750,7 +8782,7 @@ var TrollModels = (function () {
       if (TOY && subs.length) {
         var one =subs.length < 2, sbar = h('div', { class: 'csubs n' + (one ? 1 : subs.length) });
         (one ? [subs[0]] : subs).forEach(function (x) {
-          var b = h('button', { class: 'csb' + (!one && x === csub ? ' on' : ''), 'data-sub': x, 'aria-label': one ? 'כָּל הַמַּפָּה' : SUBJ[x][1], on: { click: function () { sfx.pop(); if (one) subjects(); else { curSub = x; topics(); } } } },
+          var b = h('button', { class: 'csb' + (!one && x === csub ? ' on' : ''), 'data-sub': x, 'aria-label': one ? 'כָּל הַמַּפָּה' : SUBJ[x][1], on: { click: function () { sfx.pop(); if (one) subjects(); else openSub(x); } } },
             h('span', { class: 'sbp' }, mapImg(ART.land[x] || ART.land.math)), h('span', { class: 'cl', text: one ? 'הַמַּפָּה' : SUBJ[x][1] }));
           if (!one && x === csub) b.setAttribute('aria-current', 'true');
           sbar.appendChild(b);
@@ -9897,6 +9929,194 @@ var TrollModels = (function () {
 
   // ---------- subjects: arithmetic, geometry, Hebrew, English. Four lands on the parchment; each has a map of its own for
   // the player's grade. The land the child played in last is marked, and the companion stands in it. ----------
+  // ---------- task "enlearn": the English learning track. The subject English opens a path of pages (assets/en/pages.js): a page is
+  // learned by tapping what is on it (the word is spoken), then practised (hear, tap), then the next page opens. No score, no stars:
+  // a wrong tap says the word again. The houses of English stay as they were, behind the small button "more practice" of the path.
+  // The files of the pages are loaded the first time English is opened. ----------
+  var EN_SRC = ['kit-animals', 'kit-food', 'kit-people', 'kit-home', 'kit-things', 'kit-world', 'page', 'pages'], enReady = null, enDefs = null, enSeq = 0;
+  function enLoad() {
+    if (!enReady) enReady = addScript('assets/en/kit.js').then(function () { return Promise.all(EN_SRC.map(function (f) { return addScript('assets/en/' + f + '.js'); })); }).then(function () {
+      document.head.appendChild(h('style', { text: EnPage.CSS })); enDefs = h('div', { class: 'endefs', 'aria-hidden': 'true' }); document.body.appendChild(enDefs);
+    }, function (e) { enReady = null; throw e; });
+    return enReady;
+  }
+  function openSub(x) { curSub = x; if (x === 'eng') enTrack(); else topics(); }
+  // What is spoken: a text, or a sound { text, as: 'sound', ipa, tts } / the name of a letter { text, as: 'letter' } (TrollEnPages.spoken() lists
+  // them all). This is the one place where a recorded voice comes in; until then the voice of the device says p.tts for a sound.
+  function enSayPart(p) { speakEn(typeof p === 'string' ? p : p.as === 'sound' ? p.tts || p.text : p.text); }
+  function enSay(x) {
+    var a = Array.isArray(x) ? x : [x], t = 0, my = ++enSeq;
+    a.forEach(function (p, i) { if (typeof p === 'string') p = TrollEnPages.plain(p); if (!i) enSayPart(p); else later(function () { if (my === enSeq) enSayPart(p); }, t); t += 700 + 70 * (typeof p === 'string' ? p : p.text).length; });
+  }
+  function enMix(a) { var i, j, x; a = a.slice(); for (i = a.length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+  // the path: every page as a small card in its order; the next one is marked, the ones before it are open, the ones after it wait
+  function enTrack() {
+    curSub = 'eng'; setMusic('home');
+    show(function (el) {
+      el.classList.add('rmap', 'entrack');
+      el.appendChild(topBar(true, home));
+      el.appendChild(h('h2', { class: 'h2', text: 'לוֹמְדִים אַנְגְּלִית' }));
+      var head = h('div', { class: 'enhead' }), box = h('div', { class: 'enlist' });
+      el.appendChild(head); el.appendChild(box);
+      head.appendChild(h('div', { class: 'enwait', text: 'רֶגַע…' }));
+      enLoad().then(function () {
+        if (cur !== el) return;
+        var T = TrollEnPages, en = state.en || T.fresh(), nx = T.next(en, state.grade), all = T.PAGES.length, nb = null;
+        head.textContent = '';
+        head.appendChild(nx < all ? h('button', { class: 'btn nxt engo', on: { click: function () { sfx.pop(); enPage(nx); } } }, 'לְהַמְשִׁיךְ: דַּף ' + (nx + 1)) : h('div', { class: 'enall', text: 'כָּל הַדַּפִּים נִלְמְדוּ. אֶפְשָׁר לַחֲזֹר לְכָל דַּף' }));
+        // the second, smaller door: the houses of English, exactly as before
+        head.appendChild(h('button', { class: 'enmore', on: { click: function () { sfx.tap(); curSub = 'eng'; topics(); } } }, 'עוֹד תַּרְגּוּל בַּבָּתִּים'));
+        T.PAGES.forEach(function (pg, i) {
+          var shut = i > nx, b = h('button', { class: 'enpg' + (en.d[pg.id] ? ' done' : '') + (i === nx ? ' nx' : '') + (shut ? ' shut' : ''), 'aria-label': 'דַּף ' + (i + 1) + ': ' + pg.title,
+            on: { click: function () { if (shut) { sfx.tap(); restart(b, 'shake'); return; } sfx.pop(); enPage(i); } } }, h('b', { text: String(i + 1) }), h('span', { text: pg.title }));
+          if (shut) b.setAttribute('aria-disabled', 'true');
+          if (i === nx) { nb = b; b.setAttribute('aria-current', 'true'); }
+          box.appendChild(b);
+        });
+        if (nb) later(function () { if (cur === el) box.scrollTop = Math.max(0, nb.offsetTop - box.offsetTop - box.clientHeight / 2 + 40); }, 60);
+      }, function () {
+        if (cur !== el) return;
+        head.textContent = '';
+        head.appendChild(h('div', { class: 'enall', text: 'הַדַּפִּים לֹא נִטְעֲנוּ. בּוֹדְקִים אֶת הַחִבּוּר וּמְנַסִּים שׁוּב' }));
+        head.appendChild(btn('לְנַסּוֹת שׁוּב', 'nxt engo', enTrack));
+        head.appendChild(h('button', { class: 'enmore', on: { click: function () { sfx.tap(); curSub = 'eng'; topics(); } } }, 'עוֹד תַּרְגּוּל בַּבָּתִּים'));
+      });
+    });
+  }
+  // one page: learn (tap, hear), practise (hear, tap), then the next page. demo: { mode, tap } for the layout checks (#demo&s=en&enp=...)
+  function enPage(idx, demo) {
+    var T = TrollEnPages, base = T.PAGES[idx]; if (!base) { enTrack(); return; }
+    setMusic('home');
+    show(function (el) {
+      el.classList.add('enscr');
+      function enS() { return state.en || (state.en = T.fresh()); }
+      function cp(o, more) { var c = {}, k; for (k in o) c[k] = o[k]; for (k in more) c[k] = more[k]; return c; }
+      var g = state.grade, label = T.label(g) || !canEn(), build = base.kind === 'build'; // a device that cannot speak English shows the written word to everybody
+      var pg = base.mix && base.kind === 'words' ? cp(base, { items: T.mixItems(state.en || T.fresh(), idx) }) : base;
+      var wrap = h('div', { class: 'enp', dir: 'rtl' }), artH = h('div', { class: 'enp-arth' }), top = h('div', { class: 'enp-top' }), dots = h('span', { class: 'enp-dots' });
+      var askB = h('button', { class: 'enp-ask', hidden: '', 'aria-label': 'לִשְׁמֹעַ שׁוּב', on: { click: function () { if (curAsk) enSay(curAsk); } } });
+      var tin = h('div', { class: 'enp-th' }), trollEl = h('div', { class: 'enp-troll' }, h('div', { class: 'enp-tf' }, tin)), bw = h('div', { class: 'enp-bwrap', hidden: '' });
+      var nextT = h('span'), nextB = h('button', { class: 'enp-btn', on: { click: function () { sfx.pop(); onNext(); } } }, nextT);
+      nextB.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M12,2 L3,8 L12,14 Z" fill="#fff"/></svg>');
+      top.appendChild(iconBtn('back', 'חֲזָרָה', enTrack)); top.appendChild(dots); top.appendChild(h('span', { class: 'enp-pill', text: (idx + 1) + ' · ' + pg.title }));
+      [artH, top, askB, bw, trollEl, nextB].forEach(function (x) { wrap.appendChild(x); }); el.appendChild(wrap);
+      var W = 0, H = 0, L2 = null, mode = build ? 'build' : 'learn', shown = pg, sel = null, heard = [], heard2 = [], found = null, askI = null, curAsk = null, first = true, busy = false, queue = [], total = 0, doneN = 0, combo = 0, bi = 0, chunks = null, built = 0, fin = false;
+      function mood(m) { tin.innerHTML = A.trollSVG(buddySpec(), { mood: m, size: L2.ts }); }
+      function again(n, cls) { n.classList.remove(cls); n.getBoundingClientRect(); n.classList.add(cls); }
+      function hop() { mood('cheer'); again(tin, 'hop'); if (!(demo && demo.tap)) later(function () { if (cur === el && !fin) mood('happy'); }, 1150); }
+      function dotsDraw() { var s = '', i, n = Math.min(total, 12); for (i = 0; i < n; i++) s += '<i class="' + (i < doneN ? 'd' : i === doneN ? 'n' : '') + '"></i>'; dots.innerHTML = s; }
+      function draw(anim, at) {
+        var a = EnPage.art(shown, W, H, { mode: mode === 'learn' ? 'learn' : 'practice', sel: sel, heard: heard, heard2: heard2, found: found, label: label, cur: bi, done: !!(chunks && built === chunks.length) });
+        artH.innerHTML = a.svg;
+        var d = EnKit.defs(); if (d.length !== enDefs._n) { enDefs._n = d.length; enDefs.innerHTML = '<svg width="0" height="0">' + d + '</svg>'; } // the gradients of the kit: one copy for the whole page
+        if (anim) { var n = artH.querySelector(at == null ? '.enp-pic' : '.enp-it[data-i="' + at + '"]'); if (n) n.classList.add(anim); }
+      }
+      function place() {
+        W = wrap.clientWidth || 360; H = wrap.clientHeight || 640; /* not the rectangle on the screen: the screen grows while it comes in */ L2 = EnPage.layout(W, H, { build: build });
+        wrap.classList.toggle('land', L2.land); wrap.classList.toggle('bld', build);
+        askB.style.top = (L2.top + 4) + 'px';
+        var d = W - Math.round(L2.ts * .8) - 16;
+        trollEl.style.height = L2.ts + 'px'; trollEl.style.bottom = (H - L2.lane - Math.round(L2.ts * .05)) + 'px'; trollEl.style.left = (L2.land ? W - 180 : 8) + 'px';
+        trollEl.style.setProperty('--d', d + 'px'); trollEl.style.setProperty('--t', Math.max(6, Math.round(d / 26)) + 's');
+        trollEl.classList.toggle('walk', !reduced && !L2.land); // the troll walks along its lane and turns at the ends; it stands still when motion is reduced
+        if (build) bw.style.cssText = L2.land ? 'left:' + (L2.x1 + 8) + 'px;right:8px;top:' + (L2.top + 6) + 'px' : 'left:0;right:0;top:' + (L2.zb + 30) + 'px';
+        mood(fin ? 'cheer' : 'happy'); draw();
+      }
+      function askDraw(q) {
+        var show = q.askShow, text = label && shown.kind !== 'tiles' && typeof curAsk === 'string';
+        askB.hidden = false;
+        askB.innerHTML = '<span class="enp-spk">' + EnPage.SPK + '</span>' + (show ? '<span class="enp-q">' + (show.obj ? '<svg viewBox="-4 -2 108 104" width="52" height="52" direction="ltr">' + EnKit.obj(show.obj) + '</svg>' : '<b class="enp-big">' + show.t + '</b>') + '</span>' : text ? '<span class="enp-q"></span>' : '');
+        if (!show && text) askB.lastChild.textContent = T.plain(curAsk);
+        askB.classList.toggle('solo', !show && !text);
+      }
+      function nextAsk() {
+        if (cur !== el) return;
+        busy = false; found = null; first = true;
+        var s = queue.shift(); if (!s) { finish(); return; }
+        if (s.rv) { shown = s.rv; askI = s.rv.target; } else { shown = pg; askI = s.i; }
+        var q = shown.items[askI]; curAsk = q.ask || q.say || q.word;
+        askDraw(q); draw(); later(function () { if (cur === el) enSay(curAsk); }, 350);
+      }
+      // the practice: first one or two words of earlier pages that are due, then every item of the page once, in a new order
+      function startPractice() {
+        mode = 'practice'; sel = null; nextB.hidden = true; nextB.classList.remove('go');
+        var rv = T.review(state.en || T.fresh(), idx).map(function (k) { return { rv: T.reviewPage(k, idx) }; });
+        queue = rv.concat(enMix(pg.items.map(function (q, i) { return { i: i }; }))); total = queue.length; doneN = 0; dotsDraw(); nextAsk();
+      }
+      // a modest thank-you for a page that was practised: a few coins and points (fewer for a page done before). No stars, no mark.
+      function finish() {
+        fin = true; mode = 'done'; askB.hidden = true; askI = null; shown = pg; found = null; busy = false;
+        var en = enS(), was = !!en.d[pg.id], coins = was ? 1 : 5; T.done(en, pg.id);
+        state.coins += coins; state.xp += was ? 1 : 3; state = L.updateStreak(state, L.todayStr()); save();
+        draw(); mood('cheer'); again(tin, 'hop'); sfx.star(3);
+        nextT.textContent = idx + 1 < T.PAGES.length ? 'לַדַּף הַבָּא' : 'לְכָל הַדַּפִּים'; nextB.hidden = false; nextB.classList.add('go');
+        wrap.appendChild(h('div', { class: 'enp-rw' }, icon('coin', 's'), h('b', { text: '+' + coins })));
+      }
+      function onNext() { if (mode === 'learn') startPractice(); else if (fin) { if (idx + 1 < T.PAGES.length) enPage(idx + 1); else enTrack(); } }
+      // a page of building: the sentence is heard, its tiles wait in a mixed order, the right tile jumps into the strip and is spoken
+      function buildStart() {
+        var q = pg.items[bi]; chunks = T.chunks(q, g); built = 0;
+        var order = enMix(chunks.map(function (c, i) { return i; })); if (order.length > 1 && order.every(function (v, i) { return v === i; })) order.push(order.shift());
+        var strip = h('div', { class: 'enp-strip' }), pool = h('div', { class: 'enp-pool' });
+        strip.appendChild(h('button', { class: 'enp-spk s', 'aria-label': 'לִשְׁמֹעַ שׁוּב', html: EnPage.SPK, on: { click: function () { enSay(q.say); } } }));
+        var gaps = chunks.map(function () { var x = h('i', { class: 'enp-gap' }); strip.appendChild(x); return x; });
+        if (!chunks[0].pic) strip.appendChild(h('b', { class: 'enp-dot', text: '.' }));
+        order.forEach(function (j) {
+          var c = chunks[j], b = h('button', { class: 'enp-tile', 'aria-label': c.t, html: EnPage.tileIn(c), on: { click: function () {
+            if (busy || b.disabled) return;
+            var need = chunks[built];
+            if (c.t !== need.t) { again(b, 'no'); return; } // not this one yet: the tile wobbles and stays
+            sfx.tap(); strip.replaceChild(h('b', { class: 'enp-w', html: EnPage.tileIn(need, built === 0) }), gaps[built]); b.disabled = true; built++; enSay(c.t);
+            if (built < chunks.length) return;
+            busy = true; combo++; doneN++; dotsDraw();
+            later(function () { if (cur !== el) return; sfx.correct(combo); draw('yes'); hop(); enSay(q.say); }, 700);
+            later(function () { if (cur !== el) return; busy = false; bi++; if (bi < pg.items.length) buildStart(); else { bi--; finish(); } }, 2300 + 60 * q.say.length);
+          } } });
+          pool.appendChild(b);
+        });
+        bw.hidden = false; bw.textContent = ''; bw.appendChild(h('div', { class: 'enp-build', dir: 'ltr' }, strip, pool));
+        draw(); later(function () { if (cur === el) enSay(q.say); }, 450);
+      }
+      artH.addEventListener('click', function (e) {
+        var t = e.target && e.target.closest ? e.target.closest('.enp-hit') : null; if (!t || busy || fin) return;
+        var i = +t.getAttribute('data-i'), q = shown.items[i], n; if (!q) return;
+        if (mode === 'learn') {
+          sfx.tap();
+          if (t.getAttribute('data-z') === 'b') { if (heard2.indexOf(i) < 0) heard2.push(i); enSay(q.say2); } else { if (heard.indexOf(i) < 0) heard.push(i); enSay(q.say || q.word); }
+          sel = i; draw('pop', i); if (heard.length >= shown.items.length) nextB.classList.add('go');
+          return;
+        }
+        if (mode !== 'practice' || askI == null) return;
+        var ask = shown.items[askI];
+        if (i === askI || (q.eqv && q.eqv === ask.eqv)) { // (c and k have one sound: either card is right)
+          if (ask.key && ask.key.charAt(0) !== '~') T.answer(enS(), ask.key, first);
+          found = i; busy = true; combo++; doneN++; sfx.correct(combo); draw('yes', i); hop(); if (e.clientX || e.clientY) burst(e.clientX, e.clientY, 8); dotsDraw();
+          if (!(demo && demo.tap)) later(nextAsk, 1150);
+        } else { first = false; combo = 0; n = artH.querySelector('.enp-it[data-i="' + i + '"]'); if (n) again(n, 'no'); if (n && demo && demo.tap) n.style.cssText = 'animation:none;transform:translateX(-7px) rotate(-5deg)'; enSay(curAsk); } // a wrong tap: the word is said again, the child tries again
+      });
+      function rz() { if (cur === el) place(); }
+      window.addEventListener('resize', rz); onLeave = function () { window.removeEventListener('resize', rz); enSeq++; };
+      nextT.textContent = 'לְתַרְגֵּל'; place();
+      if (build) { nextB.hidden = true; total = pg.items.length; dotsDraw(); buildStart(); }
+      if (demo && demo.mode) later(function () {
+        if (cur !== el) return;
+        var hit = function (i) { var x = artH.querySelector('.enp-hit[data-i="' + i + '"]'); if (x) x.dispatchEvent(new MouseEvent('click', { bubbles: true })); };
+        if (demo.mode === 'learn') hit(1);
+        else if (demo.mode === 'practice' && !build) { startPractice(); if (demo.tap) later(function () { hit(demo.tap === 'right' ? askI : (askI + 1) % shown.items.length); }, 500); }
+        else if (demo.mode === 'build') { var bs = bw.querySelectorAll('.enp-tile'), k; for (k = 0; k < bs.length; k++) if (bs[k].getAttribute('aria-label') === chunks[0].t) { bs[k].click(); break; } }
+        else if (demo.mode === 'fin') { queue = []; finish(); }
+      }, 300);
+    });
+  }
+  // layout checks: #demo&g=1&s=en (the path), &endone=12 (so many pages are done), &enp=farm (a page by its id or number), &enm=learn | practice | build | fin, &entap=right | wrong
+  function enDemo() {
+    enLoad().then(function () {
+      var T = TrollEnPages, a = /[#&]enp=(\w+)/.exec(hash), dn = /[#&]endone=(\d+)/.exec(hash), i;
+      if (dn) { state.en = T.fresh(); for (i = T.START[state.grade]; i < T.START[state.grade] + (+dn[1]) && i < T.PAGES.length; i++) T.done(state.en, T.PAGES[i].id); }
+      if (!a) { enTrack(); return; }
+      enPage(/^\d+$/.test(a[1]) ? +a[1] : T.IDX[a[1]], { mode: (/[#&]enm=(\w+)/.exec(hash) || [])[1], tap: (/[#&]entap=(\w+)/.exec(hash) || [])[1] });
+    });
+  }
   function subjects() {
     var list = subsHere();
     if (list.length < 2) { curSub = 'math'; topics(); return; }
@@ -9912,7 +10132,7 @@ var TrollModels = (function () {
       list.forEach(function (x) {
         var got = 0, all = 0;
         L.topicsFor(state, x).forEach(function (id) { got += L.topicStars(state, id); all += topicOf(id).levels.length * 9; });
-        grid.appendChild(h('button', { class: 'land' + (x === mark ? ' rec' : ''), 'data-sub': x, 'aria-label': SUBJ[x][1], on: { click: function () { sfx.pop(); curSub = x; topics(); } } },
+        grid.appendChild(h('button', { class: 'land' + (x === mark ? ' rec' : ''), 'data-sub': x, 'aria-label': SUBJ[x][1], on: { click: function () { sfx.pop(); openSub(x); } } },
           h('span', { class: 'mtop' }, x === mark ? mapBuddy() : null, h('span', { class: 'mic' }, mapImg(ART.land[x] || ART.land.math))),
           h('span', { class: 'lcard' }, h('span', { class: 'mlab', text: SUBJ[x][1] }), // the name, the stars and the bar are one card
             h('span', { class: 'lstars' }, icon('star', 's'), h('span', { class: 'num', text: got + ' / ' + all })),
@@ -13883,6 +14103,7 @@ var TrollModels = (function () {
   else if (scr === 'dress') dress(/[#&]new=1/.test(hash) ? { id: state.owned[state.owned.length - 1] } : /[#&]tr=(\d+)/.test(hash) ? +/[#&]tr=(\d+)/.exec(hash)[1] : null, TAB_OLD[+((/tab=(\d+)/.exec(hash) || [])[1] || 3)], (/[#&]sel=(\w+)/.exec(hash) || [])[1], (/[#&]pg=(\w+)/.exec(hash) || [])[1]);
   else if (scr === 'gift') { gift(); if (/[#&]open=1/.test(hash)) cur.querySelector('.gift').click(); }
   else if (scr === 'subjects') subjects();
+  else if (scr === 'en') enDemo();
   else if (scr === 'village') village(vilDemoCard());
   else if (scr === 'ranks') ranks();
   else if (scr === 'journal') journal((/[#&]pg=(\w+)/.exec(hash) || [])[1], /[#&]t=/.test(hash) ? ht : null);
@@ -14096,7 +14317,7 @@ var TrollModels = (function () {
     // reported, not failed (yet): touch targets under 48 px, and endless animations on an exercise screen
     var sm = 0, inf = 0; [].forEach.call(cur.querySelectorAll('button'), function (b) { var r = b.getBoundingClientRect(); if (r.width && r.height && Math.min(r.width, r.height) < 47.5) sm++; });
     if (/s=round/.test(hash) && document.getAnimations) inf = document.getAnimations().filter(function (x) { var t = x.effect && x.effect.getTiming && x.effect.getTiming(); return t && t.iterations === Infinity; }).length;
-    parent.postMessage({ why: why.join('+'), sm: sm, inf: inf, id: hash, ovf: ovf, card: !!card, w: window.innerWidth, h: window.innerHeight, oh: cur.scrollHeight - cur.clientHeight, ow: cur.scrollWidth - cur.clientWidth, off: bad, nav: cur.querySelectorAll('.top .icon').length }, '*');
+    parent.postMessage({ why: why.join('+'), sm: sm, inf: inf, id: hash, ovf: ovf, card: !!card, w: window.innerWidth, h: window.innerHeight, oh: cur.scrollHeight - cur.clientHeight, ow: cur.scrollWidth - cur.clientWidth, off: bad, nav: cur.querySelectorAll('.top .icon,.enp-top .icon').length }, '*');
     }
     if (mwr && !document.querySelector('.ovl,.rov')) mapCheck(mwr, post); else post();
   }, 3000);

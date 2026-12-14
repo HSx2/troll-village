@@ -4,7 +4,7 @@
 //   TrollEnPages.spoken()         every text the track can say: { text } | { text, as: 'sound', ipa } | { text, as: 'letter' }
 //   state (the optional field `en` of a save): { d: { pageId: times practised }, w: { key: box * 100000 + when }, n: pages practised }
 // Kinds of a page: words, say, where, body (see page.js), tiles (letters, syllables, words to read), build (a sentence from tiles).
-// The order of reading follows synthetic phonics: the SOUND of a letter first (s a t p, i n m d, g o c k, e u r h, b f l j, v w x y z q),
+// The order of reading follows synthetic phonics: the SOUND of a letter first (s a t p, i n m d, g o c k, e u r h, b f l j, v w x, y z q),
 // a consonant joined to a short vowel, then a last letter (ca + t = cat), later pairs of letters, the e at the end and pairs of vowels.
 var TrollEnPages = (function () {
   'use strict';
@@ -74,7 +74,7 @@ var TrollEnPages = (function () {
   function nm(L) { return { text: L, as: 'letter' }; }
   // the picture of a letter and of a short word (the word of the kit that is drawn for it)
   var LP = { s: 'sun', a: 'apple', t: 'tent', p: 'pig', i: 'igloo', n: 'nest', m: 'monkey', d: 'dog', g: 'goat', o: 'octopus', c: 'cat', k: 'king', e: 'egg', u: 'umbrella', r: 'rabbit', h: 'woolhat', b: 'ball', f: 'fish', l: 'lion', j: 'jam', v: 'van', w: 'web', x: 'box', y: 'yoyo', z: 'zebra', q: 'queen' };
-  var CVO = { hat: 'woolhat', dad: 'father', sad: 'feel:sad', hot: 'feel:hot', red: 'balloon:red', ten: 'num:10', six: 'num:6', sit: 'kid:sit', run: 'kid:run', kid: 'kid:stand', cup: 'cup:blue' };
+  var CVO = { hat: 'woolhat', dad: 'father', sad: 'feel:sad', hot: 'feel:hot', red: 'balloon:red', ten: 'num:10', six: 'num:6', sit: 'kid:sit', run: 'kid:run', kid: 'kid:stand', cup: 'cup:blue', bug: 'ladybug' };
 
   // ---------- the pages are collected here ----------
   var PAGES = [], DICT = {}, CNT = {}, LAST = {}, FIRST = {}, SPAN0 = {}, SIG = {}, START = {}, IDX = {}, stage = 'a', since = 0, mixN = 0, SAYS = [], TILES = [], PLAIN = [['#bfe6ff', '#e9f7ff', '#ffe9c4'], ['#ffe0ef', '#fff3f8', '#d9f2e4'], ['#e4dcff', '#f5f1ff', '#ffe9c4'], ['#d9f2e4', '#f1fbf5', '#ffe0c4'], ['#fff0b8', '#fffbe6', '#d6ecff']];
@@ -83,8 +83,10 @@ var TrollEnPages = (function () {
   function sig(pg) { return pg.frame + ':' + pg.items.map(function (q) { return (q.obj || q.part || '') + '/' + (q.big || q.say || q.word); }).sort().join(','); }
   function pick(n, idx, avoid, gap) {
     var a = Object.keys(DICT).filter(function (k) { return !avoid[k] && LAST[k] <= idx - (gap == null ? 3 : gap); });
-    a.sort(function (x, y) { return CNT[x] - CNT[y] || LAST[x] - LAST[y] || FIRST[x] - FIRST[y]; }); return a.slice(0, n);
+    a.sort(function (x, y) { return need(x) - need(y) || LAST[x] - LAST[y] || FIRST[x] - FIRST[y]; }); return a.slice(0, n);
   }
+  // how often a word was met; a word that was met three times but only on pages close to each other still counts as wanting
+  function need(k) { return CNT[k] >= 3 && LAST[k] - SPAN0[k] < 8 ? 2.5 : CNT[k]; }
   function seenOn(k, idx) { CNT[k] = (CNT[k] || 0) + 1; if (FIRST[k] == null) FIRST[k] = idx; if (SPAN0[k] == null) SPAN0[k] = idx; LAST[k] = idx; }
   function note(pg) {
     var idx = PAGES.length, own = {}, s; pg.i = idx; pg.stage = stage; if (pg.scene === 'plain' && !pg.sceneOpt) { s = PLAIN[idx % PLAIN.length]; pg.sceneOpt = { c: s[0], c2: s[1], f: s[2] }; }
@@ -264,19 +266,19 @@ var TrollEnPages = (function () {
   B('bwhere3', H.build, 'room', 'where', 'key under bed; phone on chair; basket on table; vase on table; candle next box');
   SY('cl', 'la:lamp le:lemon li lo:log lu');
   SY('chj', 'ha:woolhat ho:feel:hot hu:hut ja:jam je:jet ju:kid:jump');
-  BW('bw6', 'bat bag bed bin box bus');
+  BW('bw6', 'bat bag bed bin bus bun');
   W('small2', H.small, 'plain', 'van jet pin bin mop zip');
-  BW('bw7', 'bun fan fox log jam jet');
-  LT('let6', 'vwxyzq');
+  BW('bw7', 'fan log jam jet bug');
+  LT('let6', 'vwx'); LT('let7', 'yzq'); // (four letters a page at most: on a small phone a capital stays 64 px high)
   SY('cvw', 'va:van ve wi:wig ye:balloon:yellow=yellow zi:zip');
   W('nature2', H.nature, 'meadow', 'bush rock sunflower palm pond island');
   SY('cqu', 'qu:queen qui qua que');
   SY('cx', 'ax ex ix:num:6 ox:fox ux');
-  BW('bw8', 'van web wig six zip');
+  BW('bw8', 'van web wig six zip box');
   S('see2', H.see, 'meadow', 'see', 'rock bush pond island palm sunflower');
-  NM('nm1', 'abcde'); NM('nm2', 'fghij');
+  NM('nm1', 'abcd'); NM('nm2', 'efgh');
   B('bsee2', H.build, 'meadow', 'see', 'bush rock pond island sunflower');
-  NM('nm3', 'klmno'); NM('nm4', 'pqrst'); NM('nm5', 'uvwxyz');
+  NM('nm3', 'ijkl'); NM('nm4', 'mnop'); NM('nm5', 'qrst'); NM('nm6', 'uvw'); NM('nm7', 'xyz');
   W('small3', H.small, 'plain', 'fan can mug top wig hut');
   MT('mt1', 'bdpqg'); MT('mt2', 'mnuwv');
   BODY('face2', H.face, 'bigface', 'nose|This is my *nose*.; mouth|This is my *mouth*.; eye|This is my *eye*.; ear|This is my *ear*.; hair|This is my *hair*.');
@@ -358,7 +360,7 @@ var TrollEnPages = (function () {
   B('bis', H.build, 'street', 'is', 'doctor teacher pilot nurse king queen');
   // the last pages: every word that was met fewer than three times comes back here
   (function () {
-    var universe = function () { return Object.keys(DICT).filter(function (k) { return CNT[k] < 3; }); }, n = 0, a, idx;
+    var universe = function () { return Object.keys(DICT).filter(function (k) { return need(k) < 3; }); }, n = 0, a, idx;
     while (universe().length && n < 30) { idx = PAGES.length; a = pick(6, idx, {}, 3); if (a.length < 4) a = pick(6, idx, {}, 1); note({ id: 'rev' + (++n), kind: 'words', frame: 'w', mix: 1, title: H.mix, scene: 'plain', items: a.map(function (k) { return { obj: DICT[k].obj, word: DICT[k].word, key: k }; }) }); }
   })();
 
