@@ -632,7 +632,8 @@ button.gsub.xopen{display:inline-flex;align-items:center;gap:4px;border:0;font:i
 .brow .rkf{--fs:40px}
 .brow .bsum{min-width:34px;text-align:center;font-weight:800;font-size:1.1em;direction:ltr;font-variant-numeric:tabular-nums}
 .rklad .rk{--rs:34px}
-.campv>.hcrest{position:absolute;z-index:2;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(20,14,50,.45))}
+.campv>.hcrest{position:absolute;z-index:2;cursor:pointer;border-radius:50%;box-shadow:0 0 0 calc(var(--rs)*.05) #fff,0 0 0 calc(var(--rs)*.1) #ffc83d,0 calc(var(--rs)*.08) calc(var(--rs)*.12) rgba(20,14,50,.5)}
+.campv>.hcrest:before{content:"";position:absolute;inset:-38%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,226,110,.85),rgba(255,226,110,0));z-index:-1}
 .campv.c3w>.hcrest{opacity:0}
 .rklad{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:2px 14px 2px 6px;border-radius:999px;background:#fff;color:#2e2350;font-weight:700;font-size:15px;box-shadow:0 3px 0 rgba(46,35,80,.25);white-space:nowrap}
 @media (max-width:420px){.brow{gap:6px;padding:3px 8px}.brow .bx,.brow .bs{min-width:40px;font-size:12px}.brow .bp{min-width:22px}}
@@ -8073,7 +8074,8 @@ var TrollModels = (function () {
       var cgE = h('div', { class: 'cground' }, dressB, tentE, pet2E, bud, fireE, petE); // from the start of the row: the dressing room, the tent, the companion, the fire, the pet
       var campV = h('div', { class: 'campv' }, bubble, cgE); grid.appendChild(campV);
       // the emblem of my rank on my home, as a part of it, on the tent too (Yaniv, 2026-12-14); screens with no home show no emblem. campLife places it (crestLay)
-      var crestE = state.owned.length ? rankBadge(rankNow().n) : null; if (crestE) { crestE.classList.add('hcrest'); campV.appendChild(crestE); }
+      var crestE = state.owned.length ? rankBadge(rankNow().n, 'button') : null; if (crestE) { crestE.classList.add('hcrest'); campV.appendChild(crestE); crestE.addEventListener('click', function (e) { e.stopPropagation(); sfx.tap(); ranks(); }); var fr0 = bud.querySelector('.frank'); if (fr0) fr0.remove(); // a tap opens the ladder of the ranks; the small plate on the companion is not needed beside it
+        later(function () { rankPlay(crestE, true); }, 600); } // (it lives: its own small move, as on the ladder of the ranks)
 
       // the one big button, and the smaller choices
       if (nb) nb.classList.add('cgo');
@@ -8332,8 +8334,8 @@ var TrollModels = (function () {
       if (V3) {
         var hc = window.TrollCamp3D && window.TrollCamp3D.homeCrest ? window.TrollCamp3D.homeCrest(o.home) : null, p = hc && hc.p ? hc.p : o.home === 'tent' ? [0, 1.75, 0.5] : [0, 1.9, 0.95], sc = CAMP3.tent[3], g = c3tl(p[0], p[2]), q = V3.p(g[0], p[1] * sc, g[1]);
         x = V3.left + q[0]; y = V3.top + q[1]; sz = (hc && hc.d ? hc.d : 0.62) * sc * q[2];
-      } else { var t = R(o.tent); if (!t || !t.width) { e.style.display = 'none'; return; } x = t.left - vr.left + t.width / 2; y = t.top - vr.top + t.height * .34; sz = t.height * .36; }
-      sz = Math.max(36, Math.min(84, sz * 1.5)); // a little wider than its plaque: the emblem is the face of the home
+      } else { var t = R(o.tent); if (!t || !t.width) { e.style.display = 'none'; return; } x = t.left - vr.left + t.width / 2; y = t.top - vr.top + t.height * .3; sz = t.height * .2; }
+      sz = Math.max(60, Math.min(120, sz * 2.7)); // far wider than its plaque: the emblem is the face of the home, large and proud (Yaniv, 2026-12-14: "not big and impressive enough")
       e.style.display = ''; e.style.setProperty('--rs', sz.toFixed(1) + 'px'); e.style.left = (x - sz / 2).toFixed(1) + 'px'; e.style.top = (y - sz / 2).toFixed(1) + 'px';
     }
     api.stage = function (st3) { // the 3D picture has come (or has gone): the troll glides to the home spot of that ground, and the life goes on there
