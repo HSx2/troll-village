@@ -603,6 +603,7 @@
       if (/מה משלים/.test(t)) return SKIP;
       return null;
     }
+    if (/^geo[134]data$/.test(tp)) return SKIP; // (task "curriculum") a pictogram, a bar chart, a table, the calendar: the explanation marks the row or the bar and writes its number, so the window of steps stays
     return null;
   }
 

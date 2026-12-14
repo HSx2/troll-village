@@ -39,7 +39,10 @@ const SKIP = {
   geo4poly: 'kinds of triangles marked in the picture of the question itself (the explanation repeats it), "which triangle is … and …" among pictures',
   geo4area: 'two rectangles compared by numbers that the explanation gives in words only, "all rectangles have perimeter n: which has the largest area" among pictures, area or perimeter (knowledge)',
   geo4box: 'which part of the box is red (the explanation repeats the picture), units of volume, nets of a box that is not a cube',
-  geo4sym: '"which shape has …" among pictures, completing a shape (the explanation shows the completed shape)'
+  geo4sym: '"which shape has …" among pictures, completing a shape (the explanation shows the completed shape)',
+  geo1data: 'reading a pictogram or a bar chart: the explanation marks the row or the bar in the chart of the question itself',
+  geo3data: 'reading a table or a bar chart: the explanation marks the row or the bars in the chart of the question itself',
+  geo4data: 'reading a bar chart (the explanation marks the bars), and the calendar: a calculation in words'
 };
 const stat = {}, bad = []; let runs = 0, scenes = 0;
 const note = (k, q, why) => { if (bad.length < 60) bad.push(k + ' L' + q.level + ' ' + q.fmt + ' | ' + plain(q.text).slice(0, 60) + ' → ' + plain(q.answer) + ' | ' + why); };
