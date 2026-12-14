@@ -6,7 +6,7 @@
 <title>עולם הטרולים</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#7fdcff">
-<meta name="version" content="1.3.0">
+<meta name="version" content="1.4.0">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/app/apple-180.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -8856,7 +8856,7 @@ var TrollModels = (function () {
       var e = o.crest; if (!e) return;
       var vr = R(o.view), x, y, sz; if (!vr) return;
       if (V3) {
-        var hc = window.TrollCamp3D.homeCrest(o.home), p = hc.p, sc = CAMP3.tent[3], g = c3tl(p[0], p[2]), q = V3.p(g[0], p[1] * sc, g[1]);
+        var hc = window.TrollCamp3D && window.TrollCamp3D.homeCrest ? window.TrollCamp3D.homeCrest(o.home) : { p: [0, 2.5, 1.2], d: 1 }, p = hc.p, sc = CAMP3.tent[3], g = c3tl(p[0], p[2]), q = V3.p(g[0], p[1] * sc, g[1]);
         x = V3.left + q[0]; y = V3.top + q[1]; sz = Math.max(48, hc.d * sc * q[2]);
       } else { var t = R(o.tent), cp = CREST_PIC[o.home] || CREST_PIC.tent; if (!t || !t.width) { e.style.display = 'none'; return; } x = t.left - vr.left + t.width * cp[0]; y = t.top - vr.top + t.height * cp[1]; sz = t.width * cp[2] * 2; }
       e.style.display = ''; e.style.setProperty('--rs', sz.toFixed(1) + 'px'); e.style.left = (x - sz / 2).toFixed(1) + 'px'; e.style.top = (y - sz / 2).toFixed(1) + 'px';
