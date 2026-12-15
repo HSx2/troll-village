@@ -155,7 +155,7 @@ var TrollEnPages = (function () {
   W('fruit', H.fruit, 'picnic', 'apple banana orange pear grapes strawberry');
   W('food', H.food, 'picnic', 'bread cheese egg milk pizza cake');
   S('like1', H.like, 'picnic', 'like', 'apple banana pizza cake !cheese !egg');
-  W('family', H.family, 'room', 'mother father sister brother baby');
+  W('family', H.family, 'room', 'fam:mother=mother fam:father=father fam:sister=sister fam:brother=brother baby'); // (a word of the family is shown inside the whole family, next to 'me': see 'fam' in kit-people.js)
   W('toys', H.toys, 'room', 'ball teddy doll kite balloon:blue=balloon blocks');
   W('col1', H.colours, 'plain', 'stroke:red=red stroke:blue=blue stroke:yellow=yellow stroke:green=green stroke:orange=orange stroke:purple=purple');
   S('it1', H.colours, 'plain', 'it', 'car:red cup:blue cap:green crayon:yellow tshirt:purple');
@@ -192,7 +192,7 @@ var TrollEnPages = (function () {
   S('cnt2', H.howmany, 'class', 'cnt', 'pencil*6 crayon:blue=crayon*7 book*8 ball*9 apple*10');
   W('trans1', H.transport, 'street', 'car:red=car bus train bike plane boat');
   W('trans2', H.transport, 'street', 'truck helicopter rocket tractor ambulance scooter');
-  S('col3', H.colours, 'street', 'col', 'car:blue=car balloon:green=balloon cap:red=cap crayon:purple=crayon tshirt:yellow cup:pink=cup');
+  S('col3', H.colours, 'street', 'col', 'car:blue=car balloon:green=balloon cap:red=cap crayon:purple=crayon tshirt:yellow'); // (no cup here: the word 'cup' is first taught later, in the kitchen)
   W('weather', H.weather, 'sky', 'sun rain cloud snowflake wind rainbow');
   S('wx', H.weather, 'sky', 'wx', 'sun=sunny rain=rainy cloud=cloudy snowflake=snowy wind=windy');
   W('nature', H.nature, 'meadow', 'tree flower grass leaf mountain river');
@@ -348,9 +348,9 @@ var TrollEnPages = (function () {
   B('battr', H.build, 'plain', 'x', 'balloon:red+|I have a big red balloon.; car:green-|I have a small green car.; cup:yellow+|This is a big yellow cup.; cap:red-|This is a small red cap.; balloon:blue+|I can see a big blue balloon.');
   S('rid5', H.riddle, 'street', 'rid', 'bus|It is big. It has many wheels.; plane|It can fly. It is not a bird.; boat|It is on the water.; bike|It has two wheels.; ball|It is round. You can kick it.');
   BODY('face3', H.face, 'bigface', 'eye|I have two *eyes*.; ear|I have two *ears*.; nose|I have one *nose*.; mouth|I have one *mouth*.; hair|I have brown *hair*.');
-  S('this2', H.family, 'room', 'x', 'mother|This is my *mother*.; father|This is my *father*.; sister|This is my *sister*.; brother|This is my *brother*.; grandmother|This is my *grandmother*.; grandfather|This is my *grandfather*.');
+  S('this2', H.family, 'room', 'x', 'fam:mother=mother|This is my *mother*.; fam:father=father|This is my *father*.; fam:sister=sister|This is my *sister*.; fam:brother=brother|This is my *brother*.; fam:grandmother=grandmother|This is my *grandmother*.; fam:grandfather=grandfather|This is my *grandfather*.');
   S('is2', H.jobs, 'street', 'is', 'firefighter pilot clown king police');
-  B('bthis', H.build, 'room', 'x', 'mother|This is my mother.; father|This is my father.; sister|This is my sister.; brother|This is my brother.; grandfather|This is my grandfather.');
+  B('bthis', H.build, 'room', 'x', 'fam:mother=mother|This is my mother.; fam:father=father|This is my father.; fam:sister=sister|This is my sister.; fam:brother=brother|This is my brother.; fam:grandfather=grandfather|This is my grandfather.');
   S('wear', H.clothes, 'snow', 'x', 'woolhat|I am wearing a *hat*.; scarf|I am wearing a *scarf*.; coat|I am wearing a *coat*.; boots|I am wearing *boots*.; gloves|I am wearing *gloves*.; sweater|I am wearing a *sweater*.');
   S('see3', H.see, 'sky', 'x', 'bird*2|I can see *two* birds.; cloud*3|I can see *three* clouds.; plane*1|I can see *one* plane.; balloon:red*4|I can see *four* balloons.; kite*5|I can see *five* kites.');
   S('day', H.sky, 'night', 'x', 'time:morning|Good *morning*!; time:noon|It is *noon*.; time:evening|Good *evening*!; time:night|Good *night*!; moon|I can see the *moon* at night.; sun|I can see the *sun* in the morning.');

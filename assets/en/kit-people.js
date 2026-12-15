@@ -42,13 +42,27 @@ EnKit.ext('people', function (T) {
     boy: { H: 66, kind: 'curly', hair: '#a9703f', top: ORG, legs: '#3f8fe8' }
   };
   Object.keys(FAM).forEach(function (k) { add(k, 'family', function () { return person(FAM[k]); }); });
-  add('baby', 'family', function () {
+  T.person = person; T.FAM = FAM;
+  // ---- the family as one picture: 'fam:brother'. A boy is always a boy; he is a brother only next to another child. So a word of the family is shown with the whole
+  //      family: "me" (the child in front, in the red shirt with the star) points with an arrow at the one the word names, who stands large and in full colour;
+  //      the rest of the family stand pale behind. The same "me" is in every picture, so "my" keeps one meaning. ----
+  var ME = { H: 62, kind: 'curly', hair: '#3f2d24', top: RED, legs: '#3f6fb5', shoes: '#ffffff', deco: function (ty) { return p('M50,' + (ty + 7) + ' l2.2,4.6 l5,.6 l-3.7,3.4 l1,5 l-4.5,-2.5 l-4.5,2.5 l1,-5 l-3.7,-3.4 l5,-.6 z', YEL, { w: 1.2 }); } };
+  var ROW = ['grandfather', 'grandmother', 'father', 'mother', 'brother', 'sister', 'baby'];
+  function baby() {
     var S = '#ffd3ae', C = '#8fd0ff', s = sd(50, 24);
     s += e(34, 86, 8, 5, S, { w: 2 }) + e(66, 86, 8, 5, S, { w: 2 }) + p('M30,84 C26,66 36,58 50,58 C64,58 74,66 70,84 Q50,94 30,84 Z', C) + ci(30, 72, 4.6, S, { w: 2 }) + ci(70, 72, 4.6, S, { w: 2 });
     s += ci(33.5, 44, 4, S, { w: 2 }) + ci(66.5, 44, 4, S, { w: 2 }) + ci(50, 42, 17.5, S) + ln('M50,25 q-7,-8 1,-10 q6,0 3,6', DBR, 2.8) + ey(43, 42, 2.6) + ey(57, 42, 2.6) + bl(38, 48.5, 3.6) + bl(62, 48.5, 3.6);
     return s + ci(50, 50.5, 4.4, YEL, { w: 1.8 }) + ci(50, 50.5, 1.6, WHT, { f: '#fff', n: 1 }) + hl(43, 32, 5, 2.4, -20, .45);
+  }
+  add('baby', 'family', baby);
+  function at(k, cx, base, sc) { return '<g transform="translate(' + n1(cx - 50 * sc) + ' ' + n1(base - 92 * sc) + ') scale(' + sc + ')">' + (k === 'me' ? person(ME) : k === 'baby' ? baby() : person(FAM[k])) + '</g>'; }
+  add('fam', 'family', function (a) {
+    var who = FAM[a] || a === 'baby' ? a : 'brother', rest = ROW.filter(function (k) { return k !== who; }), i, s = '<g opacity=".38">', kid = who === 'brother' || who === 'sister' || who === 'baby';
+    for (i = 0; i < rest.length; i++) s += at(rest[i], 9 + i * 16.4, 47, .34);
+    s += '</g>' + e(68, 66, 28, 28, '#fff3b0', { f: '#fff3b0', n: 1 }).replace('<ellipse', '<ellipse opacity=".75"');
+    s += at(who, 68, 94, kid ? .62 : .7) + at('me', 21, 94, .5);
+    return s + ln('M30,60 C34,50 40,47 46,50', ORG, 3.2) + p('M49.5,53 L41.6,52.6 L46.6,46.4 Z', ORG, { f: ORG, n: 1 });
   });
-  T.person = person; T.FAM = FAM;
   // ---- more objects are added below this line ----
   // ---- people at work: the same figure with a hat and a mark of the job ----
   function capHat(c, badge) { return function (hy, hr) { return p('M' + (50 - hr - 1) + ',' + (hy - 5) + ' C' + (50 - hr) + ',' + (hy - hr - 12) + ' ' + (50 + hr) + ',' + (hy - hr - 12) + ' ' + (50 + hr + 1) + ',' + (hy - 5) + ' Z', c) + r(50 - hr - 4, hy - 9, hr * 2 + 8, 6, 3, tone(c, -.25)) + (badge ? ci(50, hy - 15, 3.6, badge, { w: 1.4 }) : ''); }; }
