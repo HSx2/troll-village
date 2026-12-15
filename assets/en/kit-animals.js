@@ -455,9 +455,9 @@ EnKit.ext('animals', function (T) {
     // the chest with two round shoulders, and the head
     g += p('M30,38 C28,28 38,25 50,25 C62,25 72,28 70,38 C68,46 60,47 50,47 C40,47 32,46 30,38 Z', tone(c, .06)) + ln('M50,27 L50,46', D, 1.4, .6) + ln('M36,34 C40,30 44,29 47,29', H, 1.6, .6);
     g += ci(50, 17, 11, tone(c, .12));
-    g += ci(44.6, 14.6, 4.4, WHT, { f: '#fff', n: 1 }) + ci(55.4, 14.6, 4.4, WHT, { f: '#fff', n: 1 }) + ey(44.8, 14.6, 2.6) + ey(55.2, 14.6, 2.6) + ln('M46,22 q4,3 8,0', '#fff', 1.7) + bl(40.6, 20, 2.4) + bl(59.4, 20, 2.4);
-    g += hl(36, 50, 8, 3, -42, .5) + hl(44, 9.6, 4, 1.6, -20, .45);
-    return '<ellipse cx="57" cy="64" rx="33" ry="27" fill="#2a2140" opacity=".13"/><g transform="translate(51 52) rotate(-32) scale(.88) translate(-50 -50)">' + g + '</g>';
+    g += '<g transform="rotate(148 50 17)">' + ci(44.6, 14.6, 4.4, WHT, { f: '#fff', n: 1 }) + ci(55.4, 14.6, 4.4, WHT, { f: '#fff', n: 1 }) + ey(44.8, 14.6, 2.6) + ey(55.2, 14.6, 2.6) + ln('M46,22 q4,3 8,0', '#fff', 1.7) + bl(40.6, 20, 2.4) + bl(59.4, 20, 2.4) + '</g>'; // (the head points to us, so the face is turned back upright)
+    g += hl(64, 88, 8, 3, -42, .5);
+    return '<ellipse cx="62" cy="44" rx="33" ry="27" fill="#2a2140" opacity=".13"/><g transform="translate(50 50) rotate(-148) scale(.88) translate(-50 -52)">' + g + '</g>';
   });
   add('snail', 'animals', function () {
     var c = '#f4a04a', B = '#c9e39a';
