@@ -149,7 +149,7 @@ var TrollEnPages = (function () {
   // A. LISTENING: words by topic and first sentences. A child of grade 1 or 2 begins here and sees no written word.
   // =====================================================================================================================
   START[1] = START[2] = 0;
-  W('farm', H.farm, 'meadow', 'cow horse sheep pig hen duck', { sceneOpt: { build: 'barn', fence: 1 } });
+  W('farm', H.farm, 'meadow', 'cow horse sheep pig hen=chicken duck', { sceneOpt: { build: 'barn', fence: 1 } });
   W('pets', H.pets, 'room', 'dog cat rabbit fish bird hamster');
   S('this1', H.sent, 'meadow', 'this', 'dog cat cow horse pig');
   W('fruit', H.fruit, 'picnic', 'apple banana orange pear grapes strawberry');
@@ -244,7 +244,7 @@ var TrollEnPages = (function () {
   SY('sye', 'pe:pen te:num:10 ne:net de:desk re:stroke:red=red');
   SY('syu', 'su:sun nu:nut cu:cup:blue=cup mu:mug ru:rug hu:hut');
   B('blike2', H.build, 'picnic', 'like', 'burger !candy donut !fries honey');
-  BW('bw3', 'hen pen ten red net top');
+  BW('bw3', 'pen ten red net top'); // (no 'hen': the bird is taught as 'chicken', the far more common word (Yaniv, 15.12.2026))
   BW('bw4', 'sun cup rug run nut mug');
   W('small1', H.small, 'plain', 'net nut jam map web log');
   BW('bw5', 'hat hot hut pig kid');
@@ -300,7 +300,7 @@ var TrollEnPages = (function () {
   W('art', H.art, 'class', 'paper paintbrush globe camera palette ink');
   PT('sh', H.two, 'sheep/sh shell/sh shop/sh fish/sh shirt/sh shoes/sh');
   S('ing2', H.doing, 'meadow', 'ing', 'kid:drink-g kid:read kid:write-g kid:sing kid:dance-g kid:swim');
-  PT('ch', H.two, 'chick/ch chair/ch cheese/ch cherry/ch chicken/ch bench/ch');
+  PT('ch', H.two, 'chick/ch chair/ch cheese/ch cherry/ch hen=chicken/ch bench/ch');
   B('bing1', H.build, 'meadow', 'ing', 'kid:run-g kid:read-g kid:sleep-g kid:eat kid:sing-g');
   PT('th', H.two, 'num:3/th bath/th toothbrush/th mother/th/ð father/th/ð brother/th/ð');
   SW('sw1', 'I a the is it in');
