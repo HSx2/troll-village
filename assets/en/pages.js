@@ -49,7 +49,7 @@ var TrollEnPages = (function () {
     can: function (t) { var q = tok(t); q.say = 'I can *' + q.word + '*.'; q.pt = [['me', 'I'], ['yes', 'can'], [q.obj, q.word]]; return q; },
     am: function (t) { var q = tok(t); q.say = 'I am *' + q.word + '*.'; q.pt = [['me', 'I am'], [q.obj, q.word]]; return q; },
     it: function (t) { var q = tok(t), c = q.obj.split(':')[1]; q.word = q.key = c; q.say = 'It is *' + c + '*.'; return q; },
-    col: function (t) { var q = tok(t), c = q.obj.split(':')[1], w = q.word; q.key = c; q.say = 'The ' + w + ' is *' + c + '*.'; q.pt = [[q.obj, 'the ' + w], ['paint:' + c, 'is ' + c]]; return q; },
+    col: function (t) { var q = tok(t), c = q.obj.split(':')[1], w = q.word; q.key = c; q.say = 'The ' + w + ' is *' + c + '*.'; q.pt = [[q.obj, 'the ' + w], ['stroke:' + c, 'is ' + c]]; return q; },
     size: function (t) { var q = tok(t); q.say = 'The ' + q.word + ' is *' + (q.k > 1 ? 'big' : 'small') + '*.'; return q; },
     cnt: function (t) { var q = tok(t), w = q.word; q.key = NUM[q.n]; q.say = '*' + NUM[q.n] + '* ' + (q.n > 1 ? many(w) : w); return q; },
     there: function (t) { var q = tok(t), w = q.word; q.key = NUM[q.n]; q.say = q.n > 1 ? 'There are *' + NUM[q.n] + '* ' + many(w) + '.' : 'There is *one* ' + w + '.'; q.pt = [['num:' + q.n, q.n > 1 ? 'there are ' + NUM[q.n] : 'there is one'], [q.obj, q.n > 1 ? many(w) : w]]; return q; },
@@ -74,7 +74,7 @@ var TrollEnPages = (function () {
   function nm(L) { return { text: L, as: 'letter' }; }
   // the picture of a letter and of a short word (the word of the kit that is drawn for it)
   var LP = { s: 'sun', a: 'apple', t: 'tent', p: 'pig', i: 'igloo', n: 'nest', m: 'monkey', d: 'dog', g: 'goat', o: 'octopus', c: 'cat', k: 'king', e: 'egg', u: 'umbrella', r: 'rabbit', h: 'woolhat', b: 'ball', f: 'fish', l: 'lion', j: 'jam', v: 'van', w: 'web', x: 'box', y: 'yoyo', z: 'zebra', q: 'queen' };
-  var CVO = { hat: 'woolhat', dad: 'father', sad: 'feel:sad', hot: 'feel:hot', red: 'balloon:red', ten: 'num:10', six: 'num:6', sit: 'kid:sit', run: 'kid:run', kid: 'kid:stand', cup: 'cup:blue', bug: 'ladybug' };
+  var CVO = { hat: 'woolhat', dad: 'father', sad: 'feel:sad', hot: 'feel:hot', red: 'stroke:red', ten: 'num:10', six: 'num:6', sit: 'kid:sit', run: 'kid:run', kid: 'kid:stand', cup: 'cup:blue', bug: 'ladybug' };
 
   // ---------- the pages are collected here ----------
   var PAGES = [], DICT = {}, CNT = {}, LAST = {}, FIRST = {}, SPAN0 = {}, SIG = {}, START = {}, IDX = {}, stage = 'a', since = 0, mixN = 0, SAYS = [], TILES = [], PLAIN = [['#bfe6ff', '#e9f7ff', '#ffe9c4'], ['#ffe0ef', '#fff3f8', '#d9f2e4'], ['#e4dcff', '#f5f1ff', '#ffe9c4'], ['#d9f2e4', '#f1fbf5', '#ffe0c4'], ['#fff0b8', '#fffbe6', '#d6ecff']];
@@ -157,11 +157,11 @@ var TrollEnPages = (function () {
   S('like1', H.like, 'picnic', 'like', 'apple banana pizza cake !cheese !egg');
   W('family', H.family, 'room', 'mother father sister brother baby');
   W('toys', H.toys, 'room', 'ball teddy doll kite balloon:blue=balloon blocks');
-  W('col1', H.colours, 'plain', 'balloon:red=red balloon:blue=blue balloon:yellow=yellow balloon:green=green balloon:orange=orange balloon:purple=purple');
+  W('col1', H.colours, 'plain', 'stroke:red=red stroke:blue=blue stroke:yellow=yellow stroke:green=green stroke:orange=orange stroke:purple=purple');
   S('it1', H.colours, 'plain', 'it', 'car:red cup:blue cap:green crayon:yellow tshirt:purple');
   W('num1', H.numbers, 'plain', 'num:1 num:2 num:3 num:4 num:5');
   S('cnt1', H.howmany, 'picnic', 'cnt', 'apple*2 ball*3 dog*4 egg*5 cat*1');
-  W('col2', H.colours, 'plain', 'paint:pink=pink paint:black=black paint:white=white paint:brown=brown paint:grey=grey');
+  W('col2', H.colours, 'plain', 'stroke:pink=pink stroke:black=black stroke:white=white stroke:brown=brown stroke:grey=grey');
   W('room', H.room, 'room', 'bed chair table lamp box book');
   S('where1', H.where, 'room', 'where', 'book on table; cat under table; teddy on bed; ball under bed');
   S('where2', H.where, 'room', 'where', 'doll on chair; teddy under chair; cat in box; ball next box');
@@ -241,7 +241,7 @@ var TrollEnPages = (function () {
   BW('bw2', 'cat cap can dog pot mop');
   W('clothes3', H.clothes, 'room', 'trousers skirt sweater shirt swimsuit sandals');
   LT('let4', 'eurh');
-  SY('sye', 'pe:pen te:num:10 ne:net de:desk re:balloon:red=red');
+  SY('sye', 'pe:pen te:num:10 ne:net de:desk re:stroke:red=red');
   SY('syu', 'su:sun nu:nut cu:cup:blue=cup mu:mug ru:rug hu:hut');
   B('blike2', H.build, 'picnic', 'like', 'burger !candy donut !fries honey');
   BW('bw3', 'hen pen ten red net top');
@@ -258,7 +258,7 @@ var TrollEnPages = (function () {
   W('home3', H.home, 'room', 'key phone computer candle basket vase');
   SY('cg', 'ga gu ag:bag ig:pig og:log ug:mug');
   SY('cck', 'ca:cat co cu:cup:red=cup ke:kettle ki:king');
-  SY('cr', 'ra:rabbit re:balloon:red=red ri:river ro:rock ru:kid:run');
+  SY('cr', 'ra:rabbit re:stroke:red=red ri:river ro:rock ru:kid:run');
   S('where4', H.where, 'room', 'where', 'key on table; basket under table; phone on bed; vase next bed');
   LT('let5', 'bflj');
   SY('cb', 'ba:bat bi:bin bo:box bu:bus');
@@ -270,7 +270,7 @@ var TrollEnPages = (function () {
   W('small2', H.small, 'plain', 'van jet pin bin mop zip');
   BW('bw7', 'fan log jam jet bug');
   LT('let6', 'vwx'); LT('let7', 'yzq'); // (four letters a page at most: on a small phone a capital stays 64 px high)
-  SY('cvw', 'va:van ve wi:wig ye:balloon:yellow=yellow zi:zip');
+  SY('cvw', 'va:van ve wi:wig ye:stroke:yellow=yellow zi:zip');
   W('nature2', H.nature, 'meadow', 'bush rock sunflower palm pond island');
   SY('cqu', 'qu:queen qui qua que');
   SY('cx', 'ax ex ix:num:6 ox:fox ux');
@@ -318,7 +318,7 @@ var TrollEnPages = (function () {
   S('where5', H.where, 'meadow', 'where', 'bird over house; cat behind house; dog behind tree; balloon:red=balloon over tree');
   PT('soft', H.soft, 'circle/c/s pencil/c/s rice/c/s dice/c/s giraffe/g/dʒ orange/g/dʒ');
   B('bwhere4', H.build, 'meadow', 'where', 'bird over tree; cat behind tree; dog behind box; mouse under table; ball over box');
-  PT('ee', H.read, 'bee/ee tree/ee sheep/ee queen/ee balloon:green=green/ee num:3/ee');
+  PT('ee', H.read, 'bee/ee tree/ee sheep/ee queen/ee stroke:green=green/ee num:3/ee');
   S('there2', H.howmany, 'plain', 'x', 'balloon:red*3|There are *three* red balloons.; car:blue*2|There are *two* blue cars.; cap:green*4|There are *four* green caps.; cup:yellow*1|There is *one* yellow cup.; crayon:purple=crayon*5|There are *five* purple crayons.');
   PT('ea', H.read, 'tea/ea peach/ea leaf/ea kid:eat/ea kid:read/ea teacher/ea');
   SW('sw4', 'like have see can this and');
@@ -326,7 +326,7 @@ var TrollEnPages = (function () {
   PT('ai', H.read, 'rain/ai train/ai nail/ai snail/ai paint:blue=paint/ai');
   B('bcan', H.build, 'meadow', 'x', 'bird|A bird can fly.; fish|A fish can swim.; frog|A frog can jump.; horse|A horse can run.; monkey|A monkey can climb.');
   PT('oa', H.read, 'boat/oa goat/oa coat/oa soap/oa');
-  PT('ow', H.read, 'bowl/ow window/ow balloon:yellow=yellow/ow rainbow/ow snowman/ow');
+  PT('ow', H.read, 'bowl/ow window/ow stroke:yellow=yellow/ow rainbow/ow snowman/ow');
   S('rid2', H.riddle, 'meadow', 'rid', 'elephant|It is big and grey. It has a long nose.; giraffe|It is tall. It has a long neck.; monkey|It is brown. It can climb.; lion|It is big and yellow. It is the king.; zebra|It is black and white.');
   PT('oo', H.read, 'moon/oo spoon/oo broom/oo boots/oo school/oo igloo/oo');
   S('has2', H.have, 'street', 'x', 'farmer tractor|The farmer has a *tractor*.; doctor bag|The doctor has a *bag*.; teacher book|The teacher has a *book*.; cook pot|The cook has a *pot*.; pilot plane|The pilot has a *plane*.; clown balloon:red|The clown has a *balloon*.');
