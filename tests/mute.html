@@ -38,7 +38,7 @@ function quiet(s) { return s.music === 0 && s.fx === 0 && (s.ac !== 'running' ||
       x.d.dispatchEvent(new x.w.Event('visibilitychange')); await wait(300); check(quiet(x.w.__tv.snd()), S + 'still silent after the page comes back');
       counting = false; var sp = speaker(x); if (sp) sp.click(); // speaker on again
       x.d.dispatchEvent(new x.w.PointerEvent('pointerdown', { bubbles: true })); await wait(1200);
-      var back = x.w.__tv.snd(); check(!back.mute && (back.music > 0 || (back.ac === 'running' && back.gain > 0)), S + 'sound comes back when the speaker is turned on (' + JSON.stringify(back) + ')');
+      var back = x.w.__tv.snd(); check(!back.mute && (back.music > 0 || back.fx > 0 || (back.ac === 'running' && back.gain > 0)), S /* (a screen of exercises has no tune: there an effect shows that sound is back) */ + 'sound comes back when the speaker is turned on (' + JSON.stringify(back) + ')');
       x.f.remove();
     }
   } catch (e) { fails.push('error: ' + (e && e.stack || e)); }

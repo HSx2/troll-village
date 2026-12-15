@@ -6,7 +6,7 @@
 <title>עולם הטרולים</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#7fdcff">
-<meta name="version" content="1.9.3">
+<meta name="version" content="1.9.4">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/app/apple-180.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -8213,10 +8213,15 @@ var TrollModels = (function () {
   };
   // Background music: one track per place, each keeps its position while another one plays.
   var TRACKS = { home: 'carefree', play: 'wholesome', shop: 'easylemon', race: 'race' }, bgm = {}, bgmWant = 'home', bgmBad = false, unlocked = false;
+  // No tune while the child learns: on every screen of exercises ('play': a round, the gifted practice, the trials of the tests) and on an
+  // English page ('none'). The tune was confusing there (Yaniv, 15.12.2026). The next screen sets its own tune again. Only a race keeps its
+  // tune, on every screen, for as long as it runs.
+  var QUIET = { play: 1, none: 1 };
+  function musicWant() { return race && race.on && !race.over && race.t0 ? 'race' : bgmWant; }
   function applyMusic() {
     var on = !muted() && musicOn() && unlocked && !document.hidden && !bgmBad, k;
-    var want = bgmWant === 'none' ? 'none' : race && race.on && !race.over && race.t0 ? 'race' : bgmWant; // a faster tune for as long as a race runs, on every screen
-    if (want === 'none') on = false; // a screen where the child listens (an English page): no tune at all, whatever the music button says
+    var want = musicWant(); // a faster tune for as long as a race runs, on every screen
+    if (QUIET[want]) on = false; // a screen of learning: no tune at all, whatever the music button says
     for (k in bgm) if (!on || k !== want) bgm[k].pause();
     if (!on) return;
     try {
@@ -8225,7 +8230,7 @@ var TrollModels = (function () {
         a = bgm[want] = new Audio('assets/snd/' + TRACKS[want] + '.mp3'); a.loop = true; a.volume = 0.2;
         a.addEventListener('error', function () { bgmBad = true; });
       }
-      var p = a.play(); if (p && p.then) p.then(function () { if (muted() || !musicOn() || document.hidden || bgmWant === 'none') a.pause(); }, function () {});
+      var p = a.play(); if (p && p.then) p.then(function () { if (muted() || !musicOn() || document.hidden || QUIET[musicWant()]) a.pause(); }, function () {});
     } catch (e) { bgmBad = true; }
   }
   // The speaker button means total silence, at once: music, effects that are already playing, notes scheduled ahead, and reading aloud.
@@ -8246,7 +8251,7 @@ var TrollModels = (function () {
   var BASS = [-24, -24, -15, -15, -19, -19, -17, -17];
   function musicTick() {
     if (!bgmBad) return; // the recorded music is playing; this synthesised tune is only the fallback
-    if (muted() || !musicOn() || !ac || document.hidden || bgmWant === 'none') { musicT = 0; return; }
+    if (muted() || !musicOn() || !ac || document.hidden || QUIET[musicWant()]) { musicT = 0; return; }
     if (musicT < ac.currentTime) musicT = ac.currentTime + 0.1;
     while (musicT < ac.currentTime + 0.5) {
       var k = musicStep % MEL.length;
