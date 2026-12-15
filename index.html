@@ -962,26 +962,10 @@ body.night .cfire:before{inset:-100%;background:radial-gradient(closest-side,rgb
    so that a skipped or disabled animation (.fin, reduced motion, the layout check) leaves the complete picture. ---------- */
 .screen.endm{gap:clamp(4px,1.2vmin,12px)}
 /* task "enlearn": the path of the English pages, and a page (its own styles come with assets/en/page.js) */
-.screen.entrack{gap:8px}
-.enhead{display:flex;flex-direction:column;align-items:center;gap:4px;flex:0 0 auto;width:100%}
-.enhead .engo{min-height:60px;font-size:clamp(20px,5.4vmin,30px)}
-.enwait,.enall{font-weight:700;font-size:18px;color:#3b2a55;background:rgba(255,255,255,.9);border-radius:16px;padding:10px 16px;text-align:center}
-.enmore{background:rgba(255,255,255,.82);border:0;border-radius:999px;color:#3b2a55;font:inherit;font-size:15px;font-weight:700;min-height:48px;padding:0 18px;margin-top:6px;box-shadow:0 3px 0 rgba(46,35,80,.16);cursor:pointer}
-.enlist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;max-width:640px;flex:1 1 auto;min-height:0;overflow-y:auto;align-content:start;padding:6px 4px 24px;box-sizing:border-box}
-.enpg{position:relative;min-height:66px;border-radius:16px;border:0;background:#fff;color:#2e2350;font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 4px;box-shadow:0 3px 0 rgba(46,35,80,.18);cursor:pointer}
-.enpg b{font-size:20px;line-height:1}
-.enpg span{font-size:13px;line-height:1.15;text-align:center;font-weight:500}
-.enpg.done{background:#e3f7ea}
-.enpg.done::after{content:"";position:absolute;top:6px;inset-inline-start:7px;width:14px;height:14px;border-radius:50%;background:#3ec46d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3.6 7.2l2.4 2.4 4.4-5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
-.enpg.nx{background:#ffe98a;outline:3px solid #ffb400;outline-offset:-1px}
-.enpg.shut{background:rgba(255,255,255,.5);color:rgba(46,35,80,.55);box-shadow:none}
-.enpg.shake{animation:enpgno .4s}
-@keyframes enpgno{25%{transform:translateX(-5px)}60%{transform:translateX(5px)}}
 .screen.enscr{padding:0;gap:0;overflow:hidden}
 .screen.enscr .enp{width:100%;height:100%;flex:none}
 .screen.enscr .enp-top .icon{flex:none}
 .endefs{position:absolute;width:0;height:0;overflow:hidden}
-@media (prefers-reduced-motion:reduce){.enpg.shake{animation:none}}
 .egrid{overflow-x:clip;flex:1 1 0;min-height:0;width:100%;max-width:720px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;grid-template-areas:"title" "res" "pic" "caps" "btns";gap:clamp(6px,1.4vmin,13px);justify-items:center;align-items:center}
 .endm .h2{grid-area:title}
 .endm .ea{animation:eaIn .4s cubic-bezier(.2,1.4,.4,1) both;animation-delay:var(--d,0s)}
@@ -7979,7 +7963,7 @@ var TrollModels = (function () {
   function buddyId() { return buddyOf(state); }
   function buddySpec() { var id = buddyId(); return id == null ? GUIDE : specOf(id); }
   function frx(t) { return String(t).replace(/([\d□?]+)\/(\d+)/g, '<span class="fr"><i>$1</i><i>$2</i></span>'); } // 3/5 with a fraction bar
-  function topicOf(id) { for (var i = 0; i < L.TOPICS.length; i++) if (L.TOPICS[i].id === id) return L.TOPICS[i]; return MIX; }
+  function topicOf(id) { var em = /^enl(\d+)$/.exec(id || ''), et = em && enTiles()[+em[1]]; if (et) return et; for (var i = 0; i < L.TOPICS.length; i++) if (L.TOPICS[i].id === id) return L.TOPICS[i]; return MIX; }
 
   // DS-ICONS-BEGIN ---------- the design system's icons (task "ds", docs/prompts/ds-handoff.md): Phosphor Icons, MIT (assets/icons/LICENSE-phosphor.txt),
   // weight Fill; check, close, plus and minus in weight Bold; heart-off in weight Regular. One path per icon, viewBox 0 0 256 256, coloured by currentColor.
@@ -9471,7 +9455,7 @@ var TrollModels = (function () {
       sun: '2600', moon: '1f319', cloud: '2601' }
     : { dir: 'assets/map/', bld: MAP_BLD, land: LAND_BLD, flag: 'flag', bridge: 'bridgeRope', gate: 'gate', mix: 'ruins', chest: 'chest', tent: 'tent', fire: 'campfire', house: 'house', book: '📚', deco: MAP_DECO, mark: null };
   function worldIcons(list) {
-    if (ART.mark) return list.map(function (t, i) { return ART.mark[t.id] || ART.spare[i % ART.spare.length]; });
+    if (ART.mark) return list.map(function (t, i) { return ART.mark[t.id] || t.mark || ART.spare[i % ART.spare.length]; });
     var used = {};
     return list.map(function (t) {
       var pick = null;
@@ -9575,14 +9559,14 @@ var TrollModels = (function () {
   function stopIco(i, n) { var B = ART.bld; return B[Math.min(B.length - 1, Math.max(0, Math.round(i * (B.length - 1) / Math.max(1, Math.max(n, 5) - 1))))]; }
   // the stops of the trail of one topic, in order: the houses of the player's grade, and the bridge mission that closes each grade
   function trailItems(t) {
-    var sp = L.span(t, state.grade) || { lo: 1, hi: t.levels.length }, win = t.levels.slice(sp.lo - 1, sp.hi);
-    var real = win.length, pad = sandbox ? +((/[#&]nh=(\d+)/.exec(hash) || [])[1] || 0) : 0; // layout check: a map with that many houses
+    var sp = hSpan(t), win = t.levels.slice(sp.lo - 1, sp.hi);
+    var real = win.length, pad = sandbox && !t.en ? +((/[#&]nh=(\d+)/.exec(hash) || [])[1] || 0) : 0; // layout check: a map with that many houses
     while (win.length < pad) win.push(win[real - 1]);
     var items = [];
     win.forEach(function (d, i) {
       items.push({ d: d, i: i, lv: sp.lo + i });
       var next = win[i + 1];
-      if (!d.enr && d.g <= 4 && (!next || next.g !== d.g || next.enr) && L.bossLevels(t.id, d.g).length) items.push({ boss: d.g });
+      if (!t.en && !d.enr && d.g <= 4 && (!next || next.g !== d.g || next.enr) && L.bossLevels(t.id, d.g).length) items.push({ boss: d.g });
     });
     return { sp: sp, win: win, real: real, items: items };
   }
@@ -9600,7 +9584,7 @@ var TrollModels = (function () {
           done ? h('span', { class: 'mhero', 'aria-hidden': 'true', html: A.trollSVG(hero) }) : null),
         mapCard(bare ? null : h('span', { class: 'mlab', text: done ? hero.name : 'מְשִׂימַת הַגֶּשֶׁר' }), null));
     } else {
-      var cnt = L.houseCount(state, t.id, it.lv), far = it.lv > state.levels[t.id], full = L.houseWon(state, t.id, it.lv);
+      var cnt = hCount(t, it.lv), far = t.en ? !hOpen(t, it.lv) : it.lv > state.levels[t.id], full = hWon(t, it.lv);
       var pips = far ? null : houseBadge(cnt); // one badge: the count of finished rounds
       isRec = !!rec && !rec.boss && rec.level === it.lv; it.reached = !far; it.far = far; it.count = cnt;
       b = h(tag, { class: 'mnode' + (far ? ' far' : full ? ' done' : ' open') + (isRec ? ' rec' : ''), 'data-house': it.lv, 'data-n': cnt },
@@ -9932,16 +9916,17 @@ var TrollModels = (function () {
   // the player's grade. The land the child played in last is marked, and the companion stands in it. ----------
   // ---------- task "enlearn": the English learning track. The subject English opens a path of pages (assets/en/pages.js): a page is
   // learned by tapping what is on it (the word is spoken), then practised (hear, tap), then the next page opens. No score, no stars:
-  // a wrong tap says the word again. The houses of English stay as they were, behind the small button "more practice" of the path.
+  // a wrong tap says the word again. The pages stand on the maps of English as houses (task "enhouses", below); the older houses of English
+  // are tiles of the same screen, after them.
   // The files of the pages are loaded the first time English is opened. ----------
-  var EN_SRC = ['kit-animals', 'kit-food', 'kit-people', 'kit-home', 'kit-things', 'kit-world', 'page', 'pages'], enReady = null, enDefs = null, enSeq = 0;
+  var EN_SRC = ['kit-animals', 'kit-food', 'kit-people', 'kit-home', 'kit-things', 'kit-world', 'page', 'pages'], enReady = null, enDefs = null, enSeq = 0, enBad = false;
   function enLoad() {
     if (!enReady) enReady = addScript('assets/en/kit.js').then(function () { return Promise.all(EN_SRC.map(function (f) { return addScript('assets/en/' + f + '.js'); })); }).then(function () {
       document.head.appendChild(h('style', { text: EnPage.CSS })); enDefs = h('div', { class: 'endefs', 'aria-hidden': 'true' }); document.body.appendChild(enDefs);
     }, function (e) { enReady = null; throw e; });
     return enReady;
   }
-  function openSub(x) { curSub = x; if (x === 'eng') enTrack(); else topics(); }
+  function openSub(x) { curSub = x; topics(); }
   // What is spoken: a text, or a sound { text, as: 'sound', ipa, tts } / the name of a letter { text, as: 'letter' } (TrollEnPages.spoken() lists
   // them all). The ready-made file of a sound or of a name is found by its mark (enMark; tools/en-voice.js makes the files and holds the same
   // function); without a file the voice of the device says p.tts for a sound and the letter itself for a name.
@@ -9954,43 +9939,39 @@ var TrollModels = (function () {
     a.forEach(function (p, i) { if (typeof p === 'string') p = TrollEnPages.plain(p); if (!i) enSayPart(p); else later(function () { if (my === enSeq) enSayPart(p); }, t); t += 700 + 70 * (typeof p === 'string' ? p : p.text).length; });
   }
   function enMix(a) { var i, j, x; a = a.slice(); for (i = a.length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
-  // the path: every page as a small card in its order; the next one is marked, the ones before it are open, the ones after it wait
-  function enTrack() {
-    curSub = 'eng'; setMusic('home');
-    show(function (el) {
-      el.classList.add('rmap', 'entrack');
-      el.appendChild(topBar(true, home));
-      el.appendChild(h('h2', { class: 'h2', text: 'לוֹמְדִים אַנְגְּלִית' }));
-      var head = h('div', { class: 'enhead' }), box = h('div', { class: 'enlist' });
-      el.appendChild(head); el.appendChild(box);
-      head.appendChild(h('div', { class: 'enwait', text: 'רֶגַע…' }));
-      enLoad().then(function () {
-        if (cur !== el) return;
-        var T = TrollEnPages, en = state.en || T.fresh(), nx = T.next(en, state.grade), all = T.PAGES.length, nb = null;
-        head.textContent = '';
-        head.appendChild(nx < all ? h('button', { class: 'btn nxt engo', on: { click: function () { sfx.pop(); enPage(nx); } } }, 'לְהַמְשִׁיךְ: דַּף ' + (nx + 1)) : h('div', { class: 'enall', text: 'כָּל הַדַּפִּים נִלְמְדוּ. אֶפְשָׁר לַחֲזֹר לְכָל דַּף' }));
-        // the second, smaller door: the houses of English, exactly as before
-        head.appendChild(h('button', { class: 'enmore', on: { click: function () { sfx.tap(); curSub = 'eng'; topics(); } } }, 'עוֹד תַּרְגּוּל בַּבָּתִּים'));
-        T.PAGES.forEach(function (pg, i) {
-          var shut = i > nx, b = h('button', { class: 'enpg' + (en.d[pg.id] ? ' done' : '') + (i === nx ? ' nx' : '') + (shut ? ' shut' : ''), 'aria-label': 'דַּף ' + (i + 1) + ': ' + pg.title,
-            on: { click: function () { if (shut) { sfx.tap(); restart(b, 'shake'); return; } sfx.pop(); enPage(i); } } }, h('b', { text: String(i + 1) }), h('span', { text: pg.title }));
-          if (shut) b.setAttribute('aria-disabled', 'true');
-          if (i === nx) { nb = b; b.setAttribute('aria-current', 'true'); }
-          box.appendChild(b);
-        });
-        if (nb) later(function () { if (cur === el) box.scrollTop = Math.max(0, nb.offsetTop - box.offsetTop - box.clientHeight / 2 + 40); }, 60);
-      }, function () {
-        if (cur !== el) return;
-        head.textContent = '';
-        head.appendChild(h('div', { class: 'enall', text: 'הַדַּפִּים לֹא נִטְעֲנוּ. בּוֹדְקִים אֶת הַחִבּוּר וּמְנַסִּים שׁוּב' }));
-        head.appendChild(btn('לְנַסּוֹת שׁוּב', 'nxt engo', enTrack));
-        head.appendChild(h('button', { class: 'enmore', on: { click: function () { sfx.tap(); curSub = 'eng'; topics(); } } }, 'עוֹד תַּרְגּוּל בַּבָּתִּים'));
-      });
-    });
+  // Task "enhouses": the pages are HOUSES. The pages of the track are cut into tiles in their order (EN_TILES: the id of the first page of a tile,
+  // its name, its landmark of the toy island, its building of the old map); a tile is shown by topics() and region() like every other tile of
+  // the game, through the same code. A tile of pages is not one of L.TOPICS: nothing of it is kept in levels, prog, stars or cnt. What a house
+  // shows is read from state.en (hWon, hCount, hOpen below): a page that was practised is a house that was won, its badge counts how often.
+  var EN_TILES = [['farm', 'חַיּוֹת וְאֹכֶל', '1f9f8', 'house1'], ['col1', 'צְבָעִים וּמִסְפָּרִים', '1f9fa', 'house2'], ['bwhere1', 'גּוּף וּבְגָדִים', '1f9f8', 'houseAlt1'], ['blike1', 'אֹכֶל וּפְעֻלּוֹת', '1f9fa', 'house1'],
+    ['feel', 'רְגָשׁוֹת וּבֵית סֵפֶר', '1f4ac', 'house2'], ['cnt2', 'דְּרָכִים וּמֶזֶג אֲוִיר', '1f9f8', 'houseAlt1'], ['sea', 'יָם וּבַיִת', '1f9fa', 'house1'], ['bath', 'מְקוֹמוֹת וּמִקְצוֹעוֹת', '1f4ac', 'house2'],
+    ['shapes', 'צוּרוֹת וְחַיּוֹת', '1f9f8', 'houseAlt1'], ['wild3', 'אוֹתִיּוֹת רִאשׁוֹנוֹת', '1f524', 'tower'], ['like3', 'אוֹתִיּוֹת וְצֵרוּפִים', '1f3b6', 'towerSmall'], ['blike2', 'מִלִּים קְצָרוֹת', '1faa7', 'house1'],
+    ['cp', 'צֵרוּפִים 1', '1f3b6', 'towerSmall'], ['where4', 'צֵרוּפִים 2', '1f3b6', 'house2'], ['small2', 'צֵרוּפִים 3', '1f3b6', 'towerSmall'], ['bw8', 'שְׁמוֹת הָאוֹתִיּוֹת', '1f524', 'tower'],
+    ['nm6', 'אוֹת גְּדוֹלָה וּקְטַנָּה', '1f524', 'tower'], ['mt5', 'בְּאֵיזוֹ אוֹת?', '1f524', 'houseAlt1'], ['ck', 'צְלִילִים חֲדָשִׁים', '1f3a7', 'towerSmall'], ['attr1', 'הָאוֹת הַקְּסוּמָה', '1faa7', 'castleSmall'],
+    ['mge3', 'קוֹרְאִים מִלִּים 1', '1faa7', 'house1'], ['sw4', 'קוֹרְאִים מִלִּים 2', '1faa7', 'house2'], ['has2', 'קוֹרְאִים מִלִּים 3', '1faa7', 'houseAlt1'], ['ing3', 'חִידוֹת וּמִשְׁפָּטִים', '1f4ac', 'castleSmall'],
+    ['battr', 'מִשְׁפָּטִים 1', '1f4ac', 'castleSmall'], ['day', 'מִשְׁפָּטִים 2', '1f4ac', 'castleSmall']], enTl = null;
+  function enTiles() { // [] until the pages are loaded
+    var T = window.TrollEnPages; if (!T) return [];
+    if (!enTl) {
+      enTl = [];
+      EN_TILES.forEach(function (d) { var lo = T.IDX[d[0]]; if (lo == null || (enTl.length && lo <= enTl[enTl.length - 1].lo)) return; enTl.push({ id: 'enl' + enTl.length, en: true, sub: 'eng', world: d[1], mark: d[2], bld: d[3], lo: enTl.length ? lo : 0, levels: [] }); }); // (a first page that is gone: its tile joins the one before)
+      T.PAGES.forEach(function (pg, i) { var k = enTl.length - 1; while (k > 0 && enTl[k].lo > i) k--; enTl[k].levels.push({ name: pg.title, pg: i }); });
+    }
+    enTl.forEach(function (t) { t.g = state.grade; t.levels.forEach(function (d) { d.g = state.grade; }); }); // a tile of pages belongs to every grade
+    return enTl;
   }
+  function enTileOf(idx) { var r = null; enTiles().forEach(function (t) { if (idx >= t.lo) r = t; }); return r; }
+  function enHere() { return state.en || TrollEnPages.fresh(); }
+  // one house of any tile: is it open, was it won, how many rounds were finished there; the houses of a tile on its map; its newest open house
+  function hOpen(t, lv) { return t.en ? !!t.levels[lv - 1] && TrollEnPages.open(enHere(), state.grade, t.lo + lv - 1) : L.houseOpen(state, t.id, lv); }
+  function hWon(t, lv) { return t.en ? hCount(t, lv) > 0 : L.houseWon(state, t.id, lv); }
+  function hCount(t, lv) { return t.en ? enHere().d[TrollEnPages.PAGES[t.lo + lv - 1].id] || 0 : L.houseCount(state, t.id, lv); }
+  function hSpan(t) { return t.en ? { lo: 1, hi: t.levels.length } : L.span(t, state.grade) || { lo: 1, hi: t.levels.length }; }
+  function hTop(t) { return t.en ? Math.max(1, Math.min(t.levels.length, TrollEnPages.next(enHere(), state.grade) - t.lo + 1)) : state.levels[t.id] || 1; }
   // one page: learn (tap, hear), practise (hear, tap), then the next page. demo: { mode, tap } for the layout checks (#demo&s=en&enp=...)
   function enPage(idx, demo) {
-    var T = TrollEnPages, base = T.PAGES[idx]; if (!base) { enTrack(); return; }
+    var T = TrollEnPages, base = T.PAGES[idx]; if (!base) { curSub = 'eng'; topics(); return; }
+    function toMap(i) { var t = enTileOf(Math.min(i, T.PAGES.length - 1)), my = enTileOf(idx); walkAt.stop = { t: my.id, lv: idx - my.lo + 1 }; region(t.id); } // back to the map of houses: the companion comes from this house
     setMusic('home');
     show(function (el) {
       el.classList.add('enscr');
@@ -10003,7 +9984,7 @@ var TrollModels = (function () {
       var tin = h('div', { class: 'enp-th' }), trollEl = h('div', { class: 'enp-troll' }, h('div', { class: 'enp-tf' }, tin)), bw = h('div', { class: 'enp-bwrap', hidden: '' });
       var nextT = h('span'), nextB = h('button', { class: 'enp-btn', on: { click: function () { sfx.pop(); onNext(); } } }, nextT);
       nextB.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M12,2 L3,8 L12,14 Z" fill="#fff"/></svg>');
-      top.appendChild(iconBtn('back', 'חֲזָרָה', enTrack)); top.appendChild(dots); top.appendChild(h('span', { class: 'enp-pill', text: (idx + 1) + ' · ' + pg.title }));
+      top.appendChild(iconBtn('back', 'חֲזָרָה', function () { toMap(idx); })); top.appendChild(dots); top.appendChild(h('span', { class: 'enp-pill', text: pg.title }));
       [artH, top, askB, bw, trollEl, nextB].forEach(function (x) { wrap.appendChild(x); }); el.appendChild(wrap);
       var W = 0, H = 0, L2 = null, mode = build ? 'build' : 'learn', shown = pg, sel = null, heard = [], heard2 = [], found = null, askI = null, curAsk = null, first = true, busy = false, queue = [], total = 0, doneN = 0, combo = 0, bi = 0, chunks = null, built = 0, fin = false;
       function mood(m) { tin.innerHTML = A.trollSVG(buddySpec(), { mood: m, size: L2.ts }); }
@@ -10054,10 +10035,10 @@ var TrollModels = (function () {
         var en = enS(), was = !!en.d[pg.id], coins = was ? 1 : 5; T.done(en, pg.id);
         state.coins += coins; state.xp += was ? 1 : 3; state = L.updateStreak(state, L.todayStr()); save();
         draw(); mood('cheer'); again(tin, 'hop'); sfx.star(3);
-        nextT.textContent = idx + 1 < T.PAGES.length ? 'לַדַּף הַבָּא' : 'לְכָל הַדַּפִּים'; nextB.hidden = false; nextB.classList.add('go');
+        nextT.textContent = idx + 1 < T.PAGES.length ? 'לַבַּיִת הַבָּא' : 'לַמַּפָּה'; nextB.hidden = false; nextB.classList.add('go');
         wrap.appendChild(h('div', { class: 'enp-rw' }, icon('coin', 's'), h('b', { text: '+' + coins })));
       }
-      function onNext() { if (mode === 'learn') startPractice(); else if (fin) { if (idx + 1 < T.PAGES.length) enPage(idx + 1); else enTrack(); } }
+      function onNext() { if (mode === 'learn') startPractice(); else if (fin) toMap(idx + 1); } // the house is done: the map again, where the next house is open and marked
       // a page of building: the sentence is heard, its tiles wait in a mixed order, the right tile jumps into the strip and is spoken
       function buildStart() {
         var q = pg.items[bi]; chunks = T.chunks(q, g); built = 0;
@@ -10113,12 +10094,12 @@ var TrollModels = (function () {
       }, 300);
     });
   }
-  // layout checks: #demo&g=1&s=en (the path), &endone=12 (so many pages are done), &enp=farm (a page by its id or number), &enm=learn | practice | build | fin, &entap=right | wrong
+  // layout checks: #demo&g=1&s=en (the tiles of English), &ent=3 (the map of the fourth tile of pages), &endone=12 (so many pages are done), &enp=farm (a page by its id or number), &enm=learn | practice | build | fin, &entap=right | wrong
   function enDemo() {
     enLoad().then(function () {
       var T = TrollEnPages, a = /[#&]enp=(\w+)/.exec(hash), dn = /[#&]endone=(\d+)/.exec(hash), i;
       if (dn) { state.en = T.fresh(); for (i = T.START[state.grade]; i < T.START[state.grade] + (+dn[1]) && i < T.PAGES.length; i++) T.done(state.en, T.PAGES[i].id); }
-      if (!a) { enTrack(); return; }
+      if (!a) { curSub = 'eng'; var tl = /[#&]ent=(\d+)/.exec(hash); if (tl) region('enl' + tl[1]); else topics(); return; }
       enPage(/^\d+$/.test(a[1]) ? +a[1] : T.IDX[a[1]], { mode: (/[#&]enm=(\w+)/.exec(hash) || [])[1], tap: (/[#&]entap=(\w+)/.exec(hash) || [])[1] });
     });
   }
@@ -10152,6 +10133,7 @@ var TrollModels = (function () {
   function topics(ch) {
     ch = ch === true;
     if (curSub === 'gift') { if (!ch && L.giftOn(state)) { giftMap(); return; } curSub = 'math'; } // task "gifted"
+    if (curSub === 'eng' && !ch && !window.TrollEnPages && !enBad) { enLoad().then(function () { if (curSub === 'eng') topics(); }, function () { enBad = true; if (curSub === 'eng') topics(); }); return; } // task "enhouses": the tiles of the pages need their file (without it: the older tiles alone)
     setMusic('home');
     show(function (el) {
       el.classList.add('map', 'rmap'); if (ch) el.classList.add('goldmap'); // the topics of the next grade wear gold: harder, and earned
@@ -10162,20 +10144,22 @@ var TrollModels = (function () {
       var box = h('div', { class: 'tmap wmap' }), trail = h('div', { class: 'mtrail', 'aria-hidden': 'true' }), items = [];
       mapDeco(box); box.appendChild(trail);
       var mine = ch ? L.challengeFor(state, curSub) : L.topicsFor(state, curSub), shown = L.TOPICS.filter(function (t) { return mine.indexOf(t.id) >= 0; });
+      var ent = !ch && curSub === 'eng' ? enTiles() : []; shown = ent.concat(shown); // task "enhouses": the tiles of the pages first, in their order, then the older tiles of English
       // what is seen of a region without reading: a pip for each house (filled by its finished stages), a flag when its
       // bridge was crossed (a region without a bridge mission: when every house is finished)
       var info = shown.map(function (t) {
-        var sp = L.span(t, state.grade) || { lo: 1, hi: t.levels.length }, hs = [], lv, got = 0, full = true, boss = false, bdone = true, seen = {};
+        var sp = hSpan(t), hs = [], lv, got = 0, full = true, boss = false, bdone = true, seen = {};
         for (lv = sp.lo; lv <= sp.hi; lv++) {
-          var won = L.houseWon(state, t.id, lv), n = won ? 3 : L.houseCount(state, t.id, lv) ? 1 : 0, g = t.levels[lv - 1].g; // a pip: full = won, a third = played
+          var won = hWon(t, lv), n = won ? 3 : hCount(t, lv) ? 1 : 0, g = t.levels[lv - 1].g; // a pip: full = won, a third = played
           hs.push(n); got += n; if (!won) full = false;
-          if (!seen[g] && g <= 4 && !t.levels[lv - 1].enr && L.bossLevels(t.id, g).length) { seen[g] = true; boss = true; if (!L.bossDone(state, t.id, g)) bdone = false; }
+          if (!t.en && !seen[g] && g <= 4 && !t.levels[lv - 1].enr && L.bossLevels(t.id, g).length) { seen[g] = true; boss = true; if (!L.bossDone(state, t.id, g)) bdone = false; }
         }
-        return { hs: hs, got: got, full: full, flag: boss ? bdone : full, ready: readyBoss(t.id) > 0 };
+        return { hs: hs, got: got, full: full, flag: boss ? bdone : full, ready: !t.en && readyBoss(t.id) > 0 };
       });
       // the recommended region: the one of the next step when it is on this map; otherwise the first region that is not finished
       var gopen = !ch && L.challengeOpen(state, curSub), nx = ch ? null : L.nextStep(state), recId = null;
       if (nx && nx.sub === curSub) recId = nx.challenge ? (gopen ? 'gate' : null) : mine.indexOf(nx.topic) >= 0 ? nx.topic : null;
+      if (ent.length) { var enx = TrollEnPages.next(enHere(), state.grade); ent.forEach(function (t) { if (enx >= t.lo && enx < t.lo + t.levels.length) recId = t.id; }); } // the tile of the next page, while a page is left
       if (!recId) shown.forEach(function (t, i) { if (!recId && !(info[i].flag && info[i].full)) recId = t.id; });
       function node(cls, id, ico, label, extra, reached, go) {
         var isRec = recId === id;
@@ -10222,23 +10206,24 @@ var TrollModels = (function () {
       el.classList.add('map', 'rmap'); if (t.g > state.grade) el.classList.add('goldmap');
       el.appendChild(topBar(true, function () { topics(t.g !== state.grade); }));
       el.appendChild(h('h2', { class: 'h2', text: t.world }));
-      var msg = h('div', { class: 'banner rmsg', text: state.intro[t.id] ? 'בַּחֲרִי בַּיִת בַּמַּפָּה' : 'הִגַּעְתְּ אֶל ' + t.world + '! הַקִּישִׁי עַל בַּיִת כְּדֵי לְשַׂחֵק' });
-      if (!state.intro[t.id]) { state.intro[t.id] = true; save(); }
+      var msg = h('div', { class: 'banner rmsg', text: t.en || state.intro[t.id] ? 'בַּחֲרִי בַּיִת בַּמַּפָּה' : 'הִגַּעְתְּ אֶל ' + t.world + '! הַקִּישִׁי עַל בַּיִת כְּדֵי לְשַׂחֵק' });
+      if (!t.en && !state.intro[t.id]) { state.intro[t.id] = true; save(); }
       function say(text) { msg.textContent = text; restart(msg, 'pop'); }
       var tr0 = trailItems(t), sp = tr0.sp, win = tr0.win, real = tr0.real, items = tr0.items; // the stops of the trail, in order
       // The recommended step: the one the home button offers when it is on this map; otherwise (another topic is next, or this
       // is a map of the next grade) the frontier of this map by the same order: newest open house, earlier unfinished houses, bridge.
       function frontier() {
-        function first(lv) { return L.houseOpen(state, t.id, lv) && !L.houseWon(state, t.id, lv) ? { topic: t.id, level: lv } : null; }
-        var top = Math.max(sp.lo, Math.min(sp.hi, state.levels[t.id] || 1)), lv, r = first(top);
+        function first(lv) { return hOpen(t, lv) && !hWon(t, lv) ? { topic: t.id, level: lv } : null; }
+        var top = Math.max(sp.lo, Math.min(sp.hi, hTop(t))), lv, r = t.en ? (hTop(t) === TrollEnPages.next(enHere(), state.grade) - t.lo + 1 ? first(top) : null) : first(top); // (a tile of pages: the next page of the path when it is here; otherwise the first page that was not practised)
         for (lv = sp.lo; !r && lv < top; lv++) r = first(lv);
         items.forEach(function (it) { if (!r && it.boss && L.bossReady(state, t.id, it.boss)) r = { topic: t.id, boss: it.boss }; });
-        return r || (L.houseOpen(state, t.id, top) ? { topic: t.id, level: top } : null); // everything is won: one more round of the newest house
+        return r || first(top) || (hOpen(t, top) ? { topic: t.id, level: top } : null); // everything is won: one more round of the newest house
       }
-      var nx = t.g === state.grade ? L.nextStep(state) : null, rec = nx && !nx.challenge && nx.topic === t.id ? nx : frontier();
+      var nx = !t.en && t.g === state.grade ? L.nextStep(state) : null, rec = nx && !nx.challenge && nx.topic === t.id ? nx : frontier();
 
       var slot = h('div', { class: 'mslot' }), box = h('div', { class: 'tmap' }), trail = h('div', { class: 'mtrail', 'aria-hidden': 'true' });
-      var parb = h('button', { class: 'parb', 'aria-label': 'לַהוֹרִים: בָּתִּים פְּתוּחִים', on: { click: function () { sfx.tap(); openParents(t, sp, real); } } }, icon('gear', 'm'), h('span', { text: 'הוֹרִים' }));
+      function play(c) { if (t.en) { walkAt.stop = { t: t.id, lv: c.level }; enPage(t.levels[c.level - 1].pg); } else startRound(t.id, c); } // a house of pages opens its page: learning, then practice
+      var parb = t.en ? null : h('button', { class: 'parb', 'aria-label': 'לַהוֹרִים: בָּתִּים פְּתוּחִים', on: { click: function () { sfx.tap(); openParents(t, sp, real); } } }, icon('gear', 'm'), h('span', { text: 'הוֹרִים' }));
       mapDeco(box);
       box.appendChild(trail);
 
@@ -10248,7 +10233,7 @@ var TrollModels = (function () {
         if (!rec) return;
         var fresh = !state.rounds && !state.stars && !state.last;
         slot.appendChild(h('button', { class: 'btn mgo', 'data-next': t.id + (rec.boss ? '-boss' : '-' + rec.level), on: { click: function () {
-          sfx.pop(); WK.go(-1, function () { startRound(t.id, rec.boss ? { boss: rec.boss } : { level: rec.level }); }); // task "mapwalk": the companion walks to the recommended house first
+          sfx.pop(); WK.go(-1, function () { play(rec.boss ? { boss: rec.boss } : { level: rec.level }); }); // task "mapwalk": the companion walks to the recommended house first
         } } }, h('span', { class: 'ntxt' }, h('b', { text: fresh ? 'מַתְחִילִים' : 'מַמְשִׁיכִים' }),
           h('small', { text: rec.boss ? 'מְשִׂימַת הַגֶּשֶׁר' : t.levels[rec.level - 1].name })), h('span', { class: 'ngo', 'aria-hidden': 'true' }, icon('next', 'm'))));
       }
@@ -10263,7 +10248,7 @@ var TrollModels = (function () {
         });
         else b.addEventListener('click', function () {
           if (it.far) { restart(b, 'shake'); sfx.wrong(); say('הַבַּיִת הַזֶּה יִפָּתַח אַחֲרֵי סִבּוּב מֻצְלָח בַּבַּיִת שֶׁלְּפָנָיו'); WK.no(ix); return; }
-          sfx.pop(); WK.go(ix, function () { startRound(t.id, { level: it.lv }); }); // one tap: a round of this house
+          sfx.pop(); WK.go(ix, function () { play({ level: it.lv }); }); // one tap: a round of this house
         });
         it.el = b; box.appendChild(b);
       });

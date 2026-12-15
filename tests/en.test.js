@@ -207,9 +207,27 @@ t('the game: the files are loaded only when English is opened, the service worke
   const sw = require('../sw.js'), files = ['kit.js'].concat(EnKit.FILES.map(f => 'kit-' + f + '.js'), ['page.js', 'pages.js']);
   files.forEach(f => { assert(sw.OPTIONAL.indexOf('assets/en/' + f) >= 0, f + ' is in the list of the service worker'); assert(!new RegExp('<script[^>]*src="assets/en/' + f).test(html), f + ' is not loaded with the page'); assert(fs.existsSync(path.join(root, 'assets/en', f))); });
   assert.strictEqual(fs.readdirSync(path.join(root, 'assets/en')).filter(f => /\.js$/.test(f)).sort().join(), files.slice().sort().join(), 'every file of assets/en is listed');
-  assert(/function openSub\(x\) \{ curSub = x; if \(x === 'eng'\) enTrack\(\); else topics\(\); \}/.test(html));
+  assert(/function openSub\(x\) \{ curSub = x; topics\(\); \}/.test(html) && !/enTrack|enmore|enlist|enpg/.test(html), 'English opens the same screen of tiles as every subject; the path of cards is gone');
   assert.strictEqual((html.match(/openSub\(x\)/g) || []).length, 3, 'the tile of the camp and the card of the subjects open the track');
-  assert(/class: 'enmore'[^\n]*curSub = 'eng'; topics\(\);/.test(html), 'the second door: the houses of English');
   assert(!/state\.stars[^\n]*enS\(\)|enS\(\)[^\n]*state\.stars/.test(html) && /state\.coins \+= coins; state\.xp \+= was \? 1 : 3;/.test(html), 'a modest thank-you, no stars');
+});
+t('the pages are houses: every page stands in one tile, in the order of the path; a tile has at most ten houses and a name with its points', () => {
+  const m = /var EN_TILES = (\[\[[\s\S]*?\]\]), enTl/.exec(html); assert(m, 'index.html has no EN_TILES'); const defs = vm.runInNewContext(m[1]);
+  const pics = /var PICS = '([^']+)'/.exec(html)[1].split(','), cut = defs.map(d => T.IDX[d[0]]);
+  assert.strictEqual(cut[0], 0); cut.forEach((c, i) => { assert(Number.isInteger(c), 'no page ' + defs[i][0]); if (i) assert(c > cut[i - 1], defs[i][0]); const size = (cut[i + 1] || PAGES.length) - c; assert(size >= 4 && size <= 10, defs[i][1] + ' has ' + size + ' houses'); });
+  assert.strictEqual(new Set(defs.map(d => d[1])).size, defs.length, 'no two tiles with one name');
+  defs.forEach(d => { assert(/[\u05d0-\u05ea]/.test(d[1]) && /[\u05b0-\u05c7]/.test(d[1]), d[1]); assert(pics.indexOf(d[2]) >= 0, 'the landmark ' + d[2] + ' has a 3D model'); assert(/^(house1|house2|houseAlt1|tower|towerSmall|castleSmall)$/.test(d[3]), d[3]); });
+  for (let g = 1; g <= 4; g++) assert(cut.some((c, i) => T.START[g] >= c && T.START[g] < (cut[i + 1] || PAGES.length)));
+  console.log('   ' + defs.length + ' tiles of ' + cut.map((c, i) => (cut[i + 1] || PAGES.length) - c).join(', ') + ' houses; the grades begin in tiles ' + [1, 2, 3, 4].map(g => cut.filter(c => c <= T.START[g]).length).join(', '));
+});
+
+t('a house of pages keeps nothing outside the field en: no stars, no levels, no counts; the tiles are no topics of the game', () => {
+  assert(!L.TOPICS.some(tp => /^enl/.test(tp.id)), 'the tiles of the pages are not among the topics');
+  const s0 = L.newState(2); ['levels', 'hists', 'recent', 'prog', 'cnt', 'intro'].forEach(k => { if (s0[k]) assert(!Object.keys(s0[k]).some(x => /^enl/.test(x)), k); });
+  assert(/function hWon\(t, lv\) \{ return t\.en \? hCount\(t, lv\) > 0 : L\.houseWon\(state, t\.id, lv\); \}/.test(html) && /function hCount\(t, lv\) \{ return t\.en \? enHere\(\)\.d\[TrollEnPages\.PAGES\[t\.lo \+ lv - 1\]\.id\] \|\| 0 : /.test(html), 'a page that was practised (en.d) is a house that was won; its badge counts the times');
+  assert(/function hOpen\(t, lv\) \{ return t\.en \? !!t\.levels\[lv - 1\] && TrollEnPages\.open\(enHere\(\), state\.grade, t\.lo \+ lv - 1\) : /.test(html), 'a house is open by the rule of the path');
+  assert(/if \(t\.en\) \{ walkAt\.stop = \{ t: t\.id, lv: c\.level \}; enPage\(t\.levels\[c\.level - 1\]\.pg\); \} else startRound\(t\.id, c\);/.test(html), 'a house of pages opens its page, any other house its round');
+  const ui = html.slice(html.indexOf('function enPage(idx, demo)'), html.indexOf('function enDemo()'));
+  assert(!/state\.(stars|prog|levels|cnt|hists|ss)\b/.test(ui), 'a page touches none of the counts of the houses');
 });
 console.log('all ' + n + ' passed (en)');
