@@ -249,11 +249,13 @@ EnKit.ext('things', function (T) {
   add('top', 'short', function () { var c = '#ff5a8a'; return sd(50, 16, 92, 3) + '<g transform="rotate(10 50 50)">' + r(47, 8, 6, 22, 3, YEL) + p('M18,38 Q50,22 82,38 Q76,60 50,90 Q24,60 18,38 Z', c) + p('M24,46 Q50,56 76,46', BLU, { f: 'none', w: 6 }) + p('M30,58 Q50,68 70,58', YEL, { f: 'none', w: 5 }) + hl(34, 38, 8, 3, -14, .5) + '</g>'; });
   add('wig', 'short', function () { var c = '#ff7a3c'; return sd(50, 28) + r(46, 70, 8, 16, 2, GRY) + e(50, 88, 20, 4.6, GRY) + e(50, 54, 13, 17, '#f3e6d6') + T.puff([[30, 40, 14], [70, 40, 14], [50, 26, 17], [24, 60, 11], [76, 60, 11], [38, 30, 13], [62, 30, 13]], c) + '<g fill="' + tone(c, .3) + '" opacity=".7"><circle cx="42" cy="22" r="5"/><circle cx="28" cy="36" r="3.6"/></g>'; });
   add('hut', 'short', function () { var c = '#e0b56a'; return sd(50, 38) + r(22, 50, 56, 40, 4, c) + ln('M32,52 v36 M44,52 v36 M68,52 v36', tone(c, -.26), 1.8, .7) + p('M8,54 L50,14 L92,54 Z', '#c98a3a') + ln('M26,44 l8,8 M40,32 l8,18 M60,32 l-8,18 M74,44 l-8,8', tone('#c98a3a', -.3), 2) + r(44, 62, 14, 28, 6, '#6e4526'); });
-  add('bun', 'short', function () { var c = '#e39a45', L = '#f6d79a', s = '', k, a;
-    function pt(a, k) { a *= Math.PI / 180; return n1(52 + 28 * k * Math.cos(a)) + ',' + n1(56 + 18 * k * Math.sin(a)); }
-    for (k = 0; k < 5; k++) { a = k * 72 - 100; s += 'M52,54 Q' + pt(a, .6) + ' ' + pt(a + 46, 1) + ' '; }
-    return sd(50, 40) + e(24, 57, 17, 13, L) + p('M7,57 C7,41 16,38 24,38 C33,38 41,42 41,57 C36,65 12,65 7,57 Z', c) + ln('M15,47 Q24,42 33,48', tone(c, -.3), 4, .5) + ln('M15,47 Q24,42 33,48', '#fff0cf', 2.4) +
-      e(52, 66, 36, 20, L) + p('M16,66 C16,42 34,36 52,36 C70,36 88,42 88,66 C80,81 24,81 16,66 Z', c) + ln(s, tone(c, -.3), 4.2, .5) + ln(s, '#fff0cf', 2.4) + hl(33, 48, 8, 3.4, -26, .5);
+  // a bun: a whole round roll with sesame seeds, and behind it a roll cut open, so the white soft bread shows (Yaniv, 15.12.2026: the roll alone was not clear)
+  add('bun', 'short', function () { var c = '#e0933c', W = '#fff1cf', s = '', i, q = [[30, 47, -30], [42, 43, 10], [54, 46, 40], [24, 56, -60], [37, 54, -10], [49, 55, 25], [60, 56, 60], [44, 62, 0], [31, 63, -25], [56, 64, 30]];
+    for (i = 0; i < q.length; i++) s += '<ellipse cx="' + q[i][0] + '" cy="' + q[i][1] + '" rx="3" ry="1.5" transform="rotate(' + q[i][2] + ' ' + q[i][0] + ' ' + q[i][1] + ')"/>';
+    return sd(52, 42) +
+      '<g transform="translate(-6 -9) scale(1.06)">' + p('M52,50 C52,68 60,76 74,76 C88,76 96,68 96,50 Z', c) + e(74, 50, 22, 9.5, W, { s: tone(c, -.3) }) + '<g fill="' + tone(W, -.14) + '"><ellipse cx="66" cy="49" rx="2.6" ry="1.4"/><ellipse cx="76" cy="46" rx="2" ry="1.1"/><ellipse cx="82" cy="52" rx="2.8" ry="1.4"/><ellipse cx="72" cy="54" rx="2" ry="1.1"/><ellipse cx="88" cy="48" rx="1.8" ry="1"/></g></g>' +
+      p('M8,64 C8,46 24,36 42,36 C60,36 76,46 76,64 C76,78 60,86 42,86 C24,86 8,78 8,64 Z', c) + ln('M13,72 C24,82 60,82 71,72', tone(c, .35), 3, .55) +
+      '<g fill="' + W + '" stroke="' + tone(c, -.3) + '" stroke-width=".8">' + s + '</g>' + hl(26, 48, 9, 3.6, -30, .5);
   });
   add('ink', 'short', function () { var c = '#34406e'; return sd(46, 28) + p('M24,50 Q24,42 34,42 H58 Q68,42 68,50 V82 Q68,90 60,90 H32 Q24,90 24,82 Z', '#dfe7f2') + p('M26,62 H66 V82 Q66,88 60,88 H32 Q26,88 26,82 Z', c, { n: 1 }) + r(34, 30, 24, 13, 3, DRK) + r(32, 60, 28, 16, 2, WHT, { w: 1.4 }) + p('M46,64 q-5,6 0,9 q5,-3 0,-9 z', c, { n: 1 }) + p('M88,12 C72,22 64,40 62,56 L66,58 C74,46 86,32 88,12 Z', WHT, { w: 1.8 }) + ln('M64,57 L58,70', DRK, 2) + hl(30, 56, 2.4, 8, 0, .6); });
 });
