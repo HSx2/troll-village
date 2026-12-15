@@ -3,41 +3,48 @@ EnKit.ext('people', function (T) {
   'use strict';
   var add = T.add, p = T.p, e = T.e, ci = T.ci, r = T.r, ln = T.ln, hl = T.hl, sd = T.sd, ey = T.ey, bl = T.bl, sm = T.sm, puff = T.puff, tone = T.tone, ol = T.ol, G = T.G, def = T.def, n1 = T.n1, g = T.g, wheel = T.wheel, face = T.face, leaf = T.leaf, tl = T.tl, C = T.C, COL = T.COL,
     INK = C.INK, DEEP = C.DEEP, RED = C.RED, ORG = C.ORG, YEL = C.YEL, GRN = C.GRN, DGR = C.DGR, BLU = C.BLU, SKY = C.SKY, PUR = C.PUR, PNK = C.PNK, BRN = C.BRN, DBR = C.DBR, TAN = C.TAN, CRM = C.CRM, WHT = C.WHT, GRY = C.GRY, DRK = C.DRK;
-  // q: H the height in units, skin, hair, kind (short | long | bun | pig | curly | side | baby), top, dress (1: a dress), legs, shoes, glasses, mo (a moustache)
+  // q: H the height in units, skin, hair, kind (short | long | bun | pig | curly | side | baby), top, dress (1: a dress), legs, shoes, glasses, mo (a moustache),
+  //    ad (1: a grown-up: a smaller head on a neck, wider shoulders, longer legs, a nose and brows; a child keeps the big round head), collar (a colour), belt (a colour)
   function person(q) {
-    var H = q.H || 82, top = 92 - H, hr = q.hr || 15, hy = top + hr + 2, ty = hy + hr - 3, by = q.dress ? 92 - 16 : ty + (88 - ty) * .56, s = sd(50, 20), hw = q.dress ? 19 : 14.5, S = q.skin || '#ffd3ae', HC = q.hair || DBR, T = q.top || BLU, Lc = q.legs || '#4a5a8a';
+    var ad = q.ad, H = q.H || 82, top = 92 - H, hr = q.hr || (ad ? 12.5 : 15), hy = top + hr + 2, nk = ad ? 3 : 0, ty = hy + hr - 3 + nk, by = q.dress ? 92 - (ad ? 20 : 16) : ty + (88 - ty) * (ad ? .5 : .56), s = sd(50, ad ? 22 : 20), hw = q.dress ? (ad ? 18 : 19) : (ad ? 13.5 : 14.5), sw = ad ? 13.5 : 12, S = q.skin || '#ffd3ae', HC = q.hair || DBR, T = q.top || BLU, Lc = q.legs || '#4a5a8a', al = ad ? 29 : 26, ex = ad ? 5 : 6, er = ad ? 2.1 : 2.4;
+    function arm(d, c) { var a = 'M' + (50 + d * sw) + ',' + (ty + 5) + ' C' + (50 + d * (sw + 8)) + ',' + (ty + 8) + ' ' + (50 + d * (sw + 10)) + ',' + (ty + al - 6) + ' ' + (50 + d * (sw + 8)) + ',' + (ty + al); return p(a, T, { f: 'none', s: ol(T), w: 9.4 }) + ln(a, c, 5.4); }
     if (q.kind === 'long') s += p('M' + (50 - hr - 3) + ',' + hy + ' C' + (50 - hr - 6) + ',' + (hy + 26) + ' ' + (50 - hr) + ',' + (hy + 30) + ' 50,' + (hy + 30) + ' C' + (50 + hr) + ',' + (hy + 30) + ' ' + (50 + hr + 6) + ',' + (hy + 26) + ' ' + (50 + hr + 3) + ',' + hy + ' Z', HC);
-    // legs and shoes
+    // legs and shoes (a shoe has a sole)
     s += r(40.5, n1(by - 3), 8, n1(90 - by), 3.6, q.dress || q.bare ? S : Lc) + r(51.5, n1(by - 3), 8, n1(90 - by), 3.6, q.dress || q.bare ? S : Lc);
-    s += e(43, 89.5, 7, 3.6, q.shoes || DRK) + e(57, 89.5, 7, 3.6, q.shoes || DRK);
-    // arms, then the body over the shoulders
-    s += p('M' + (50 - 12) + ',' + (ty + 5) + ' C' + (50 - 20) + ',' + (ty + 8) + ' ' + (50 - 22) + ',' + (ty + 20) + ' ' + (50 - 20) + ',' + (ty + 26), T, { f: 'none', s: ol(T), w: 9.4 }) + ln('M' + (50 - 12) + ',' + (ty + 5) + ' C' + (50 - 20) + ',' + (ty + 8) + ' ' + (50 - 22) + ',' + (ty + 20) + ' ' + (50 - 20) + ',' + (ty + 26), T, 5.4);
-    s += p('M' + (50 + 12) + ',' + (ty + 5) + ' C' + (50 + 20) + ',' + (ty + 8) + ' ' + (50 + 22) + ',' + (ty + 20) + ' ' + (50 + 20) + ',' + (ty + 26), T, { f: 'none', s: ol(T), w: 9.4 }) + ln('M' + (50 + 12) + ',' + (ty + 5) + ' C' + (50 + 20) + ',' + (ty + 8) + ' ' + (50 + 22) + ',' + (ty + 20) + ' ' + (50 + 20) + ',' + (ty + 26), tone(T, -.12), 5.4);
-    s += ci(50 - 20, n1(ty + 28), 4, S, { w: 2 }) + ci(50 + 20, n1(ty + 28), 4, S, { w: 2 });
-    s += p('M' + (50 - 12) + ',' + (ty + 2) + ' Q50,' + (ty - 3) + ' ' + (50 + 12) + ',' + (ty + 2) + ' L' + (50 + hw) + ',' + n1(by) + ' Q50,' + n1(by + 4) + ' ' + (50 - hw) + ',' + n1(by) + ' Z', T);
+    s += e(43, 89.5, 7, 3.6, q.shoes || DRK) + e(57, 89.5, 7, 3.6, q.shoes || DRK) + ln('M37.6,91.4 h10.8 M51.6,91.4 h10.8', tone(q.shoes || DRK, -.35), 1.4, .7);
+    // arms, the neck, then the body over the shoulders
+    s += arm(-1, T) + arm(1, tone(T, -.12)) + ci(50 - sw - 8, n1(ty + al + 2), 4, S, { w: 2 }) + ci(50 + sw + 8, n1(ty + al + 2), 4, S, { w: 2 });
+    if (ad) s += r(45.6, n1(hy + hr - 4), 8.8, nk + 7, 2.4, tone(S, -.06), { w: 2 });
+    s += p('M' + (50 - sw) + ',' + (ty + 2) + ' Q50,' + (ty - 3) + ' ' + (50 + sw) + ',' + (ty + 2) + ' L' + (50 + hw) + ',' + n1(by) + ' Q50,' + n1(by + 4) + ' ' + (50 - hw) + ',' + n1(by) + ' Z', T);
+    // the clothes: a neckline or a collar, a waist and a hem on a dress, a belt on trousers
+    if (q.collar) s += p('M' + 43.6 + ',' + (ty + .4) + ' L50,' + (ty + 7) + ' L' + 56.4 + ',' + (ty + .4) + ' L' + 58.6 + ',' + (ty + 5.6) + ' L50,' + (ty + 9.4) + ' L' + 41.4 + ',' + (ty + 5.6) + ' Z', q.collar, { w: 1.4 });
+    else s += p('M44.4,' + (ty + .2) + ' Q50,' + (ty + 7.4) + ' 55.6,' + (ty + .2) + ' Q50,' + (ty - 1.6) + ' 44.4,' + (ty + .2) + ' Z', S, { w: 1.4 });
+    if (q.dress) s += ln('M' + n1(50 - sw - 1.2) + ',' + n1(ty + (by - ty) * .44) + ' Q50,' + n1(ty + (by - ty) * .44 + 3) + ' ' + n1(50 + sw + 1.2) + ',' + n1(ty + (by - ty) * .44), tone(T, -.28), 2.2, .8) + ln('M' + n1(50 - hw + 2) + ',' + n1(by - 3) + ' Q50,' + n1(by + .6) + ' ' + n1(50 + hw - 2) + ',' + n1(by - 3), tone(T, .5), 2, .8);
+    else if (q.belt) s += ln('M' + n1(50 - hw + 1.6) + ',' + n1(by - 1.6) + ' Q50,' + n1(by + 1.8) + ' ' + n1(50 + hw - 1.6) + ',' + n1(by - 1.6), q.belt, 3) + r(48, n1(by - 2), 4, 3.6, .8, YEL, { w: 1 });
     if (q.deco) s += q.deco(ty, by);
     // the head
-    s += ci(50 - hr + .5, hy + 2, 3.6, S, { w: 2 }) + ci(50 + hr - .5, hy + 2, 3.6, S, { w: 2 }) + ci(50, hy, hr, S);
+    s += ci(50 - hr + .5, hy + 2, ad ? 3 : 3.6, S, { w: 2 }) + ci(50 + hr - .5, hy + 2, ad ? 3 : 3.6, S, { w: 2 }) + ci(50, hy, hr, S);
     var cap = 'M' + (50 - hr - .6) + ',' + (hy + 1) + ' C' + (50 - hr - 2) + ',' + (hy - hr - 6) + ' ' + (50 + hr + 2) + ',' + (hy - hr - 6) + ' ' + (50 + hr + .6) + ',' + (hy + 1) + ' C' + (50 + hr - 5) + ',' + (hy - 9) + ' ' + (50 + 4) + ',' + (hy - 10) + ' ' + (50 - 2) + ',' + (hy - 8) + ' C' + (50 - 8) + ',' + (hy - 6) + ' ' + (50 - hr + 2) + ',' + (hy - 5) + ' ' + (50 - hr - .6) + ',' + (hy + 1) + ' Z';
-    if (q.kind === 'bun') s += ci(50, hy - hr - 4, 7, HC);
+    if (q.kind === 'bun') s += ci(50, hy - hr - 4, ad ? 6 : 7, HC);
     if (q.kind === 'pig') s += ci(50 - hr - 3, hy - 4, 6.4, HC) + ci(50 + hr + 3, hy - 4, 6.4, HC) + ci(50 - hr + 2, hy - 6, 2.2, RED, { f: RED, n: 1 }) + ci(50 + hr - 2, hy - 6, 2.2, RED, { f: RED, n: 1 });
     if (q.kind === 'curly') s += puff([[50 - 12, hy - 9, 7], [50 - 4, hy - 14, 7.6], [50 + 6, hy - 14, 7.6], [50 + 13, hy - 8, 7], [50 - 15, hy - 1, 5], [50 + 16, hy, 5]], HC);
     else if (q.kind === 'side') s += p('M' + (50 - hr - 1) + ',' + (hy + 3) + ' q-3,-12 5,-14 q-1,8 -1,14 z', HC, { w: 2 }) + p('M' + (50 + hr + 1) + ',' + (hy + 3) + ' q3,-12 -5,-14 q1,8 1,14 z', HC, { w: 2 });
     else if (q.kind === 'baby') s += ln('M50,' + (hy - hr) + ' q-6,-7 1,-9 q5,0 3,5', HC, 2.6);
-    else s += p(cap, HC);
+    else s += p(cap, HC) + ln('M' + (50 - hr + 4) + ',' + (hy - hr + 3.4) + ' q' + n1(hr * .5) + ',-4 ' + n1(hr * 1.1) + ',-1.6', tone(HC, .45), 1.8, .6);
     if (q.hat) s += q.hat(hy, hr);
-    s += ey(50 - 6, hy + 1, 2.4) + ey(50 + 6, hy + 1, 2.4) + bl(50 - 10, hy + 6.5, 3.2) + bl(50 + 10, hy + 6.5, 3.2) + (q.mo ? p('M' + (50 - 7) + ',' + (hy + 7) + ' q7,-4 14,0 q-7,4 -14,0 z', HC, { w: 1.4 }) : sm(50, hy + 7, 3.6));
-    if (q.nose) s += ln('M50.6,' + (hy + 1.6) + ' q2.6,3 -.6,4.2', tone(S, -.34), 1.5);
-    if (q.glasses) s += '<g fill="#fff" fill-opacity=".35" stroke="' + INK + '" stroke-width="1.8"><circle cx="44" cy="' + (hy + 1) + '" r="5"/><circle cx="56" cy="' + (hy + 1) + '" r="5"/></g>' + ln('M49,' + (hy + 1) + ' h2', INK, 1.8);
-    return s + hl(50 - 6, hy - 8, 4, 2, -20, .4);
+    s += ey(50 - ex, hy + 1, er) + ey(50 + ex, hy + 1, er) + bl(50 - ex - 4, hy + 6.5, ad ? 2.6 : 3.2) + bl(50 + ex + 4, hy + 6.5, ad ? 2.6 : 3.2) + (q.mo ? p('M' + (50 - 7) + ',' + (hy + 6.6) + ' q7,-4 14,0 q-7,4 -14,0 z', HC, { w: 1.4 }) : sm(50, hy + (ad ? 6.6 : 7), ad ? 3.2 : 3.6));
+    if (ad && !q.glasses) s += ln('M' + (50 - ex - 2.6) + ',' + (hy - 3.4) + ' q2.6,-1.6 5.2,0 M' + (50 + ex - 2.6) + ',' + (hy - 3.4) + ' q2.6,-1.6 5.2,0', tone(HC, -.1), 1.5, .85);
+    if (q.nose || ad) s += ln('M50.6,' + (hy + 1.6) + ' q2.4,2.6 -.6,3.8', tone(S, -.34), 1.4);
+    if (q.glasses) s += '<g fill="#fff" fill-opacity=".35" stroke="' + INK + '" stroke-width="1.6"><circle cx="' + (50 - ex) + '" cy="' + (hy + 1) + '" r="4.4"/><circle cx="' + (50 + ex) + '" cy="' + (hy + 1) + '" r="4.4"/></g>' + ln('M' + (50 - ex + 4.4) + ',' + (hy + 1) + ' h' + n1(ex * 2 - 8.8), INK, 1.6);
+    return s + hl(50 - 6, hy - hr + 6, 4, 2, -20, .4);
   }
   var FAM = {
-    mother: { H: 80, kind: 'long', hair: '#7a3f22', top: '#ff7aa8', dress: 1, shoes: '#c93a6c' },
-    father: { H: 86, kind: 'short', hair: '#3f2d24', top: '#3f8fe8', legs: '#3e4a78', mo: 0 },
+    mother: { ad: 1, H: 84, kind: 'long', hair: '#7a3f22', top: '#ff7aa8', dress: 1, shoes: '#c93a6c' },
+    father: { ad: 1, H: 90, kind: 'short', hair: '#3f2d24', top: '#3f8fe8', legs: '#3e4a78', collar: '#ffffff', belt: '#5a3a22' },
     sister: { H: 62, kind: 'pig', hair: '#7a3f22', top: '#ffd23f', dress: 1, shoes: RED },
     brother: { H: 64, kind: 'short', hair: '#3f2d24', top: GRN, legs: '#3f8fe8', bare: 0, shoes: '#ffffff' },
-    grandmother: { H: 76, kind: 'bun', hair: '#d9dbe6', top: PUR, dress: 1, glasses: 1, shoes: '#6a4fb0' },
-    grandfather: { H: 80, kind: 'side', hair: '#d9dbe6', top: '#e9785c', legs: '#6e5a4a', glasses: 1, mo: 1 },
+    grandmother: { ad: 1, H: 80, kind: 'bun', hair: '#d9dbe6', top: PUR, dress: 1, glasses: 1, shoes: '#6a4fb0' },
+    grandfather: { ad: 1, H: 84, kind: 'side', hair: '#d9dbe6', top: '#e9785c', legs: '#6e5a4a', glasses: 1, mo: 1, collar: '#ffffff', belt: '#4a3a30' },
     girl: { H: 66, kind: 'long', hair: '#3f2d24', top: '#ff7aa8', dress: 1, shoes: PUR },
     boy: { H: 66, kind: 'curly', hair: '#a9703f', top: ORG, legs: '#3f8fe8' }
   };
@@ -66,7 +73,7 @@ EnKit.ext('people', function (T) {
   // ---- more objects are added below this line ----
   // ---- people at work: the same figure with a hat and a mark of the job ----
   function capHat(c, badge) { return function (hy, hr) { return p('M' + (50 - hr - 1) + ',' + (hy - 5) + ' C' + (50 - hr) + ',' + (hy - hr - 12) + ' ' + (50 + hr) + ',' + (hy - hr - 12) + ' ' + (50 + hr + 1) + ',' + (hy - 5) + ' Z', c) + r(50 - hr - 4, hy - 9, hr * 2 + 8, 6, 3, tone(c, -.25)) + (badge ? ci(50, hy - 15, 3.6, badge, { w: 1.4 }) : ''); }; }
-  function job(name, q) { add(name, 'jobs', function () { return person(q); }); }
+  function job(name, q) { q.ad = 1; add(name, 'jobs', function () { return person(q); }); }
   job('teacher', { H: 82, kind: 'bun', hair: '#7a3f22', top: '#3fbf9a', dress: 1, glasses: 1, shoes: '#2f8a66', deco: function (ty) { return r(62, ty + 14, 15, 19, 2, RED, { w: 1.8 }) + r(65, ty + 18, 9, 5, 1, WHT, { n: 1 }); } });
   job('doctor', { H: 84, kind: 'short', hair: '#3f2d24', top: '#ffffff', legs: '#4fb0f0', shoes: '#ffffff', deco: function (ty) { return ln('M43,' + (ty + 2) + ' C40,' + (ty + 16) + ' 60,' + (ty + 16) + ' 57,' + (ty + 2), '#4a4260', 2.2) + ci(50, ty + 18, 3.4, GRY, { w: 1.6 }) + p('M56,' + (ty + 20) + ' h5 v-3 h3 v3 h3 v3 h-3 v3 h-3 v-3 h-5 z', RED, { n: 1 }); } });
   job('nurse', { H: 80, kind: 'long', hair: '#f2b544', top: '#bfe6ff', dress: 1, shoes: '#ffffff', hat: function (hy, hr) { return p('M38,' + (hy - hr + 2) + ' L40,' + (hy - hr - 9) + ' H60 L62,' + (hy - hr + 2) + ' Z', WHT, { w: 2 }) + p('M48,' + (hy - hr - 5) + ' h4 v2 h2 v3 h-2 v2 h-4 v-2 h-2 v-3 h2 z', RED, { n: 1 }); } });
