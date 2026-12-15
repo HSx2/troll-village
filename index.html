@@ -6,7 +6,7 @@
 <title>עולם הטרולים</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#7fdcff">
-<meta name="version" content="1.9.0">
+<meta name="version" content="1.9.1">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/app/apple-180.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -10552,7 +10552,7 @@ var TrollModels = (function () {
     if (!fl) { enDevice(alt || text); return; }
     if (tts) try { tts.cancel(); } catch (e) {}
     var me = enRun, i = 0, heard = false, a;
-    try { a = enEl = enEl || new Audio(); a.muted = false; fl.slice(1).forEach(function (f) { var w = new Audio(); w.preload = 'auto'; w.src = 'assets/envoice/' + f.k + '.mp3'; }); } catch (e) { enDevice(alt || text); return; } // (the later parts of a row are fetched meanwhile)
+    try { a = enEl = enEl || new Audio(); a.muted = false; fl.slice(1).forEach(function (f) { var w = new Audio(); w.preload = 'auto'; w.src = 'assets/envoice/' + f.k + '.mp3?2'; }); } catch (e) { enDevice(alt || text); return; } // (the later parts of a row are fetched meanwhile)
     function next() {
       if (me !== enRun) return;
       if (i >= fl.length) { enAud = null; duck(false); return; }
@@ -10561,7 +10561,7 @@ var TrollModels = (function () {
       enAud = a; a.onerror = bad;
       a.onended = function () { if (over || me !== enRun) return; over = true; heard = true; if (i < fl.length) setTimeout(next, f.gap); else next(); };
       duck(true);
-      var pr; try { a.src = 'assets/envoice/' + f.k + '.mp3'; pr = a.play(); } catch (e) { bad(); return; }
+      var pr; try { a.src = 'assets/envoice/' + f.k + '.mp3?2'; pr = a.play(); } catch (e) { bad(); return; }
       if (pr && pr.catch) pr.catch(bad);
     }
     next();

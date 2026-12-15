@@ -108,7 +108,10 @@ else (function () {
           if (!refreshed[url]) { refreshed[url] = 1; e.waitUntil(store(c, url).catch(noop)); }
           return range ? ranged(hit, range) : hit;
         }
-        if (range) { e.waitUntil(store(c, url).catch(noop)); return fetch(req); } // first time: the sound streams as always, the whole file is saved beside it
+        // First time, a sound: the whole file is fetched and saved, and the bytes asked for are cut from it. (Passing the element's own request on
+        // (fetch(req)) failed in Chrome on the live site with "Format error": the host compresses mp3 files, and a range of a compressed file is
+        // not a sound. The file was then only heard from the second time on, when the saved copy answered.)
+        if (range) return store(c, url).then(function (r) { return good(r) ? ranged(r.clone(), range) : r; });
         return store(c, url);
       });
     });

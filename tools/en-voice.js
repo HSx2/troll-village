@@ -34,12 +34,23 @@ function enParts(t) { // the parts of a row: cut after a comma or a full stop th
 function enMark(p) { return typeof p === 'string' ? p : p.as === 'sound' ? '/' + p.ipa + '/' : p.as === 'letter' ? '<' + p.text + '>' : p.text; } // the text whose key names the file
 const NAMES = { A: 'ˈeɪ', B: 'ˈbi', C: 'ˈsi', D: 'ˈdi', E: 'ˈi', F: 'ˈɛf', G: 'ˈdʒi', H: 'ˈeɪtʃ', I: 'ˈaɪ', J: 'ˈdʒeɪ', K: 'ˈkeɪ', L: 'ˈɛl', M: 'ˈɛm', N: 'ˈɛn', O: 'ˈoʊ', P: 'ˈpi', Q: 'ˈkju', R: 'ˈɑɹ', S: 'ˈɛs', T: 'ˈti', U: 'ˈju', V: 'ˈvi', W: 'ˈdʌbəlˌju', X: 'ˈɛks', Y: 'ˈwaɪ', Z: 'ˈzi' };
 const azIpa = s => s.replace(/ɜr/g, 'ɝ').replace(/r/g, 'ɹ').replace(/ɡ/g, 'g').replace(/ː/g, ''); // the signs that the engine knows for American English
+// A bare consonant from the engine is close to silence (p: a mean of -54 dB, where a word is -21). So the sounds that cannot be held (the stops,
+// h, w, y, j, ch, qu) are said with a very short vowel after them ("buh"), and every other sound of one consonant is made as loud as a word
+// afterwards (loud(), needs ffmpeg). `node tools/en-voice.js sounds` deletes the files of the bare sounds, so that `make` makes them again.
+const SHORT = ['p', 'b', 't', 'd', 'k', 'ɡ', 'h', 'w', 'j', 'dʒ', 'tʃ', 'kw'], BARE = /^(?:[^æɪɑɛʌiːeoʊuaɔɜ]|dʒ|tʃ|kw|ks)$/;
+function loud(f) { // lifts a quiet file so that its peak is at -4 dB; a file that is loud already is left alone
+  const cp = require('child_process'), r = cp.spawnSync('ffmpeg', ['-hide_banner', '-i', f, '-af', 'volumedetect', '-f', 'null', '-'], { encoding: 'utf8' });
+  if (r.error) throw new Error('ffmpeg is needed to make the bare sounds loud');
+  const m = /max_volume: (-?[\d.]+)/.exec(r.stderr); if (!m || +m[1] > -7) return 0;
+  const t = f + '.tmp.mp3', g = (-4 - +m[1]).toFixed(1), w = cp.spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', f, '-af', 'volume=' + g + 'dB', '-ar', '24000', '-ac', '1', '-b:a', '48k', t], { encoding: 'utf8' });
+  if (w.status !== 0) throw new Error('ffmpeg: ' + w.stderr); fs.renameSync(t, f); return +g;
+}
 function pages() { // Map mark -> { say: what is sent between <prosody>, rate, n: the characters that are counted, what }
   global.EnKit = require(path.join(root, 'assets', 'en', 'kit.js')); global.EnKit.FILES.forEach(f => require(path.join(root, 'assets', 'en', 'kit-' + f + '.js')));
   const T = require(path.join(root, 'assets', 'en', 'pages.js')), m = new Map(), esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   for (const o of T.spoken()) {
     const k = enMark(o.as ? o : o.text); if (m.has(k)) continue;
-    if (o.as === 'sound') m.set(k, { say: '<phoneme alphabet="ipa" ph="' + azIpa(o.ipa) + '">' + esc(o.text) + '</phoneme>', rate: '-22%', n: o.text.length, what: 'the sound of ' + o.text });
+    if (o.as === 'sound') m.set(k, { say: '<phoneme alphabet="ipa" ph="' + azIpa(o.ipa) + (SHORT.indexOf(o.ipa) >= 0 ? 'ə' : '') + '">' + esc(o.text) + '</phoneme>', rate: SHORT.indexOf(o.ipa) >= 0 ? '-10%' : '-22%', n: o.text.length, what: 'the sound of ' + o.text, bare: BARE.test(o.ipa) });
     else if (o.as === 'letter') { if (!NAMES[o.text]) throw new Error('no name for the letter ' + o.text); m.set(k, { say: '<phoneme alphabet="ipa" ph="' + NAMES[o.text] + '">' + o.text + '</phoneme>', rate: '-12%', n: 1, what: 'the name of ' + o.text }); }
     else m.set(k, { say: esc(o.text), rate: o.text.split(/\s+/).length <= 2 ? '-12%' : '-8%', n: o.text.length, what: 'a page' });
   }
@@ -83,6 +94,11 @@ module.exports = { enKey, enParts, enMark, pages, texts, fileSet, have, canSay, 
 if (require.main === module) (async () => {
   const cmd = process.argv[2] || 'list';
   if (cmd === 'index') { console.log('index:', writeIndex(), 'files'); return; }
+  if (cmd === 'sounds') { // the bare sounds are made again: 'drop' deletes their files (then run make), 'loud' lifts the quiet ones that exist
+    const pg0 = pages(); let n = 0;
+    for (const [k, o] of pg0) { if (!o.bare) continue; const f = path.join(OUT, enKey(k) + '.mp3'); if (!fs.existsSync(f)) continue; if (process.argv[3] === 'drop') { fs.unlinkSync(f); n++; } else { const g = loud(f); if (g) { n++; console.log(k, '+' + g + ' dB'); } } }
+    console.log(process.argv[3] === 'drop' ? 'deleted' : 'lifted', n, 'files'); return;
+  }
   const all = process.env.EN_ONLY ? new Map() : texts(), files = fileSet(all), pg = pages(), extra = [...pg.keys()].filter(s => !files.has(s)), list = [...files.keys()].concat(extra), chars = list.reduce((a, s) => a + (pg.has(s) && !files.has(s) ? pg.get(s).n : s.length), 0), keys = new Map();
   if (process.env.EN_ONLY) { const only = process.env.EN_ONLY.split('|'); list.splice(0, list.length, ...only); } // EN_ONLY='/s/|<A>': a few named texts of the pages, to try the engine (the houses are not asked)
   list.forEach(s => { const k = enKey(s); if (keys.has(k)) throw new Error('two texts with one key: ' + s + ' / ' + keys.get(k)); keys.set(k, s); });
@@ -102,7 +118,7 @@ if (require.main === module) (async () => {
     for (let tr = 0; tr < 4 && !ok; tr++) {
       try {
         const r = await fetch('https://' + cfg[1] + '.tts.speech.microsoft.com/cognitiveservices/v1', { method: 'POST', headers: { 'Ocp-Apim-Subscription-Key': cfg[0], 'Content-Type': 'application/ssml+xml', 'X-Microsoft-OutputFormat': 'audio-24khz-48kbitrate-mono-mp3', 'User-Agent': 'tts-files' }, body: ssml });
-        if (r.ok) { const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > 500) { fs.writeFileSync(path.join(OUT, k + '.mp3'), buf); ok = true; made++; used += P ? P.n : s.length; } }
+        if (r.ok) { const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > 500) { fs.writeFileSync(path.join(OUT, k + '.mp3'), buf); if (P && P.bare) loud(path.join(OUT, k + '.mp3')); ok = true; made++; used += P ? P.n : s.length; } }
         else if (r.status === 429) await new Promise(z => setTimeout(z, 20000));
         else console.log('refused', r.status, JSON.stringify(s));
       } catch (e) { console.log('error', e.message, JSON.stringify(s)); }
