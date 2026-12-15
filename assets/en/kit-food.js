@@ -17,10 +17,14 @@ EnKit.ext('food', function (T) {
     return sd(54, 16) + p('M46,34 C40,22 44,12 50,10 C52,18 52,28 52,36 Z', GRN, L) + p('M52,36 C54,22 62,14 68,16 C66,24 62,32 58,38 Z', GRN, L) + p('M40,38 C30,30 30,20 34,18 C40,24 44,30 48,36 Z', DGR, L) +
       p('M34,42 C34,30 70,30 70,42 C70,58 62,80 56,90 C55,93 51,93 50,90 C42,78 34,58 34,42 Z', ORG) + ln('M40,50 h9 M54,60 h9 M46,70 h8', tone(ORG, -.3), 2, .8) + hl(42, 50, 3.2, 10, 6, .45);
   });
-  add('broccoli', 'food', function () {
-    return sd(50, 24) + p('M42,56 L58,56 L62,86 Q62,90 56,90 L44,90 Q38,90 38,86 Z', '#a8dd78') + p('M42,62 L30,52 L36,48 L46,58 Z', '#a8dd78', { w: 2 }) + p('M58,62 L70,52 L64,48 L54,58 Z', '#a8dd78', { w: 2 }) +
-      puff([[32, 42, 12], [50, 34, 14], [68, 42, 12], [42, 50, 10], [59, 50, 10], [40, 30, 9], [60, 30, 9]], DGR) + '<g fill="' + tone(DGR, .3) + '" opacity=".75"><circle cx="44" cy="28" r="4"/><circle cx="30" cy="38" r="3.4"/><circle cx="58" cy="30" r="3"/></g>';
-  });
+  // a floret of broccoli lying on its side as on a plate (a standing one read as a tree): a thick pale stalk with a cut end that forks into branches, and a head of three clusters of many small buds, dotted
+  add('broccoli', 'food', function () { var ST = '#b5e283', i, q, dots = '', lt = tone(DGR, .32), dk = tone(DGR, -.3);
+    var A = [[26, 38, 8], [34, 28, 8], [22, 28, 7], [30, 46, 7], [38, 38, 8]], B = [[46, 20, 8], [56, 20, 8], [50, 30, 9], [42, 28, 7], [60, 29, 7], [51, 13, 7]], C = [[68, 30, 8], [76, 38, 8], [70, 46, 7], [64, 39, 8], [78, 29, 7]];
+    var all = A.concat(B, C);
+    for (i = 0; i < all.length; i++) { q = all[i]; dots += '<circle cx="' + n1(q[0] - 2.4) + '" cy="' + n1(q[1] - 2.6) + '" r="1.5" fill="' + lt + '"/><circle cx="' + n1(q[0] + 2.6) + '" cy="' + n1(q[1] - .6) + '" r="1.2" fill="' + lt + '"/><circle cx="' + n1(q[0] - .4) + '" cy="' + n1(q[1] + 3) + '" r="1.2" fill="' + dk + '" opacity=".55"/><circle cx="' + n1(q[0] + 3) + '" cy="' + n1(q[1] + 3.6) + '" r="1" fill="' + dk + '" opacity=".45"/>'; }
+    var stalk = p('M43,52 L57,52 L59,86 L41,86 Z', ST) + p('M44,60 L26,46 L32,40 L48,52 Z', ST, { w: 2 }) + p('M56,60 L74,46 L68,40 L52,52 Z', ST, { w: 2 }) + p('M45,54 L46,34 L54,34 L55,54 Z', ST, { w: 2 }) + e(50, 86, 9, 3.6, tone(ST, .4), { w: 2 }) + ln('M47,62 V80 M53,58 V78', tone(ST, -.25), 1.6, .6);
+    var head = puff(A, DGR) + puff(C, DGR) + puff(B, DGR) + ln('M40,22 C40,30 42,36 44,42 M61,22 C62,30 60,36 58,42', dk, 2, .55) + dots;
+    return sd(52, 34) + '<g transform="translate(9 11) rotate(-58 50 58) translate(0 4)">' + stalk + head + '</g>'; });
   add('pizza', 'food', function () {
     var CH = '#ffcf52';
     return sd(50, 22) + p('M18,36 Q50,26 82,36 L53,89 Q50,93 47,89 Z', CH) + p('M12,32 Q50,12 88,32 Q90,39 83,41 Q50,29 17,41 Q10,39 12,32 Z', TAN) +
