@@ -439,19 +439,25 @@ EnKit.ext('animals', function (T) {
     s += '<g fill="' + K + '"><ellipse cx="50" cy="43.6" rx="4.6" ry="4"/><circle cx="36" cy="52" r="5.2"/><circle cx="64" cy="52" r="5.2"/><circle cx="31" cy="67" r="4.4"/><circle cx="69" cy="67" r="4.4"/><circle cx="41" cy="77" r="4"/><circle cx="59" cy="77" r="4"/></g>';
     return s + ci(41.6, 31, 4.6, WHT, { f: '#fff', n: 1 }) + ci(58.4, 31, 4.6, WHT, { f: '#fff', n: 1 }) + ey(42, 31.4, 2.5) + ey(58, 31.4, 2.5) + hl(35, 44, 7, 3, -38, .55) + hl(60, 41.6, 4, 1.8, 24, .35);
   });
-  // a bug: a brown bug seen from above, as in the photo Yaniv sent (15.12.2026): a small head with feelers, a chest, a wide oval back in bands, six thin bent legs
+  // a bug: a brown bug seen from above, as in the photo Yaniv sent (15.12.2026): a small head with feelers, a chest with shoulders, a wide flat oval back in bands, six bent legs
   add('bug', 'animals', function () {
-    var c = '#b5562c', L = '#d9893c', D = tone(c, -.3), g = '';
-    g += tl('M40,36 L22,30 L10,40 M60,36 L78,30 L90,40 M36,50 L16,54 L6,68 M64,50 L84,54 L94,68 M38,66 L22,78 L18,94 M62,66 L78,78 L82,94', L, 1.5);
-    g += ln('M45,9 C42,2 36,-2 30,0 M55,9 C58,2 64,-2 70,0', L, 2);
-    g += p('M50,40 C68,40 74,54 73,68 C72,82 62,93 50,95 C38,93 28,82 27,68 C26,54 32,40 50,40 Z', c);
-    g += p('M38,62 C44,58 56,58 62,62 C64,72 60,84 50,88 C40,84 36,72 38,62 Z', tone(c, -.45), { f: tone(c, -.45), n: 1 }).replace('<path', '<path opacity=".45"');
-    g += ln('M30,56 C42,50 58,50 70,56 M28,66 C42,60 58,60 72,66 M29,76 C42,70 58,70 71,76 M35,85 C44,80 56,80 65,85', D, 2, 1);
-    g += p('M34,36 C34,26 42,24 50,24 C58,24 66,26 66,36 C66,43 58,44 50,44 C42,44 34,43 34,36 Z', tone(c, .08)) + ln('M50,26 L50,43', D, 1.3, .6);
-    g += ci(50, 17, 10.5, tone(c, .12));
-    g += ci(45, 14.6, 4, WHT, { f: '#fff', n: 1 }) + ci(55, 14.6, 4, WHT, { f: '#fff', n: 1 }) + ey(45.2, 14.4, 2.4) + ey(54.8, 14.4, 2.4) + ln('M46.4,21.6 q3.6,2.6 7.2,0', '#fff', 1.6);
-    g += hl(40, 52, 7, 3, -40, .45) + hl(44, 30, 5, 1.8, -20, .4);
-    return '<ellipse cx="60" cy="66" rx="28" ry="24" fill="#2a2140" opacity=".14"/><g transform="translate(53 52) rotate(-38) scale(.84) translate(-50 -50)">' + g + '</g>';
+    var c = '#b0502a', L = '#d98a3e', D = tone(c, -.32), H = tone(c, .3), g = '', i, y, w;
+    // the legs: a thick thigh and a thin shin, three on each side
+    g += tl('M38,37 L20,29 M62,37 L80,29 M34,52 L13,52 M66,52 L87,52 M36,68 L18,78 M64,68 L82,78', L, 2.6);
+    g += tl('M20,29 L7,37 M80,29 L93,37 M13,52 L3,66 M87,52 L97,66 M18,78 L14,95 M82,78 L86,95', L, 1.6);
+    g += ln('M45,10 C43,3 37,-2 30,-1 M55,10 C57,3 63,-2 70,-1', ol(L), 3.4) + ln('M45,10 C43,3 37,-2 30,-1 M55,10 C57,3 63,-2 70,-1', L, 1.8);
+    // the back: a wide oval, then one ridge per band
+    g += p('M50,41 C70,41 79,54 78,69 C77,84 65,95 50,97 C35,95 23,84 22,69 C21,54 30,41 50,41 Z', c);
+    g += p('M36,62 C44,57 56,57 64,62 C67,74 61,87 50,91 C39,87 33,74 36,62 Z', D, { f: D, n: 1 }).replace('<path', '<path opacity=".5"');
+    for (i = 0; i < 5; i++) { y = 53 + i * 8.6; w = [24, 27, 27, 24, 17][i];
+      g += ln('M' + (50 - w) + ',' + (y + 2) + ' C' + (50 - w / 2) + ',' + (y - 4) + ' ' + (50 + w / 2) + ',' + (y - 4) + ' ' + (50 + w) + ',' + (y + 2), D, 2.2);
+      g += ln('M' + (50 - w + 4) + ',' + (y + 3.6) + ' C' + (50 - w / 2) + ',' + (y - 1.6) + ' ' + (50 + w / 2) + ',' + (y - 1.6) + ' ' + (50 + w - 4) + ',' + (y + 3.6), H, 1.2, .55); }
+    // the chest with two round shoulders, and the head
+    g += p('M30,38 C28,28 38,25 50,25 C62,25 72,28 70,38 C68,46 60,47 50,47 C40,47 32,46 30,38 Z', tone(c, .06)) + ln('M50,27 L50,46', D, 1.4, .6) + ln('M36,34 C40,30 44,29 47,29', H, 1.6, .6);
+    g += ci(50, 17, 11, tone(c, .12));
+    g += ci(44.6, 14.6, 4.4, WHT, { f: '#fff', n: 1 }) + ci(55.4, 14.6, 4.4, WHT, { f: '#fff', n: 1 }) + ey(44.8, 14.6, 2.6) + ey(55.2, 14.6, 2.6) + ln('M46,22 q4,3 8,0', '#fff', 1.7) + bl(40.6, 20, 2.4) + bl(59.4, 20, 2.4);
+    g += hl(36, 50, 8, 3, -42, .5) + hl(44, 9.6, 4, 1.6, -20, .45);
+    return '<ellipse cx="57" cy="64" rx="33" ry="27" fill="#2a2140" opacity=".13"/><g transform="translate(51 52) rotate(-32) scale(.88) translate(-50 -50)">' + g + '</g>';
   });
   add('snail', 'animals', function () {
     var c = '#f4a04a', B = '#c9e39a';
