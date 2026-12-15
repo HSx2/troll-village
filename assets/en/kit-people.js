@@ -44,7 +44,8 @@ EnKit.ext('people', function (T) {
     if (ad && fem) s += ln('M49.2,' + (hy + 4) + ' q.9,.9 1.8,0', tone(S, -.3), 1.2);
     else if (q.nose || ad) s += ln('M50.6,' + (hy + 1.6) + ' q2.4,2.6 -.6,3.8', tone(S, -.34), 1.4);
     if (q.glasses) s += '<g fill="#fff" fill-opacity=".35" stroke="' + INK + '" stroke-width="1.6"><circle cx="' + (50 - ex) + '" cy="' + (hy + 1) + '" r="4.4"/><circle cx="' + (50 + ex) + '" cy="' + (hy + 1) + '" r="4.4"/></g>' + ln('M' + (50 - ex + 4.4) + ',' + (hy + 1) + ' h' + n1(ex * 2 - 8.8), INK, 1.6);
-    return flow ? s : s + hl(50 - 6, hy - hr + 6, 4, 2, -20, .4);
+    if (!flow) s += hl(50 - 6, hy - hr + 6, 4, 2, -20, .4);
+    return q.sc ? '<g transform="translate(50 92) scale(' + q.sc + ') translate(-50 -92)">' + s + '</g>' : s; // sc: the whole figure smaller around its feet (a child with the proportions of the family, narrower as well as shorter)
   }
   // The long hair of a grown woman, as ONE shape with one outline (written for a head at 50,22.5 of radius 12.5, then moved and scaled to the head):
   // it rises over the crown, is parted at the side, frames the cheeks and falls in two locks over the shoulders. A few strand lines and one highlight.
@@ -61,7 +62,7 @@ EnKit.ext('people', function (T) {
     brother: { H: 64, kind: 'short', hair: '#3f2d24', top: GRN, legs: '#3f8fe8', bare: 0, shoes: '#ffffff' },
     grandmother: { ad: 1, H: 80, kind: 'bun', hair: '#d9dbe6', top: PUR, dress: 1, glasses: 1, shoes: '#6a4fb0' },
     grandfather: { ad: 1, H: 84, kind: 'side', hair: '#d9dbe6', top: '#e9785c', legs: '#6e5a4a', glasses: 1, mo: 1, collar: '#ffffff', belt: '#4a3a30' },
-    girl: { H: 68, hr: 12.5, kind: 'long', hair: '#3f2d24', top: '#ff7aa8', dress: 1, shoes: PUR },
+    girl: { H: 85, sc: .8, kind: 'long', hair: '#3f2d24', top: '#ff7aa8', dress: 1, shoes: PUR },
     boy: { H: 66, kind: 'curly', hair: '#a9703f', top: ORG, legs: '#3f8fe8' }
   };
   Object.keys(FAM).forEach(function (k) { add(k, 'family', function () { return person(FAM[k]); }); });
