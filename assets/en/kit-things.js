@@ -96,9 +96,9 @@ EnKit.ext('things', function (T) {
   add('balloon', 'toys', function (a) { var c = COL[a] || RED; return ln('M50,66 q-6,8 0,14 q5,6 -2,12', DRK, 1.8) + p('M46,64 h8 l2,6 h-12 z', c, { w: 1.8 }) + e(50, 38, 26, 30, c) + hl(38, 24, 6, 9, 24, .55); }, { float: 1 });
   // A colour by itself: one stroke of a wide brush, nothing else. This is the picture of a colour the first time it is taught (Yaniv,
   // 15.12.2026); a thing in that colour comes on later pages.
-  add('stroke', 'toys', function (a) { var c = COL[a] || BLU;
-    return '<g transform="rotate(-9 50 50)">' + p('M9,48 C8,37 18,31 30,34 C44,38 58,28 74,30 L93,23 L85,33 L97,35 L86,42 L96,48 L85,51 L93,60 L80,57 L84,66 L72,60 C60,60 48,70 32,66 C18,64 10,58 9,48 Z', c, { w: 2.4 })
-      + ln('M20,42 C38,44 56,35 82,36 M18,50 C38,52 58,43 84,45 M22,58 C40,60 58,52 78,53', tone(c, a === 'black' ? .35 : a === 'white' ? -.12 : .22), 2, .7) + '</g>'; });
+  add('stroke', 'toys', function (a) { var c = COL[a] || BLU, lt = tone(c, a === 'black' ? .3 : a === 'white' ? -.08 : .22), dk = tone(c, a === 'white' ? -.2 : -.26), d = 'M17,60 C28,28 44,74 60,46 S80,34 84,46';
+    // abstract: one soft wave of colour, no outline and no thing (an outline or a shape made it a sock, a plank...); a darker copy below gives it body
+    return (a === 'white' ? ln(d, '#bdb7cd', 28.5) : '') + ln(d, dk, 25).replace('<path', '<path transform="translate(0 3)"') + ln(d, c, 25) + ln('M20,52 C30,30 44,62 58,40', lt, 3, .7); });
   add('paint', 'toys', function (a) { var c = COL[a] || BLU, can = a === 'white' || a === 'grey' ? '#5d6580' : '#dfe7f2'; // (white and grey paint would vanish on a light can: theirs is dark) an open can of paint: the paint runs down its side, a brush with a wet tip lies across it
     return sd(50, 30, 92, 4) + p('M22,44 C22,16 78,16 78,44', GRY, { f: 'none', w: 3 }) + r(22, 42, 56, 48, 7, can) + ln('M22,80 h56', ol(can), 1.6)
       + e(50, 42, 28, 7.5, c, { w: 2 }) + p('M24,44 L24,58 C24,65 33,65 33,58 L33,52 C33,48 40,48 40,52 L40,68 C40,75 49,75 49,68 L49,50 C49,47 55,47 55,50 L55,58 C55,64 63,64 63,58 L63,46 Z', c) + hl(28.5, 50, 1.6, 4, 0, .6)
