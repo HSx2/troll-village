@@ -109,16 +109,15 @@ EnKit.ext('animals', function (T) {
   add('wolf', 'animals', function () { var c = '#8d93a8', W = '#eef0f6'; return sitter({ c: c, belly: W, tail: p('M68,86 C92,88 94,66 86,54 C84,64 78,72 68,74 Z', c), ears: earsP(c, '#5d6278'), mask: p('M31,42 C38,42 44,44 50,50 C56,44 62,42 69,42 C68,52 60,57 50,57 C40,57 32,52 31,42 Z', W, { f: W, n: 1 }), mz: W }); });
   add('lion', 'animals', function () { var c = '#f2b544', M = '#b5651d'; return sitter({ c: c, belly: '#ffe3a8', tail: tl('M70,86 C88,86 90,70 86,62', c, 3.2) + ci(86, 59, 5, M), ears: puff([[50, 14, 9], [34, 18, 9], [66, 18, 9], [24, 30, 9], [76, 30, 9], [22, 44, 9], [78, 44, 9], [30, 56, 9], [70, 56, 9], [50, 60, 9]], M) + ci(33, 22, 6, c) + ci(67, 22, 6, c), rx: 19, ry: 17.5, mz: '#fff1d0', nose: DBR }); });
   add('tiger', 'animals', function () { var c = '#f79a2e', K = '#3a3448', W = '#fff5e6'; return sitter({ c: c, belly: W, tail: tl('M70,86 C90,86 92,66 86,58', c, 3.8) + ln('M82,82 l5,3 M87,72 l6,0 M85,62 l5,-3', K, 2.4), ears: earsR(c, W, 22, 7.5), body: ln('M31,70 l7,2 M32,78 l6,1 M69,70 l-7,2 M68,78 l-6,1', K, 2.6), mask: ln('M44,21 l1.5,7 M50,20 v8 M56,21 l-1.5,7 M29,34 l7,2 M29,40 l6,0 M71,34 l-7,2 M71,40 l-6,0', K, 2.6), mz: W, nose: '#ff6f91' }); });
-  // a hamster is not a small bear: one round body with no neck, cheeks stuffed wide, tiny ears, pink paws that hold a sunflower seed, two teeth
-  add('hamster', 'animals', function () { var c = '#f0a85a', W = '#fff5e6', P = '#ff9fbb', S = '#4a4458';
-    var s = sd(50, 30) + ci(30, 23, 7, c) + ci(70, 23, 7, c) + ci(30, 23, 3.6, P, { f: P, n: 1 }) + ci(70, 23, 3.6, P, { f: P, n: 1 });
-    s += p('M50,15 C70,15 80,28 80,42 C96,50 94,90 50,90 C6,90 4,50 20,42 C20,28 30,15 50,15 Z', c);
-    s += p('M50,36 C62,36 68,44 70,50 C84,52 86,70 74,76 C72,86 60,88 50,88 C40,88 28,86 26,76 C14,70 16,52 30,50 C32,44 38,36 50,36 Z', W, { f: W, n: 1 });
-    s += ln('M17,62 q3,12 12,14 M83,62 q-3,12 -12,14', ol(c), 1.5, .55) + p('M43,16 C46,25 54,25 57,16 Z', tone(c, -.18), { f: tone(c, -.18), n: 1 });
-    s += e(38, 89, 8, 4, P, { w: 1.8 }) + e(62, 89, 8, 4, P, { w: 1.8 }) + ey(39, 34, 3.2) + ey(61, 34, 3.2) + p('M47,42 h6 l-3,3.6 z', '#ff6f91', { f: '#ff6f91', n: 1 }) + ln('M50,45.6 v1.6', INK, 1.5);
-    s += r(47.4, 47, 5.2, 4.4, 1, '#ffffff', { w: 1.2 }) + ln('M50,47 v4.4', ol('#ffffff'), .9) + ln('M33,46 l-13,-4 M33,49 l-13,1 M67,46 l13,-4 M67,49 l13,1', ol(c), 1.2) + bl(25, 58, 3.6) + bl(75, 58, 3.6);
-    s += p('M50,54 C56,59 56,69 50,74 C44,69 44,59 50,54 Z', S, { w: 1.4 }) + ln('M50,58 v12', '#ffffff', 1.2, .7) + e(42, 66, 5, 4, P, { w: 1.6 }) + e(58, 66, 5, 4, P, { w: 1.6 });
-    return s + hl(40, 23, 7, 3, -18, .45); });
+  // a hamster, the whole body: it walks on four short legs (one paw lifted) and turns its head to look at us; stuffed cheeks, tiny ears, a stub of a tail
+  add('hamster', 'animals', function () { var c = '#f0a85a', W = '#fff5e6', P = '#ff9fbb', K = tone(c, -.2);
+    var s = sd(54, 36) + e(48, 85, 5.5, 4, tone(P, -.15), { w: 1.6 }) + e(79, 84, 5.5, 4, tone(P, -.15), { w: 1.6 }) + ci(91, 60, 4.2, c);
+    s += e(60, 62, 31, 21, c) + e(60, 72, 24, 9.5, W, { f: W, n: 1 }) + ln('M46,44 C58,39 72,40 82,47', K, 3, .5);
+    s += e(68, 88, 6.5, 4, P, { w: 1.8 }) + e(40, 88, 6.5, 4, P, { w: 1.8, t: 'rotate(-14 40 88)' });
+    s += ci(15, 35, 6.6, c) + ci(43, 33, 6.6, c) + ci(15, 35, 3.4, P, { f: P, n: 1 }) + ci(43, 33, 3.4, P, { f: P, n: 1 });
+    s += e(29, 52, 21, 19, c) + p('M22,34 C25,42 33,42 36,34 Z', K, { f: K, n: 1 }) + e(18, 59, 9.5, 7.5, W, { f: W, n: 1 }) + e(40, 59, 9.5, 7.5, W, { f: W, n: 1 }) + e(29, 57, 8.5, 6.5, W, { f: W, n: 1 });
+    s += ey(21.5, 47, 3.1) + ey(36.5, 47, 3.1) + p('M26,53 h6 l-3,3.6 z', '#ff6f91', { f: '#ff6f91', n: 1 }) + ln('M29,56.6 v1.8 M25,60 q2,2.2 4,-.6 q2,2.8 4,.6', INK, 1.5);
+    return s + ln('M16,56 l-11,-3 M16,59 l-11,2 M42,56 l11,-3 M42,59 l11,2', ol(c), 1.2) + bl(14, 63, 3.2) + bl(44, 63, 3.2) + hl(22, 38, 6, 2.6, -18, .45); });
   add('mouse', 'animals', function () { var c = '#b9b4c8'; return sitter({ c: c, belly: '#eeeaf4', tail: ln('M70,86 C92,88 94,70 86,66 C80,64 80,72 86,72', '#e58aa6', 3), ears: earsR(c, '#ffb3c8', 24, 12), mz: '#eeeaf4', nose: '#ff6f91', rx: 19, ry: 17 }) + ln('M40,47 l-12,-2 M40,49 l-12,2 M60,47 l12,-2 M60,49 l12,2', ol(c), 1.2); });
   add('squirrel', 'animals', function () { var c = '#c9702e', W = '#ffe6c4'; return sitter({ c: c, belly: W, tail: p('M66,88 C96,90 100,56 84,40 C72,30 62,40 70,48 C80,54 80,70 66,76 Z', c) + ln('M82,48 C88,58 88,70 80,80', tone(c, .3), 3, .7), ears: earsP(c, DBR), mz: W, nose: DBR, rx: 20, ry: 18 }); });
   add('frog', 'animals', function () {
