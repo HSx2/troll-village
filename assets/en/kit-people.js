@@ -61,7 +61,7 @@ EnKit.ext('people', function (T) {
     brother: { H: 64, kind: 'short', hair: '#3f2d24', top: GRN, legs: '#3f8fe8', bare: 0, shoes: '#ffffff' },
     grandmother: { ad: 1, H: 80, kind: 'bun', hair: '#d9dbe6', top: PUR, dress: 1, glasses: 1, shoes: '#6a4fb0' },
     grandfather: { ad: 1, H: 84, kind: 'side', hair: '#d9dbe6', top: '#e9785c', legs: '#6e5a4a', glasses: 1, mo: 1, collar: '#ffffff', belt: '#4a3a30' },
-    girl: { H: 66, kind: 'long', hair: '#3f2d24', top: '#ff7aa8', dress: 1, shoes: PUR },
+    girl: { H: 68, hr: 12.5, kind: 'long', hair: '#3f2d24', top: '#ff7aa8', dress: 1, shoes: PUR },
     boy: { H: 66, kind: 'curly', hair: '#a9703f', top: ORG, legs: '#3f8fe8' }
   };
   Object.keys(FAM).forEach(function (k) { add(k, 'family', function () { return person(FAM[k]); }); });
