@@ -439,15 +439,19 @@ EnKit.ext('animals', function (T) {
     s += '<g fill="' + K + '"><ellipse cx="50" cy="43.6" rx="4.6" ry="4"/><circle cx="36" cy="52" r="5.2"/><circle cx="64" cy="52" r="5.2"/><circle cx="31" cy="67" r="4.4"/><circle cx="69" cy="67" r="4.4"/><circle cx="41" cy="77" r="4"/><circle cx="59" cy="77" r="4"/></g>';
     return s + ci(41.6, 31, 4.6, WHT, { f: '#fff', n: 1 }) + ci(58.4, 31, 4.6, WHT, { f: '#fff', n: 1 }) + ey(42, 31.4, 2.5) + ey(58, 31.4, 2.5) + hl(35, 44, 7, 3, -38, .55) + hl(60, 41.6, 4, 1.8, 24, .35);
   });
-  // a bug: a green beetle on six bent legs, seen from the side and a little from above: a head with feelers, a chest, long wing covers with a line down the middle
+  // a bug: a brown bug seen from above, as in the photo Yaniv sent (15.12.2026): a small head with feelers, a chest, a wide oval back in bands, six thin bent legs
   add('bug', 'animals', function () {
-    var c = '#1fb89a', B = '#2c6f9c', K = '#3a3448', D = tone(c, -.25), s = sd(54, 38);
-    s += ln('M46,58 L40,70 L37,86 M62,60 L66,72 L65,86 M78,58 L90,68 L93,85', '#6a6384', 2.8);
-    s += ln('M17,46 C14,36 9,32 4,33 M26,45 C27,35 32,30 38,30', K, 2) + ci(4, 33, 2.3, K, { f: K, n: 1 }) + ci(38, 30, 2.3, K, { f: K, n: 1 });
-    s += p('M42,54 C44,38 70,32 86,43 C97,51 94,67 81,71 C68,75 50,74 44,66 Z', c) + ln('M44,53 C58,45 78,46 92,56', D, 2) + ln('M50,64 C60,60 74,61 84,66 M52,44 C62,39 74,40 84,45', D, 1.4, .6);
-    s += e(38, 57, 9.5, 12, B, { t: 'rotate(8 38 57)' }) + ci(23, 57, 11.5, B);
-    s += tl('M40,67 L29,74 L25,89 M56,71 L55,79 L50,89.4 M72,71 L80,78 L82,89.4', K, 1.6);
-    return s + ci(18.4, 54, 4.2, WHT, { f: '#fff', n: 1 }) + ci(28, 53, 4.6, WHT, { f: '#fff', n: 1 }) + ey(18.6, 54.4, 2.4) + ey(28.2, 53.4, 2.6) + ln('M19.6,61.6 q3.6,2.8 7.2,.2', WHT, 1.7) + bl(31, 60, 2.8) + hl(60, 41, 10, 3, -10, .5) + hl(20, 48.6, 4, 1.6, -24, .4);
+    var c = '#b5562c', L = '#d9893c', D = tone(c, -.3), g = '';
+    g += tl('M40,36 L22,30 L10,40 M60,36 L78,30 L90,40 M36,50 L16,54 L6,68 M64,50 L84,54 L94,68 M38,66 L22,78 L18,94 M62,66 L78,78 L82,94', L, 1.5);
+    g += ln('M45,9 C42,2 36,-2 30,0 M55,9 C58,2 64,-2 70,0', L, 2);
+    g += p('M50,40 C68,40 74,54 73,68 C72,82 62,93 50,95 C38,93 28,82 27,68 C26,54 32,40 50,40 Z', c);
+    g += p('M38,62 C44,58 56,58 62,62 C64,72 60,84 50,88 C40,84 36,72 38,62 Z', tone(c, -.45), { f: tone(c, -.45), n: 1 }).replace('<path', '<path opacity=".45"');
+    g += ln('M30,56 C42,50 58,50 70,56 M28,66 C42,60 58,60 72,66 M29,76 C42,70 58,70 71,76 M35,85 C44,80 56,80 65,85', D, 2, 1);
+    g += p('M34,36 C34,26 42,24 50,24 C58,24 66,26 66,36 C66,43 58,44 50,44 C42,44 34,43 34,36 Z', tone(c, .08)) + ln('M50,26 L50,43', D, 1.3, .6);
+    g += ci(50, 17, 10.5, tone(c, .12));
+    g += ci(45, 14.6, 4, WHT, { f: '#fff', n: 1 }) + ci(55, 14.6, 4, WHT, { f: '#fff', n: 1 }) + ey(45.2, 14.4, 2.4) + ey(54.8, 14.4, 2.4) + ln('M46.4,21.6 q3.6,2.6 7.2,0', '#fff', 1.6);
+    g += hl(40, 52, 7, 3, -40, .45) + hl(44, 30, 5, 1.8, -20, .4);
+    return '<ellipse cx="60" cy="66" rx="28" ry="24" fill="#2a2140" opacity=".14"/><g transform="translate(53 52) rotate(-38) scale(.84) translate(-50 -50)">' + g + '</g>';
   });
   add('snail', 'animals', function () {
     var c = '#f4a04a', B = '#c9e39a';
