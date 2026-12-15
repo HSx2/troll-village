@@ -19,11 +19,12 @@ var TrollEnPages = (function () {
   function set(s) { var o = {}; s.split(' ').forEach(function (k) { o[k.replace(/_/g, ' ')] = 1; }); return o; }
   // ---------- the English of an object ----------
   var NAME = { icecream: 'ice cream', woolhat: 'hat', sunhat: 'sun hat', tshirt: 'T-shirt', trafficlight: 'traffic light', teddy: 'teddy bear', tv: 'TV', police: 'police officer', trousers: 'pants', snowflake: 'snow' };
-  var NUM = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+  var NUM = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+  NUM[30] = 'thirty'; NUM[40] = 'forty'; NUM[50] = 'fifty'; NUM[60] = 'sixty'; NUM[70] = 'seventy'; NUM[80] = 'eighty'; NUM[90] = 'ninety'; NUM[100] = 'one hundred';
   var UNC = set('bread cheese milk water juice tea soup rice pasta salad honey chocolate corn lettuce broccoli grass rain wind lightning fire soap paper glue chicken pizza cake ice_cream snow jam ink candy');
   var PLW = set('grapes gloves boots shorts socks shoes sandals glasses sunglasses scissors pants fries blocks'), THE = set('sun moon earth');
   var IRR = { mouse: 'mice', sheep: 'sheep', fish: 'fish', knife: 'knives', leaf: 'leaves', wolf: 'wolves', scarf: 'scarves', tomato: 'tomatoes', potato: 'potatoes', foot: 'feet', deer: 'deer', hair: 'hair', tummy: 'tummies' };
-  var FEM = set('teacher nurse queen mother sister grandmother girl');
+  var FEM = set('teacher nurse queen mother sister grandmother girl doctor police pilot'); // (the doctor, the police officer and the pilot are women: Yaniv, 15.12.2026)
   var ING = { run: 'running', jump: 'jumping', walk: 'walking', sit: 'sitting', sleep: 'sleeping', eat: 'eating', drink: 'drinking', read: 'reading', write: 'writing', sing: 'singing', dance: 'dancing', swim: 'swimming', climb: 'climbing', clap: 'clapping', wave: 'waving', 'throw': 'throwing', kick: 'kicking', stand: 'standing' };
   var RELW = { on: 'on', under: 'under', 'in': 'in', next: 'next to', over: 'over', behind: 'behind' };
   function wd(o) { var i = o.indexOf(':'), b = i < 0 ? o : o.slice(0, i), a = i < 0 ? '' : o.slice(i + 1).replace(/-g$/, ''); return b === 'num' ? NUM[+a] : b === 'kid' || b === 'feel' || b === 'time' ? a : NAME[b] || b; }
@@ -74,7 +75,7 @@ var TrollEnPages = (function () {
   function nm(L) { return { text: L, as: 'letter' }; }
   // the picture of a letter and of a short word (the word of the kit that is drawn for it)
   var LP = { s: 'sun', a: 'apple', t: 'tent', p: 'pig', i: 'igloo', n: 'nest', m: 'monkey', d: 'dog', g: 'goat', o: 'octopus', c: 'cat', k: 'king', e: 'egg', u: 'umbrella', r: 'rabbit', h: 'woolhat', b: 'ball', f: 'fish', l: 'lion', j: 'jam', v: 'van', w: 'web', x: 'box', y: 'yoyo', z: 'zebra', q: 'queen' };
-  var CVO = { hat: 'woolhat', dad: 'father', sad: 'feel:sad', hot: 'feel:hot', red: 'stroke:red', ten: 'num:10', six: 'num:6', sit: 'kid:sit', run: 'kid:run', kid: 'kid:stand', cup: 'cup:blue', bug: 'ladybug' };
+  var CVO = { hat: 'woolhat', dad: 'father', sad: 'feel:sad', hot: 'feel:hot', red: 'stroke:red', ten: 'num:10', six: 'num:6', sit: 'kid:sit', run: 'kid:run', kid: 'kid:stand', cup: 'cup:blue' };
 
   // ---------- the pages are collected here ----------
   var PAGES = [], DICT = {}, CNT = {}, LAST = {}, FIRST = {}, SPAN0 = {}, SIG = {}, START = {}, IDX = {}, stage = 'a', since = 0, mixN = 0, SAYS = [], TILES = [], PLAIN = [['#bfe6ff', '#e9f7ff', '#ffe9c4'], ['#ffe0ef', '#fff3f8', '#d9f2e4'], ['#e4dcff', '#f5f1ff', '#ffe9c4'], ['#d9f2e4', '#f1fbf5', '#ffe0c4'], ['#fff0b8', '#fffbe6', '#d6ecff']];
@@ -190,6 +191,10 @@ var TrollEnPages = (function () {
   W('school2', H.school, 'class', 'scissors notebook crayon:red=crayon glue desk board');
   W('num2', H.numbers, 'plain', 'num:6 num:7 num:8 num:9 num:10');
   S('cnt2', H.howmany, 'class', 'cnt', 'pencil*6 crayon:blue=crayon*7 book*8 ball*9 apple*10');
+  W('num3', H.numbers, 'plain', 'num:11 num:12 num:13 num:14 num:15'); // (the numbers up to twenty: Yaniv, 15.12.2026)
+  W('num4', H.numbers, 'plain', 'num:16 num:17 num:18 num:19 num:20');
+  W('num5', H.numbers, 'plain', 'num:10 num:20 num:30 num:40 num:50'); // (the round numbers: ten and twenty come again, so that the row of tens is seen whole)
+  W('num6', H.numbers, 'plain', 'num:60 num:70 num:80 num:90 num:100');
   W('trans1', H.transport, 'street', 'car:red=car bus train bike plane boat');
   W('trans2', H.transport, 'street', 'truck helicopter rocket tractor ambulance scooter');
   S('col3', H.colours, 'street', 'col', 'car:blue=car balloon:green=balloon cap:red=cap crayon:purple=crayon tshirt:yellow'); // (no cup here: the word 'cup' is first taught later, in the kitchen)

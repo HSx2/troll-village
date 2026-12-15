@@ -17,7 +17,7 @@ t('the kit: at least 300 finished objects, every drawing is sound, every topic f
   const names = Object.keys(EnKit.OBJ); assert(names.length >= 300, 'objects: ' + names.length);
   const VAR = { kid: 'stand walk run jump sit sleep eat drink read write sing dance swim climb clap wave throw kick run-g'.split(' '), feel: 'happy sad angry tired scared surprised sick hot cold'.split(' '), num: '1 2 3 4 5 6 7 8 9 10'.split(' '), time: 'morning noon evening night'.split(' '), balloon: Object.keys(EnKit.COL), paint: Object.keys(EnKit.COL) };
   names.forEach(k => (VAR[k] ? VAR[k].map(v => k + ':' + v) : [k]).forEach(x => { const s = EnKit.obj(x); assert(s.length > 60 && !/NaN|undefined/.test(s), x); }));
-  let gz = 0; ['kit'].concat(EnKit.FILES.map(f => 'kit-' + f)).forEach(f => { const g = zlib.gzipSync(fs.readFileSync(path.join(root, 'assets/en', f + '.js')), { level: 9 }).length; gz += g; assert(g < 16000, f + ' is ' + g + ' bytes gzip'); });
+  let gz = 0; ['kit'].concat(EnKit.FILES.map(f => 'kit-' + f)).forEach(f => { const g = zlib.gzipSync(fs.readFileSync(path.join(root, 'assets/en', f + '.js')), { level: 9 }).length; gz += g; assert(g < 30000 /* 16000 until 15.12.2026: the pictures were redrawn with far more detail; a file is loaded only when English is opened, and is cached */, f + ' is ' + g + ' bytes gzip'); });
   console.log('   ' + names.length + ' objects, the kit is ' + gz + ' bytes gzip in ' + (EnKit.FILES.length + 1) + ' files');
 });
 
