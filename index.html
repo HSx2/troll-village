@@ -6,7 +6,7 @@
 <title>עולם הטרולים</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#7fdcff">
-<meta name="version" content="1.9.25">
+<meta name="version" content="1.9.26">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/app/apple-180.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -26,6 +26,35 @@
       }, 5000);
     }).catch(function () {});
   });
+})();
+</script>
+<script id="newest">
+// A new version arrives by itself (Yaniv, 15.12.2026: "every time, to see the new version, I have to clear the children's cache").
+// A phone keeps the game open for days: coming back to it does not load the page again, so the old version stays on the screen.
+// So: when the game is opened, and each time a child comes back to it after it was hidden for a while, the page asks the
+// server which version is live; when it is another one, the page loads itself again. Never in the middle of play: only at
+// the start and on coming back. One reload per version (kept for the tab), so a failed update cannot loop.
+(function () {
+  if (location.protocol !== 'https:' || /^(localhost|127\.|\[::1\])/.test(location.hostname) || /demo|auto|fit/.test(location.hash || '')) return;
+  var AWAY = 60000, hiddenAt = 0, busy = false;
+  function mine() { var m = document.querySelector('meta[name="version"]'); return m ? m.content : ''; }
+  function check() {
+    if (busy || !mine() || !window.fetch) return;
+    busy = true;
+    fetch(location.pathname, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+      var m = /<meta name="version" content="([^"]+)"/.exec(t.slice(0, 4000)), live = m && m[1], tried = '';
+      busy = false;
+      if (!live || live === mine()) return;
+      try { tried = sessionStorage.getItem('troll-newest') || ''; if (tried === live) return; sessionStorage.setItem('troll-newest', live); } catch (e) { return; }
+      location.reload();
+    }).catch(function () { busy = false; });
+  }
+  window.addEventListener('load', function () { setTimeout(check, 3000); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt >= AWAY) check();
+  });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) check(); });
 })();
 </script>
 <link rel="preload" href="assets/font/rubik-hebrew.woff2" as="font" type="font/woff2" crossorigin>
