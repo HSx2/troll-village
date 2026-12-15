@@ -56,7 +56,7 @@ t('the pages: every text of spoken() has its file; a sound, a name and a word of
   assert.strictEqual(mark({ text: 'c', as: 'sound', ipa: 'k' }), mark({ text: 'k', as: 'sound', ipa: 'k' }), 'one sound, one file');
   assert(/ph="ˈeɪ">A</.test(pg.get('<A>').say) && /ph="ˈaɪ">I</.test(pg.get('<I>').say) && /ph="æ">a</.test(pg.get('/æ/').say) && /ph="gə">g</.test(pg.get('/ɡ/').say) && /ph="s">s</.test(pg.get('/s/').say) && pg.get('/s/').bare && !pg.get('/æ/').bare && !pg.get('/ɡæ/').bare &&/ph="ɝ"/.test(pg.get('/ɜr/').say), 'names and sounds are said from their IPA');
   assert.strictEqual(sp.filter(o => o.as === 'letter').length, 26);
-  assert(/function enSayPart\(p\) \{ if \(typeof p === 'string'\) speakEn\(p\); else speakEn\(enMark\(p\), /.test(html), 'the pages speak through speakEn, the device is the fallback');
+  assert(/function enSayPart\(p\) \{ if \(typeof p === 'string'\) speakEn\(p, null, true\); else speakEn\(enMark\(p\), /.test(html), 'the pages speak through speakEn, the device is the fallback');
   console.log('   ' + sp.length + ' texts of the pages, ' + sp.filter(o => o.as === 'sound').length + ' sounds');
 });
 if (process.argv[2] === 'full') t('full: every text of the tool\'s own set has its file, and no file is left over', () => {
