@@ -78,8 +78,8 @@ EnKit.ext('people', function (T) {
   // ---- people at work: the same figure with a hat and a mark of the job ----
   function capHat(c, badge) { return function (hy, hr) { return p('M' + (50 - hr - 1) + ',' + (hy - 5) + ' C' + (50 - hr) + ',' + (hy - hr - 12) + ' ' + (50 + hr) + ',' + (hy - hr - 12) + ' ' + (50 + hr + 1) + ',' + (hy - 5) + ' Z', c) + r(50 - hr - 4, hy - 9, hr * 2 + 8, 6, 3, tone(c, -.25)) + (badge ? ci(50, hy - 15, 3.6, badge, { w: 1.4 }) : ''); }; }
   // a sheaf of wheat in the right hand: stalks that fan out, an ear of grains on each, tied with a red band; the hand is drawn again over it
-  function sheaf(ty) { var x = 72, y = ty + 31, W = '#e8b53a', s = '', i, t = [-26, -13, 0, 13, 26], q, k;
-    for (i = 0; i < 5; i++) { q = '<g transform="rotate(' + t[i] + ' ' + x + ' ' + (y + 4) + ')">' + ln('M' + x + ',' + (y + 16) + ' V' + (y - 26), tone(W, -.2), 2);
+  function sheaf(ty) { var x = 72, y = ty + 31, W = '#e8b53a', s = '', i, t = [8], q, k; // (one stalk: Yaniv asked for a single one, not a sheaf)
+    for (i = 0; i < t.length; i++) { q = '<g transform="rotate(' + t[i] + ' ' + x + ' ' + (y + 4) + ')">' + ln('M' + x + ',' + (y + 16) + ' V' + (y - 26), tone(W, -.2), 2);
       for (k = 0; k < 4; k++) q += e(x - 2.4, y - 26 - k * 4.6, 2.5, 3.4, W, { w: 1.1, t: 'rotate(-28 ' + (x - 2.4) + ' ' + (y - 26 - k * 4.6) + ')' }) + e(x + 2.4, y - 26 - k * 4.6, 2.5, 3.4, W, { w: 1.1, t: 'rotate(28 ' + (x + 2.4) + ' ' + (y - 26 - k * 4.6) + ')' });
       s += q + e(x, y - 45.6, 2.4, 3.6, W, { w: 1.1 }) + '</g>'; }
     return s + r(x - 4.6, y - 1, 9.2, 4.4, 1.6, RED, { w: 1.4 }) + ci(x - .5, y + 1, 4, '#ffd3ae', { w: 2 }); }
