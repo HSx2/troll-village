@@ -6,12 +6,11 @@ EnKit.ext('people', function (T) {
   // q: H the height in units, skin, hair, kind (short | long | bun | pig | curly | side | baby), top, dress (1: a dress), legs, shoes, glasses, mo (a moustache),
   //    ad (1: a grown-up: a smaller head on a neck, wider shoulders, longer legs, a nose and brows; a child keeps the big round head), collar (a colour), belt (a colour)
   function person(q) {
-    var ad = q.ad, H = q.H || 82, top = 92 - H, hr = q.hr || (ad ? 12.5 : 15), hy = top + hr + 2, nk = ad ? 5 : 0, ty = hy + hr - 3 + nk, by = q.dress ? 92 - (ad ? 20 : 16) : ty + (88 - ty) * (ad ? .5 : .56), s = sd(50, ad ? 22 : 20), hw = q.dress ? (ad ? 18 : 19) : (ad ? 13.5 : 14.5), sw = ad ? 13.5 : 12, S = q.skin || '#ffd3ae', HC = q.hair || DBR, T = q.top || BLU, Lc = q.legs || '#4a5a8a', al = ad ? 29 : 26, ex = ad ? (q.kind === 'long' ? 4.7 : 5) : 6, er = ad ? 2.1 : 2.4;
+    var ad = q.ad, H = q.H || 82, top = 92 - H, hr = q.hr || (ad ? 12.5 : 15), hy = top + hr + 2, nk = ad ? 5 : 0, ty = hy + hr - 3 + nk, by = q.dress ? 92 - (ad ? 20 : 16) : ty + (88 - ty) * (ad ? .5 : .56), s = sd(50, ad ? 22 : 20), hw = q.dress ? (ad ? 18 : 19) : (ad ? 13.5 : 14.5), sw = ad ? 13.5 : 12, S = q.skin || '#ffd3ae', HC = q.hair || DBR, T = q.top || BLU, Lc = q.legs || '#4a5a8a', al = ad ? 29 : 26, ex = ad ? (q.kind === 'long' ? 4.7 : 5) : (q.kind === 'long' ? 5.6 : 6), er = ad ? 2.1 : 2.4;
     function arm(d, c) { var a = 'M' + (50 + d * sw) + ',' + (ty + 5) + ' C' + (50 + d * (sw + 8)) + ',' + (ty + 8) + ' ' + (50 + d * (sw + 10)) + ',' + (ty + al - 6) + ' ' + (50 + d * (sw + 8)) + ',' + (ty + al); return p(a, T, { f: 'none', s: ol(T), w: 9.4 }) + ln(a, c, 5.4); }
     var HB = tone(HC, -.16); // the long hair behind the head: one flat darker tone, so it reads as hair in the shade and not as glass
-    var lady = ad && q.kind === 'long'; // a grown woman with long hair: ONE head of hair, drawn over the face and the shoulders (see ladyHair)
-    if (lady) s += r(39, hy + 2, 22, hr + 6, 3, HB, { f: HB, n: 1 }); // the hair behind the neck, in the shade
-    else if (q.kind === 'long') s += p('M' + (50 - hr - 2.6) + ',' + (hy - 2) + ' C' + (50 - hr - 7) + ',' + (hy + 24) + ' ' + (50 - hr - 1) + ',' + (hy + 29) + ' 50,' + (hy + 29) + ' C' + (50 + hr + 1) + ',' + (hy + 29) + ' ' + (50 + hr + 7) + ',' + (hy + 24) + ' ' + (50 + hr + 2.6) + ',' + (hy - 2) + ' Z', HB, { f: HB, s: ol(HC) });
+    var flow = q.kind === 'long', lady = ad && flow; // long hair, of a woman and of a girl: ONE head of hair, drawn over the face and the shoulders (see ladyHair); lady: the neck of a grown woman
+    if (flow) s += r(39, hy + 2, 22, hr + 6, 3, HB, { f: HB, n: 1 }); // the hair behind the neck, in the shade
     // legs and shoes (a shoe has a sole)
     s += r(40.5, n1(by - 3), 8, n1(90 - by), 3.6, q.dress || q.bare ? S : Lc) + r(51.5, n1(by - 3), 8, n1(90 - by), 3.6, q.dress || q.bare ? S : Lc);
     s += e(43, 89.5, 7, 3.6, q.shoes || DRK) + e(57, 89.5, 7, 3.6, q.shoes || DRK) + ln('M37.6,91.4 h10.8 M51.6,91.4 h10.8', tone(q.shoes || DRK, -.35), 1.4, .7);
@@ -36,24 +35,24 @@ EnKit.ext('people', function (T) {
     if (q.kind === 'curly') s += puff([[50 - 12, hy - 9, 7], [50 - 4, hy - 14, 7.6], [50 + 6, hy - 14, 7.6], [50 + 13, hy - 8, 7], [50 - 15, hy - 1, 5], [50 + 16, hy, 5]], HC);
     else if (q.kind === 'side') s += p('M' + (50 - hr - 1) + ',' + (hy + 3) + ' q-3,-12 5,-14 q-1,8 -1,14 z', HC, { w: 2 }) + p('M' + (50 + hr + 1) + ',' + (hy + 3) + ' q3,-12 -5,-14 q1,8 1,14 z', HC, { w: 2 });
     else if (q.kind === 'baby') s += ln('M50,' + (hy - hr) + ' q-6,-7 1,-9 q5,0 3,5', HC, 2.6);
-    else if (lady) s += bl(50 - ex - 3.6, hy + 6.5, 2.6) + bl(50 + ex + 3.6, hy + 6.5, 2.6) + ladyHair(HC, hy, hr);
+    else if (flow) s += bl(50 - ex - 3.6, hy + 6.5, ad ? 2.6 : 3.1) + bl(50 + ex + 3.6, hy + 6.5, ad ? 2.6 : 3.1) + ladyHair(HC, hy, hr, ad ? 1 : .76);
     else s += p(ad && fem ? part : cap, HC) + ln('M' + (50 - hr + 4) + ',' + (hy - hr + 3.4) + ' q' + n1(hr * .5) + ',-4 ' + n1(hr * 1.1) + ',-1.6', tone(HC, .45), 1.8, .6);
     if (q.hat) s += q.hat(hy, hr);
-    s += ey(50 - ex, hy + 1, er) + ey(50 + ex, hy + 1, er) + (lady ? '' : bl(50 - ex - 4, hy + 6.5, ad ? 2.6 : 3.2) + bl(50 + ex + 4, hy + 6.5, ad ? 2.6 : 3.2)) + (q.mo ? p('M' + (50 - 7) + ',' + (hy + 6.6) + ' q7,-4 14,0 q-7,4 -14,0 z', HC, { w: 1.4 }) : sm(50, hy + (ad ? 6.6 : 7), ad ? 3.2 : 3.6));
+    s += ey(50 - ex, hy + 1, er) + ey(50 + ex, hy + 1, er) + (flow ? '' : bl(50 - ex - 4, hy + 6.5, ad ? 2.6 : 3.2) + bl(50 + ex + 4, hy + 6.5, ad ? 2.6 : 3.2)) + (q.mo ? p('M' + (50 - 7) + ',' + (hy + 6.6) + ' q7,-4 14,0 q-7,4 -14,0 z', HC, { w: 1.4 }) : sm(50, hy + (ad ? 6.6 : 7), ad ? 3.2 : 3.6));
     if (ad && fem) s += ln('M' + n1(50 - ex - er - .4) + ',' + n1(hy + .2) + ' l-1.8,-1.4 M' + n1(50 + ex + er + .4) + ',' + n1(hy + .2) + ' l1.8,-1.4', INK, 1.3) + (q.glasses ? '' : ln('M' + (50 - ex - 2.4) + ',' + (hy - 4) + ' q2.4,-1.2 4.8,0 M' + (50 + ex - 2.4) + ',' + (hy - 4) + ' q2.4,-1.2 4.8,0', tone(HC, -.1), 1.1, .7));
     else if (ad && !q.glasses) s += ln('M' + (50 - ex - 2.6) + ',' + (hy - 3.4) + ' q2.6,-1.6 5.2,0 M' + (50 + ex - 2.6) + ',' + (hy - 3.4) + ' q2.6,-1.6 5.2,0', tone(HC, -.1), 1.5, .85);
     if (ad && fem) s += ln('M49.2,' + (hy + 4) + ' q.9,.9 1.8,0', tone(S, -.3), 1.2);
     else if (q.nose || ad) s += ln('M50.6,' + (hy + 1.6) + ' q2.4,2.6 -.6,3.8', tone(S, -.34), 1.4);
     if (q.glasses) s += '<g fill="#fff" fill-opacity=".35" stroke="' + INK + '" stroke-width="1.6"><circle cx="' + (50 - ex) + '" cy="' + (hy + 1) + '" r="4.4"/><circle cx="' + (50 + ex) + '" cy="' + (hy + 1) + '" r="4.4"/></g>' + ln('M' + (50 - ex + 4.4) + ',' + (hy + 1) + ' h' + n1(ex * 2 - 8.8), INK, 1.6);
-    return lady ? s : s + hl(50 - 6, hy - hr + 6, 4, 2, -20, .4);
+    return flow ? s : s + hl(50 - 6, hy - hr + 6, 4, 2, -20, .4);
   }
   // The long hair of a grown woman, as ONE shape with one outline (written for a head at 50,22.5 of radius 12.5, then moved and scaled to the head):
   // it rises over the crown, is parted at the side, frames the cheeks and falls in two locks over the shoulders. A few strand lines and one highlight.
-  function ladyHair(HC, hy, hr) {
+  function ladyHair(HC, hy, hr, ky) { // ky: the hair of a child is a little shorter, or it would hide her dress
     var k = hr / 12.5, D = tone(HC, -.3), s = p('M37,52.5 C33.5,53.5 31,50 31.6,45.5 C32,41.5 34.6,39.5 34.4,35.5 C34.2,32 32.6,30 32.8,25 C33,12 40,6 50,6 C60,6 67,12 67.2,25 C67.4,30 65.8,32 65.6,35.5 C65.4,39.5 68,41.5 68.4,45.5 C69,50 66.5,53.5 63,52.5 C61,49 58.4,44 57.6,39 C57.2,36 58.8,33.5 59.8,30.5 C60.8,27.8 61.6,24.4 61.2,21 C59.4,17 52.5,14.8 45.6,14.6 C42.4,15.8 39.6,18 38.8,21 C38.4,24.4 39.2,27.8 40.2,30.5 C41.2,33.5 42.8,36 42.4,39 C41.6,44 39,49 37,52.5 Z', HC, { w: 2.2 });
     s += ln('M37.2,33 C37,37 38.6,41 37.4,47 M63.4,29 C64.2,34 62,39 63.2,44 M47,11.8 C52.5,10 59,11.8 62.6,18.6 M44.4,12.4 C41.4,13.2 38.4,15.8 37,20', D, 1, .45);
     s += ln('M37.6,14.6 Q41.6,9.4 48,8.6', tone(HC, .5), 1.8, .6);
-    return '<g transform="translate(50 ' + hy + ') scale(' + n1(k * 100) / 100 + ') translate(-50 -22.5)">' + s + '</g>';
+    return '<g transform="translate(50 ' + hy + ') scale(' + n1(k * (ky && ky < 1 ? .9 : 1) * 100) / 100 + ' ' + n1(k * (ky || 1) * 100) / 100 + ') translate(-50 -22.5)">' + s + '</g>';
   }
   var FAM = {
     mother: { ad: 1, H: 84, kind: 'long', hair: '#7a3f22', top: '#ff7aa8', dress: 1, shoes: '#c93a6c' },
