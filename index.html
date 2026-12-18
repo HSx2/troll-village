@@ -6,7 +6,7 @@
 <title>עולם הטרולים</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#7fdcff">
-<meta name="version" content="1.11.0">
+<meta name="version" content="1.12.0">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/app/apple-180.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -3178,7 +3178,7 @@ body.toy .csubs.two.n7 .qcsb{grid-column:span 2}body.toy .csubs.two.n6 .qcsb,bod
 @media (max-height:520px) and (max-width:1000px){body.toy .csubs.two.n7{display:grid;gap:8px}body.toy .csubs.two.n7 .csb{min-height:48px}}
 .qmodes{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:640px;flex:0 0 auto}
 .qmode{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;padding:4px 6px;border:0;border-radius:var(--r-m,16px);background:var(--surface,#fff);color:var(--ink,#2e2350);box-shadow:var(--e1);font:inherit;text-align:center;transition:transform .12s}
-.qmode:active{transform:translateY(3px)}.qmode b{font-size:var(--t-body,16px);line-height:20px;font-weight:800}.qmode small{font-size:12px;line-height:16px;color:var(--ink-2,#5a5177);font-weight:600}
+.qmode.mid{grid-column:1/-1}.qmode:active{transform:translateY(3px)}.qmode b{font-size:var(--t-body,16px);line-height:20px;font-weight:800}.qmode small{font-size:12px;line-height:16px;color:var(--ink-2,#5a5177);font-weight:600}
 .qmode.on{background:var(--accent,#ffc83d);box-shadow:0 3px 0 var(--accent-edge,#c98a00)}.qmode.on small{color:#573800}
 .qsubs{grid-template-columns:1fr 1fr}
 .qsub{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:inherit;cursor:pointer}
@@ -4804,6 +4804,83 @@ var TrollLogic = (function () {
   // Where every number comes from (the ministry, a publisher, an estimate): docs/research/pacing/. Built by tests/_pace.js; do not edit by hand.
   var PACE = {/*PACE-BEGIN*/ g1n: [2,6,6], g1a: [12,1,1,1,1], g1b: [3,3,6,6], g1c: [6,6], g2add: [10,2,2,2], g2sub: [10,2,2,2], g2mul: [5,5,5,6], g2div: [5,5,5], g2num: [11,6,6], g2miss: [10,2,5], g2life: [2,3,2], g3add: [1,1,3], g3sub: [2,2,4], g3mul: [12,12,3,3,5], g3div: [12,12,2,5,6], g3num: [2,6], g3ord: [12,2,2,2], g3miss: [2,2], g4big: [11,11,11,11,11,11], g4mul: [1,8,3], g4div: [5,5,5], g4exp: [5,6,6], g4frac: [8,8,5,11,1,2,1,1], g4ord: [2,2,11], eng1listen: [10,12,2,4,6], eng2words: [10,11,1,2,3,5], eng2talk: [6,12], eng3listen: [12,5,6,6,3], eng3sound: [12,12,12], eng3abc: [5,5,5,6], eng3read: [5,5,6,6,6], eng4abc: [8,8,10,10], eng4read: [12,3,3,3], eng4words: [12,1,3,5,3,5], eng4talk: [5,6,5,6], geo1poly: [10,11,11,11,6,5], geo1len: [12,12,3,3,4], geo1clock: [4,4,6], geo1map: [6,6], geo1data: [6,6], geo2poly: [8,12,12,3,3], geo2ruler: [10,11,10,11,1,5], geo2solid: [6,6,6,6,6], geo2clock: [8,2,2,4,4], geo2data: [8,3,2], geo3angle: [9,11,10,11,12], geo3tri: [8,1,12,1], geo3area: [2,3,5,5,5], geo3box: [8,6,6], geo3time: [2,2,2], geo3data: [6,6,6], geo4poly: [8,10,11,12,8], geo4area: [2,1,1,2,2], geo4box: [5,5,5,6,4], geo4sym: [5,5,5,5], geo4data: [6,6,6], heb1ot: [10,10,12], heb1nik: [12,12,1,2,2,3,3], heb1mil: [3,3,3,3,3], heb1mish: [4,4,5,6], heb2words: [8,8,1], heb2root: [1,2,3], heb2spell: [4,3,5], heb2sent: [12,1,12], heb3words: [8,8,6], heb3roots: [8,10,2], heb3gram: [8,3,8,12], heb3write: [8,1,8], heb3read: [2,8,1], heb4words: [8,8,12,6], heb4root: [8,1,1,1], heb4sent: [1,1,12], heb4spell: [8,1], heb4read: [12,12], sci4anim: [9,10,11,11,11], sci4matter: [12,12,1,1,1], sci4air: [2,2], sci4tech: [0,4], sci4body: [5,6,6] /*PACE-END*/};
   var QUIZ = { MS: 480000, FILL: 375, SIZE: { 1: 10, 2: 10, 3: 12, 4: 12 }, MIN: 6, HIGH: 0.7, MID: 0.5, COINS: { 2: 100, 1: 40, 0: 0 } }; // FILL: the seconds a test is planned for, so that it ends well before MS
+  // ---- "מִבְחַן אֶמְצַע" of grade 2 (Yaniv, 2026-12-18): a temporary third kind of self test, 'mid', with the material the teacher sent for the
+  // mid-year test: numbers up to 100, tens and ones, comparing, order, the hundred chart, adding and subtracting up to 20 and in whole tens,
+  // sequences, simple word problems; polygons, sides and corners. The houses below hold most of it; what no house has (comparing with < = >, the
+  // hundred chart, a word problem of one step, building a number from tens and ones) is written here ('*...'). No house of grade 2 is touched.
+  // To take it away: delete MID and the three places that read it (quizPlaces, quizNew, quizMap).
+  var MID = { g: 2, until: '2027-01-31', size: 12,
+    math: [['*read', 1], ['*tens', 1], ['*cmp', 1], ['g1n', 2], ['*line', 1], ['*chart', 1], ['g2add', 1], ['g2sub', 1], ['g1c', 1], ['g1c', 2], ['g1n', 3], ['g2num', 2], ['*word', 1]],
+    geo: [['*shape', 1], ['geo1poly', 1], ['geo1poly', 2], ['geo1poly', 4], ['geo1poly', 3], ['geo2poly', 1], ['*prop', 1]] };
+  function midOn(state, today) { return !!state && state.grade === MID.g && (today || todayStr()) <= MID.until; }
+  var MID_WORD = [['בַּסַּל', 'תַּפּוּחִים'], ['בַּקֻּפְסָה', 'עֶפְרוֹנוֹת'], ['בַּשַּׂקִּית', 'בָּלוֹנִים'], ['עַל הַמַּדָּף', 'סְפָרִים']];
+  var MID_TENS = ['', '', 'עֶשְׂרִים', 'שְׁלוֹשִׁים', 'אַרְבָּעִים', 'חֲמִשִּׁים', 'שִׁשִּׁים', 'שִׁבְעִים', 'שְׁמוֹנִים', 'תִּשְׁעִים'];
+  var MID_ONES = ['', 'וְאַחַת', 'וּשְׁתַּיִם', 'וְשָׁלוֹשׁ', 'וְאַרְבַּע', 'וְחָמֵשׁ', 'וְשֵׁשׁ', 'וְשֶׁבַע', 'וּשְׁמוֹנֶה', 'וְתֵשַׁע'];
+  var MID_INK = '#3b2a55', MID_SHAPES = { tri: ['מְשֻׁלָּשׁ', 'הַמְּשֻׁלָּשׁ', '<polygon points="45,8 78,62 12,62"/>'], sq: ['רִבּוּעַ', 'הָרִבּוּעַ', '<rect x="19" y="9" width="52" height="52"/>'],
+    rect: ['מַלְבֵּן', 'הַמַּלְבֵּן', '<rect x="8" y="17" width="74" height="36"/>'], circ: ['עִגּוּל', 'הָעִגּוּל', '<circle cx="45" cy="35" r="27"/>'] };
+  function midShape(id, fill) { return '<svg viewBox="0 0 90 70" width="90" height="70"><g fill="' + fill + '" stroke="' + MID_INK + '" stroke-width="2.5" stroke-linejoin="round">' + MID_SHAPES[id][2] + '</g></svg>'; }
+  function midT(x, y, t, size, fill) { return '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-size="' + size + '" font-weight="800" fill="' + (fill || MID_INK) + '" font-family="inherit">' + t + '</text>'; }
+  function midLine(from, step, hide) { // a number line with six marks, one of them is asked for
+    var s = '<svg viewBox="0 0 300 80" width="300" height="80" direction="ltr"><line x1="12" y1="30" x2="288" y2="30" stroke="' + MID_INK + '" stroke-width="3" stroke-linecap="round"/>', k, x;
+    for (k = 0; k < 6; k++) { x = 30 + k * 48; s += '<line x1="' + x + '" y1="20" x2="' + x + '" y2="40" stroke="' + MID_INK + '" stroke-width="3" stroke-linecap="round"/>' + (k === hide ? '<rect x="' + (x - 17) + '" y="46" width="34" height="28" rx="7" fill="#ffe08a" stroke="#e79b00" stroke-width="2"/>' + midT(x, 67, '?', 20) : midT(x, 67, from + k * step, 20)); }
+    return s + '</svg>';
+  }
+  function midChart(n) { // a window of the hundred chart: three rows of five, the number n is hidden
+    var r0 = Math.floor((n - 1) / 10) - 1, c0 = Math.min(5, Math.max(0, (n - 1) % 10 - 2)), s = '<svg viewBox="0 0 300 120" width="300" height="120" direction="ltr">', r, c, v, x, y;
+    for (r = 0; r < 3; r++) for (c = 0; c < 5; c++) {
+      v = (r0 + r) * 10 + c0 + c + 1; x = 15 + c * 54; y = 6 + r * 36;
+      s += '<rect x="' + x + '" y="' + y + '" width="54" height="36" fill="' + (v === n ? '#ffe08a' : '#fff') + '" stroke="' + MID_INK + '" stroke-width="2"/>' + midT(x + 27, y + 26, v === n ? '?' : v, 21);
+    }
+    return s + '</svg>';
+  }
+  function midQ(kind, rng) {
+    var ri = function (a, b) { return a + Math.floor(rng() * (b - a + 1)); }, a, b, v, text, ans, opts, tip, m = null, topic = 'g1n', level = 2, fmt = 'choice', rtl = true, q, extra = {}, digit = false;
+    if (kind === '*cmp') { // comparing with < = >
+      a = ri(11, 99); b = rng() < 0.15 ? a : rng() < 0.5 ? (a % 10) * 10 + Math.floor(a / 10) : ri(11, 99); if (b < 10) b = a + 1;
+      text = a + ' ◯ ' + b; ans = a < b ? '<' : a > b ? '>' : '='; opts = ['<', '=', '>']; fmt = 'cmp'; rtl = false; m = { t: 'stack', nums: [a, b], hi: 0 };
+      tip = 'מַשְׁוִים קֹדֶם אֶת סִפְרַת הָעֲשָׂרוֹת, וְרַק אַחַר כָּךְ אֶת סִפְרַת הַיְּחִידוֹת';
+    } else if (kind === '*read') { // reading a number that is written in words
+      a = ri(2, 9); b = ri(1, 9); if (a === b) b = b % 9 + 1; ans = a * 10 + b;
+      text = 'אֵיזֶה מִסְפָּר הוּא ' + MID_TENS[a] + ' ' + MID_ONES[b] + '?'; opts = [ans, b * 10 + a, ans + 10 > 99 ? ans - 10 : ans + 10, ans + 1]; m = { t: 'expr', s: a * 10 + ' + ' + b + ' = ?' };
+      tip = 'קֹדֶם אוֹמְרִים אֶת הָעֲשָׂרוֹת, וְאַחַר כָּךְ אֶת הַיְּחִידוֹת';
+    } else if (kind === '*chart') { // the hundred chart: a hidden number, a row down or up, the pattern of a column
+      a = ri(12, 89); if (a % 10 === 0) a++; v = ri(0, 3); tip = 'בְּלוּחַ הַמֵּאָה, שׁוּרָה לְמַטָּה הִיא עוֹד 10, וְשׁוּרָה לְמַעְלָה הִיא 10 פָּחוֹת';
+      if (v <= 1) { ans = a; text = 'אֵיזֶה מִסְפָּר מִסְתַּתֵּר בְּלוּחַ הַמֵּאָה?'; opts = [a, a + 10, a - 10, a % 10 === 9 ? a - 2 : a + 2]; extra.svg = midChart(a); m = { t: 'expr', s: (a - 10) + ' + 10 = ?' }; }
+      else if (v === 2) { var down = rng() < 0.5; ans = down ? a + 10 : a - 10; text = 'בְּלוּחַ הַמֵּאָה, אֵיזֶה מִסְפָּר נִמְצָא ' + (down ? 'מִתַּחַת לְ-' : 'מֵעַל ') + a + '?'; opts = [ans, down ? a - 10 : a + 10, a + 1, a - 1]; m = { t: 'expr', s: a + (down ? ' + ' : ' − ') + '10 = ?' }; }
+      else { b = a % 10; ans = b; digit = true; text = 'בְּלוּחַ הַמֵּאָה, בְּאֵיזוֹ סִפְרָה מִסְתַּיְּמִים כָּל הַמִּסְפָּרִים בָּעַמּוּדָה שֶׁל ' + a + '?'; opts = [b, Math.floor(a / 10), (b + 1) % 10, 0]; m = { t: 'stack', nums: [a - 10, a, a + 10], hi: 'last' }; tip = 'בְּכָל עַמּוּדָה שֶׁל לוּחַ הַמֵּאָה סִפְרַת הַיְּחִידוֹת נִשְׁאֶרֶת, וְרַק הָעֲשָׂרוֹת מִשְׁתַּנּוֹת'; }
+    } else if (kind === '*line') { // the number line: the number that is missing
+      var step = rng() < 0.6 ? 1 : 10, from = step === 1 ? ri(8, 93) : 10 * ri(0, 4), hide = ri(1, 4); ans = from + hide * step;
+      text = 'אֵיזֶה מִסְפָּר חָסֵר עַל יְשַׁר הַמִּסְפָּרִים?'; opts = [ans, ans + step, ans - step, step === 1 ? ans + 10 : ans + 5]; extra.svg = midLine(from, step, hide); m = { t: 'expr', s: (ans - step) + ' + ' + step + ' = ?' };
+      tip = step === 1 ? 'עַל יְשַׁר הַמִּסְפָּרִים, כָּל צַעַד יָמִינָה הוּא עוֹד 1' : 'כָּאן כָּל צַעַד יָמִינָה הוּא עוֹד 10';
+    } else if (kind === '*tens') { // tens and ones
+      a = ri(1, 9); b = ri(1, 9); if (a === b) b = b % 9 + 1; v = ri(0, 3); tip = 'סִפְרַת הָעֲשָׂרוֹת נִכְתֶּבֶת מִשְּׂמֹאל, וְסִפְרַת הַיְּחִידוֹת מִיָּמִין'; m = { t: 'expr', s: a * 10 + b + ' = ' + a * 10 + ' + ' + b };
+      if (v === 0) { ans = a * 10 + b; text = 'אֵיזֶה מִסְפָּר הוּא ' + a + ' עֲשָׂרוֹת וְ-' + b + ' יְחִידוֹת?'; opts = [ans, b * 10 + a, a + b, a * 10]; }
+      else if (v === 1) { ans = a; digit = true; text = 'כַּמָּה עֲשָׂרוֹת יֵשׁ בַּמִּסְפָּר ' + (a * 10 + b) + '?'; opts = [a, b, (a + b) % 10, 0]; }
+      else if (v === 2) { ans = b; digit = true; text = 'כַּמָּה יְחִידוֹת יֵשׁ בַּמִּסְפָּר ' + (a * 10 + b) + '?'; opts = [b, a, (a + b) % 10, 0]; }
+      else { ans = a * 10 + b; text = a * 10 + ' + ' + b + ' = ?'; rtl = false; opts = [ans, b * 10 + a, a + b, ans + 10]; }
+    } else if (kind === '*shape') { // the four shapes of the list: where is the circle?
+      var ids = shuffle(['tri', 'sq', 'rect', 'circ'], rng), want = ids[ri(0, 3)], fill = ['#3ec46d', '#ffb300', '#3aa0ff', '#ff7fb0'][ri(0, 3)], L4 = ['a', 'b', 'c', 'd']; topic = 'geo1poly';
+      text = 'אֵיפֹה ' + MID_SHAPES[want][1] + '?'; ans = L4[ids.indexOf(want)]; opts = L4; extra.pack = true; extra.optHtml = {}; ids.forEach(function (id, k) { extra.optHtml[L4[k]] = midShape(id, fill); });
+      tip = want === 'circ' ? 'לָעִגּוּל אֵין צְלָעוֹת וְאֵין קָדְקוֹדִים. הוּא קַו עָגֹל אֶחָד' : want === 'tri' ? 'לַמְּשֻׁלָּשׁ יֵשׁ 3 צְלָעוֹת וְ-3 קָדְקוֹדִים' : want === 'sq' ? 'בָּרִבּוּעַ כָּל 4 הַצְּלָעוֹת שָׁווֹת' : 'לַמַּלְבֵּן יֵשׁ 2 צְלָעוֹת אֲרֻכּוֹת וְ-2 צְלָעוֹת קְצָרוֹת';
+      m = { t: 'html', html: midShape(want, fill) };
+    } else if (kind === '*prop') { // a shape by what it has: sides and corners
+      v = ri(0, 5); topic = 'geo1poly'; level = 3; var NM = [MID_SHAPES.tri[0], MID_SHAPES.sq[0], MID_SHAPES.rect[0], MID_SHAPES.circ[0]], P = [
+        ['לְאֵיזוֹ צוּרָה אֵין צְלָעוֹת וְאֵין קָדְקוֹדִים?', 'circ'], ['לְאֵיזוֹ צוּרָה יֵשׁ 3 צְלָעוֹת וְ-3 קָדְקוֹדִים?', 'tri'], ['לְאֵיזוֹ צוּרָה יֵשׁ 4 צְלָעוֹת שָׁווֹת?', 'sq'],
+        ['כַּמָּה קָדְקוֹדִים יֵשׁ לְמַלְבֵּן?', 'rect', 4], ['כַּמָּה צְלָעוֹת יֵשׁ לִמְשֻׁלָּשׁ?', 'tri', 3], ['כַּמָּה קָדְקוֹדִים יֵשׁ לְרִבּוּעַ?', 'sq', 4]][v];
+      text = P[0]; tip = 'סוֹפְרִים אֶת הַצְּלָעוֹת וְאֶת הַקָּדְקוֹדִים שֶׁל הַצּוּרָה'; m = { t: 'html', html: midShape(P[1], '#ffb300') };
+      if (P[2]) { ans = P[2]; opts = [3, 4, 5, 0]; } else { ans = MID_SHAPES[P[1]][0]; opts = NM; extra.pack = true; }
+    } else { // a word problem of one step, up to 20
+      var w = MID_WORD[ri(0, MID_WORD.length - 1)], add = rng() < 0.5; topic = add ? 'g2add' : 'g2sub'; level = 1;
+      if (add) { a = ri(4, 12); b = ri(3, 20 - a); ans = a + b; text = w[0] + ' הָיוּ ' + a + ' ' + w[1] + '. הוֹסִיפוּ עוֹד ' + b + ' ' + w[1] + '. כַּמָּה ' + w[1] + ' יֵשׁ עַכְשָׁו?'; opts = [ans, a - Math.min(a - 1, b), ans + 1, ans - 2]; tip = 'הוֹסִיפוּ, אָז מְחַבְּרִים'; }
+      else { a = ri(9, 20); b = ri(2, a - 3); ans = a - b; text = w[0] + ' הָיוּ ' + a + ' ' + w[1] + '. לָקְחוּ ' + b + ' ' + w[1] + '. כַּמָּה ' + w[1] + ' נִשְׁאֲרוּ?'; opts = [ans, a + b, ans + 1, ans + 2]; tip = 'לָקְחוּ, אָז מְחַסְּרִים'; }
+      m = { t: 'expr', s: a + (add ? ' + ' : ' − ') + b + ' = ?' };
+    }
+    if (typeof ans === 'number') { var u = []; opts.forEach(function (x) { if (x >= 0 && u.indexOf(x) < 0) u.push(x); }); for (var d = 2; u.length < 4; d++) { var f = digit ? (ans + d) % 10 : ans + d; if (u.indexOf(f) < 0) u.push(f); } opts = shuffle(u.slice(0, 4), rng); } // (a question about one digit gets only digits)
+    else if (kind === '*prop') opts = shuffle(opts.slice(), rng);
+    q = { text: text, answer: ans, rtl: rtl, options: opts, hint: { tip: tip, vis: null }, ex: { kind: 'mid', steps: [{ say: tip, m: m }] }, topic: topic, level: level, g: MID.g, enr: false, fmt: fmt, key: kind + '|' + text + (extra.svg || extra.optHtml ? '|' + ans : '') };
+    for (var e in extra) q[e] = extra[e];
+    return q;
+  }
   function monthAt(m) { return (m + 4) % 12; } // the place of a month in the school year: 8 (August) -> 0, 9 -> 1 ... 12 -> 4, 1 -> 5 ... 6 -> 10, 7 -> 11
   function paceOf(id, level) { var r = PACE[id]; return r ? r[level - 1] || 0 : 0; }
   function taught(m, today) { // is the month of a house over (its last days count)? In July and August the whole year is
@@ -4814,6 +4891,7 @@ var TrollLogic = (function () {
   }
   function quizPlaces(state, sub, mode, today) { // the houses a test of one subject draws from: [[tile, house], ...]
     var out = [], first = 99;
+    if (mode === 'mid') return midOn(state, today) && MID[sub] ? MID[sub].slice() : [];
     TOPICS.forEach(function (t) {
       if (!inSub(t, sub)) return;
       t.levels.forEach(function (d, i) {
@@ -4839,13 +4917,13 @@ var TrollLogic = (function () {
   // sub: a subject, or 'mix' (an equal share of every subject). avoid: keys seen lately. Returns { sub, mode, items, secs }; every item carries q.qsub
   function quizNew(state, sub, mode, rng, avoid, today) {
     rng = rng || Math.random;
-    var subs = shuffle((sub === 'mix' ? quizSubs(state) : [sub]).slice(), rng), seen = {}, items = [], secs = 0, size = QUIZ.SIZE[state.grade] || 10, pools = {}, n = 0;
+    var subs = mode === 'mid' && sub === 'mix' ? ['math', 'geo', 'math'] : shuffle((sub === 'mix' ? quizSubs(state) : [sub]).slice(), rng), seen = {}, items = [], secs = 0, size = mode === 'mid' ? MID.size : QUIZ.SIZE[state.grade] || 10, pools = {}, n = 0; // the mid-year test: two of three are arithmetic, as in the list of the teacher
     (avoid || []).forEach(function (k) { seen[k] = 1; });
-    subs.forEach(function (x) { pools[x] = quizPlaces(state, x, mode, today).map(function (p) { return { p: p, n: 0 }; }); });
+    subs.forEach(function (x) { if (!pools[x]) pools[x] = quizPlaces(state, x, mode, today).map(function (p) { return { p: p, n: 0 }; }); });
     function draw(p) { // one exercise of a house that is answered by marking one answer; null: the house has nothing new
       var best = null, bs = -99, left = mode === 'done' ? 3 : 1, q, t;
       for (t = 0; t < 60 && left; t++) {
-        q = makeQuestion(p[0], p[1], rng);
+        q = p[0].charAt(0) === '*' ? midQ(p[0], rng) : makeQuestion(p[0], p[1], rng);
         if (q.fmt === 'order' || q.fmt === 'pairs' || !q.options || q.options.length < 2 || seen[q.key] === 2 || (t < 30 && seen[q.key])) continue;
         left--; var sc = mode === 'done' ? scoreOf(q) : 0; if (sc > bs) { best = q; bs = sc; }
       }
@@ -4854,7 +4932,7 @@ var TrollLogic = (function () {
     while (items.length < size && subs.length) {
       var x = subs[n % subs.length], pool = pools[x], low = Math.min.apply(null, pool.map(function (o) { return o.n; })), pickd = null, w = -1;
       pool.forEach(function (o) { if (o.n !== low) return; var v = rng() + (mode === 'done' ? 0.8 * o.p[1] / BY_ID[o.p[0]].levels.length : 0); if (v > w) { w = v; pickd = o; } });
-      if (!pickd) { subs.splice(n % subs.length, 1); continue; }
+      if (!pickd) { subs = subs.filter(function (y) { return y !== x; }); continue; }
       var q = draw(pickd.p);
       if (!q) { pool.splice(pool.indexOf(pickd), 1); continue; }
       var sec = quizSecs(q, state.grade);
@@ -6720,7 +6798,7 @@ var TrollLogic = (function () {
   return {
     SUBS: SUBS, KIT: KIT,
     GIFT: GIFT, GIFT_IDS: GIFT_IDS, GIFT_GRADES: GIFT_GRADES, GOLD_ID: GOLD_ID, GOLD_BODY: GOLD_BODY, giftQ: giftQ, giftOn: giftOn, hasGold: hasGold, giveGold: giveGold,
-    QUIZ: QUIZ, PACE: PACE, taught: taught, paceOf: paceOf, quizPlaces: quizPlaces, quizSubs: quizSubs, quizSecs: quizSecs, quizNew: quizNew, quizTier: quizTier, quizStars: quizStars, quizPay: quizPay, quizPad: function (f) { L_PAD = f; },
+    QUIZ: QUIZ, PACE: PACE, taught: taught, paceOf: paceOf, quizPlaces: quizPlaces, quizSubs: quizSubs, quizSecs: quizSecs, quizNew: quizNew, quizTier: quizTier, quizStars: quizStars, quizPay: quizPay, MID: MID, midOn: midOn, midQ: midQ, quizPad: function (f) { L_PAD = f; },
     EXAM: EXAM, examParts: examParts, schoolYear: schoolYear, examPassed: examPassed, examPass: examPass, examOn: examOn, examNew: examNew, examRight: examRight, examNeed: examNeed, examWord: examWord,
     MALE: MALE, forBoy: forBoy,
     RANKS: RANKS, succStars: succStars, rankSum: rankSum, rankScore: rankScore, rankOf: rankOf,
@@ -14217,7 +14295,7 @@ var TrollModels = (function () {
   // the bonus (L.quizTier) and the review of the mistakes (examReview). A quiet strip of time, with no digits, runs to L.QUIZ.MS and only while
   // the test is on the screen; when it is full the test ends by itself. Nothing new is saved: a test lives in the memory of the page.
   // Layout checks: #demo&g=4&s=qmap | qmap&qmode=done | qmap&qdone=1&qmode=done | qtest&qcover=1 | qtest&gq=3&gans=1 | qtest&gend=1 | qsum&qt=2|1|0 | qrev&gq=1 ; &quiz=<subject or mix>, &day=2026-12-17
-  var QZT = null, QZL = null, QZM = 'year', Q_ICO = { math: 'toy/1f522', geo: 'toy/1f4d0', heb: 'toy/1f4d6', eng: 'toy/1f524', sci: 'toy/1f52c', mix: 'toy/1f9e9' };
+  var QZT = null, QZL = null, QZM = 'year', QZP = false, Q_ICO = { math: 'toy/1f522', geo: 'toy/1f4d0', heb: 'toy/1f4d6', eng: 'toy/1f524', sci: 'toy/1f52c', mix: 'toy/1f9e9' };
   function quizDay() { var m = /[#&]day=(\d{4}-\d\d-\d\d)/.exec(hash); return sandbox && m ? m[1] : L.todayStr(); }
   function quizName(x) { return x === 'mix' ? 'מְשֻׁלָּב' : SUBJ[x][1]; }
   function quizTile() {
@@ -14238,14 +14316,18 @@ var TrollModels = (function () {
       el.appendChild(h('div', { class: 'ghead' }, h('span', { class: 'gtroll', 'aria-hidden': 'true', html: A.trollSVG(noPet(buddySpec()), { mood: 'happy' }) }),
         h('div', { class: 'gheadt' }, h('h2', { class: 'h2', text: 'מִבְחָן עַצְמִי' }), msg, quizBonus())));
       var modes = h('div', { class: 'qmodes', role: 'group' }), list = h('div', { class: 'gparts qsubs' }), note = h('div', { class: 'gnote qnote' });
-      [['year', 'מָה שֶׁלּוֹמְדִים בַּכִּתָּה', 'כִּתָּה ' + GRADE_HE[state.grade] + ', עַד הַיּוֹם'], ['done', 'מִבְחָן מְאַתְגֵּר', 'בָּתִּים מֵהַמִּשְׂחָק']].forEach(function (m) {
-        modes.appendChild(h('button', { class: 'qmode', 'data-mode': m[0], on: { click: function () { sfx.tap(); QZM = m[0]; draw(); } } }, h('b', { text: m[1] }), h('small', { text: m[2] })));
+      var mid = L.midOn(state, quizDay()); // the temporary mid-year test of grade 2: first, and chosen when the screen opens
+      if (!mid && QZM === 'mid') QZM = 'year';
+      if (mid && !QZP) { QZP = true; QZM = 'mid'; }
+      (mid ? [['mid', 'מִבְחַן אֶמְצַע', 'חֶשְׁבּוֹן וְגֵאוֹמֶטְרְיָה']] : []).concat([['year', 'מָה שֶׁלּוֹמְדִים בַּכִּתָּה', 'כִּתָּה ' + GRADE_HE[state.grade] + ', עַד הַיּוֹם'], ['done', 'מִבְחָן מְאַתְגֵּר', 'בָּתִּים מֵהַמִּשְׂחָק']]).forEach(function (m) {
+        modes.appendChild(h('button', { class: 'qmode' + (m[0] === 'mid' ? ' mid' : ''), 'data-mode': m[0], on: { click: function () { sfx.tap(); QZM = m[0]; draw(); } } }, h('b', { text: m[1] }), h('small', { text: m[2] })));
       });
       function draw() {
         [].forEach.call(modes.children, function (b) { var on = b.getAttribute('data-mode') === QZM; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
         list.textContent = '';
         var subs = L.quizSubs(state), day = quizDay(), cnt = {}, all = 0;
         subs.forEach(function (x) { cnt[x] = L.quizPlaces(state, x, QZM, day).length; all += cnt[x]; });
+        if (QZM === 'mid') subs = subs.filter(function (x) { return cnt[x]; });
         (subs.length > 1 ? ['mix'].concat(subs) : subs).forEach(function (x) {
           var n = x === 'mix' ? all : cnt[x];
           list.appendChild(h('button', { class: 'gpart qsub' + (x === 'mix' ? ' mix' : '') + (n ? '' : ' none'), 'data-q': x, 'aria-disabled': n ? null : 'true', on: { click: function (e) {
@@ -14255,7 +14337,7 @@ var TrollModels = (function () {
             h('small', { text: !n ? 'עוֹד אֵין בָּתִּים גְּמוּרִים' : x === 'mix' ? 'כָּל הַמִּקְצוֹעוֹת יַחַד' : n === 1 ? 'נוֹשֵׂא אֶחָד' : n + ' נוֹשְׂאִים' })))));
         });
         note.textContent = QZM === 'done' ? all ? 'הַשְּׁאֵלוֹת מֵהַבָּתִּים שֶׁכְּבָר שִׂחַקְנוּ בָּהֶם עַד הַסּוֹף, גַּם אִם הָיוּ טָעֻיּוֹת. הַקָּשׁוֹת קֹדֶם.' : 'הַמִּבְחָן הַזֶּה נִפְתָּח אַחֲרֵי שֶׁמְּסַיְּמִים סִבּוּב בְּאֶחָד הַבָּתִּים.'
-          : 'הַשְּׁאֵלוֹת לְפִי מָה שֶׁלּוֹמְדִים בַּכִּתָּה עַד הַתַּאֲרִיךְ שֶׁל הַיּוֹם.';
+          : QZM === 'mid' ? 'הַשְּׁאֵלוֹת לְפִי הַחֹמֶר שֶׁל מִבְחַן הָאֶמְצַע בַּכִּתָּה.' : 'הַשְּׁאֵלוֹת לְפִי מָה שֶׁלּוֹמְדִים בַּכִּתָּה עַד הַתַּאֲרִיךְ שֶׁל הַיּוֹם.';
       }
       el.appendChild(modes); el.appendChild(list); el.appendChild(note); draw();
     });
@@ -14377,6 +14459,8 @@ var TrollModels = (function () {
   function quizDemo(scr) { // the screens for the layout checks
     var sub = (/[#&]quiz=([a-z]+)/.exec(hash) || [])[1] || 'mix', tier = +((/[#&]qt=(\d)/.exec(hash) || [0, 2])[1]), gq = +((/[#&]gq=(\d+)/.exec(hash) || [])[1] || 0);
     if (/qmode=done/.test(hash)) QZM = 'done';
+    if (/qmode=(mid|year)/.test(hash)) { QZM = /qmode=(mid|year)/.exec(hash)[1]; QZP = true; }
+    if (/midk=([a-z]+)/.test(hash)) L.MID.math = L.MID.geo = [['*' + /midk=([a-z]+)/.exec(hash)[1], 1]]; // layout check: only one of the kinds written for the mid-year test (cmp, chart, word, tens)
     if (/qdone=1/.test(hash)) { state.cnt = {}; L.TOPICS.forEach(function (t) { if (t.g === state.grade && t.sub !== 'gift') state.cnt[t.id] = t.levels.map(function (x, i) { return i < 3 ? 1 : 0; }); }); }
     if (scr === 'qmap') { quizMap(); return; }
     QZT = quizStart(sub, QZM);
@@ -14393,7 +14477,7 @@ var TrollModels = (function () {
     if (/qdone=1/.test(hash)) { state.cnt = {}; L.TOPICS.forEach(function (t) { if (t.g === state.grade && t.sub !== 'gift') state.cnt[t.id] = t.levels.map(function (x, i) { return i < 3 ? 1 : 0; }); }); }
     home(); var tile = cur.querySelector('.qcsb'); if (!tile) { document.title = 'ERR quiz: no tile on the camp'; return; }
     quizMap();
-    if (/qmode=done/.test(hash)) cur.querySelector('[data-mode=done]').click(); else cur.querySelector('[data-mode=year]').click();
+    if (/qmode=done/.test(hash)) cur.querySelector('[data-mode=done]').click(); else if (/qmode=mid/.test(hash)) cur.querySelector('[data-mode=mid]').click(); else cur.querySelector('[data-mode=year]').click();
     var go = cur.querySelector('[data-q=' + sub + ']'); if (!go) { document.title = 'ERR quiz: no subject ' + sub; return; } go.click();
     if (!QZT) { document.title = 'ERR quiz: did not open'; return; }
     size = QZT.items.length; want = Math.round(size * ok / 100);

@@ -46,3 +46,24 @@ function check(T, st, sub, ok, g, where) {
   if (sub === 'mix') { const c = {}; T.items.forEach(q => c[q.qsub] = (c[q.qsub] || 0) + 1); const v = Object.values(c); assert(v.length >= 2 && Math.max(...v) - Math.min(...v) <= 3, w + ': not shared between the subjects ' + JSON.stringify(c)); }
 }
 console.log('SELFTEST OK ' + n + ' tests, the longest is planned for ' + longest + ' seconds' + (few.length ? '; short tests: ' + [...new Set(few)].slice(0, 8).join(', ') : ''));
+
+// the temporary mid-year test of grade 2 ('mid'): only in grade 2 and only until MID.until; every exercise has its answer among distinct options;
+// arithmetic and geometry both come, and the four kinds that no house has (comparing, the hundred chart, a word problem, tens and ones) all appear
+{
+  const s2 = Object.assign(L.newState(), { grade: 2 }), kinds = {}, day = '2026-12-20';
+  assert(L.midOn(s2, day) && !L.midOn(s2, '2027-02-01') && !L.midOn(Object.assign(L.newState(), { grade: 3 }), day));
+  assert.strictEqual(L.quizPlaces(Object.assign(L.newState(), { grade: 3 }), 'math', 'mid', day).length, 0);
+  L.MID.math.concat(L.MID.geo).forEach(p => { if (p[0][0] !== '*') assert(L.TOPICS.some(t => t.id === p[0] && t.levels.length >= p[1]), 'a house of the mid test is missing: ' + p); });
+  let seed = 7; const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 300; i++) {
+    const T = L.quizNew(s2, ['mix', 'math', 'geo'][i % 3], 'mid', rng, [], day);
+    assert(T.items.length >= L.QUIZ.MIN && T.items.length <= L.MID.size && T.secs <= L.QUIZ.FILL + 80, 'size ' + T.items.length + ' secs ' + T.secs);
+    if (i % 3 === 0) assert(T.items.some(q => q.qsub === 'math') && T.items.some(q => q.qsub === 'geo'));
+    T.items.forEach(q => {
+      assert(q.options.indexOf(q.answer) >= 0 && new Set(q.options).size === q.options.length && q.options.length >= 2, 'options: ' + q.text + ' ' + q.options);
+      if (/^\*/.test(q.key)) { kinds[q.key.split('|')[0]] = 1; assert(q.options.every(x => typeof x === 'string' || (x >= 0 && x <= 110)), q.text + ' ' + q.options); assert(q.ex.steps[0].say && q.ex.steps[0].m && (!q.optHtml || q.options.every(x => q.optHtml[x])), q.text); }
+    });
+  }
+  assert.deepStrictEqual(Object.keys(kinds).sort(), ['*chart', '*cmp', '*line', '*prop', '*read', '*shape', '*tens', '*word']);
+
+}
