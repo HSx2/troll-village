@@ -3270,6 +3270,7 @@ body.night .gmap .gheadt .h2,body.night .gsum .gheadt .h2{color:#fff}
 <script src="assets/show/eng.js"></script>
 <script src="assets/show/film.js"></script>
 <script src="assets/envoice/index.js"></script>
+<script src="assets/hevoice/index.js"></script>
 <script id="logic">
 var TrollLogic = (function () {
   'use strict';
@@ -8960,23 +8961,24 @@ var TrollModels = (function () {
   // as residents of the camp. The residents stand still; the companion alone lives on the island (task "camp life": campLife below). ----------
   var GREET = [['שָׁלוֹם! יוֹצְאִים לַדֶּרֶךְ?', 'אֲנִי אִתָּךְ בַּמַּסָּע', 'הַמְּדוּרָה דּוֹלֶקֶת, וְהַמַּפָּה פְּתוּחָה', 'בּוֹאִי נַמְשִׁיךְ בַּמַּסָּע!', 'אֵיזֶה יֹפִי שֶׁחָזַרְנוּ לַמַּחֲנֶה!'],
     ['יוֹצְאִים לַדֶּרֶךְ?', 'הַמַּפָּה פְּתוּחָה.', 'מַמְשִׁיכִים בַּמַּסָּע.', 'קָדִימָה, לַדֶּרֶךְ.', 'הַמְּדוּרָה דּוֹלֶקֶת.']];
+  var FIRST_SAY = 'בּוֹאִי נִפְתֹּר תַּרְגִּילִים וְנִמְצָא חֲבֵרִים חֲדָשִׁים לַמַּחֲנֶה!';
   // What the companion says in the camp. L.memTriggers lists what is true now, the most important first; each event line is
   // said once in a page session (SAID is in memory only), so coming back to the camp moves down the list to the greetings.
-  var SAID = {}, saidLast = { key: '', text: '', at: 0 }, WAVED = {}, TRICKS = [[2, 'wave'], [4, 'hair'], [6, 'big']]; // tricks: [friendship level that unlocks it, name]
+  var SAID = {}, saidLast = { key: '', text: '', say: '', at: 0 }, WAVED = {}, TRICKS = [[2, 'wave'], [4, 'hair'], [6, 'big']]; // tricks: [friendship level that unlocks it, name]
   function memSay() {
     var today = L.todayStr(), trigs = L.memTriggers(state, today), fr = L.friend(state), i, tg, key, lines, text;
     for (i = 0; i < trigs.length; i++) {
       tg = trigs[i]; key = profiles.cur + '|' + tg.key + ':' + (tg.id || '');
       if (tg.key === 'generic' || tg.key === 'first') continue;
       // the camp is sometimes drawn twice in a row (progress arrived from another device): the line stays the same
-      if (SAID[key]) { if (key === saidLast.key && Date.now() - saidLast.at < 4000) { saidLast.at = Date.now(); return { key: tg.key, text: saidLast.text }; } continue; }
+      if (SAID[key]) { if (key === saidLast.key && Date.now() - saidLast.at < 4000) { saidLast.at = Date.now(); return { key: tg.key, text: saidLast.text, say: saidLast.say }; } continue; }
       lines = L.memLines(state, tg, today);
       if (!lines.length) continue;
-      SAID[key] = true; text = lines.length > 1 ? rnd(lines) : lines[0];
+      SAID[key] = true; text = lines.length > 1 ? rnd(lines) : lines[0]; var plain = text; // (task "hevoice": the voice says the line itself, never a name)
       // from friendship level 4 the day lines start with the child's name
       if (tg.id === 'day' && fr.level >= 4 && !/^שַׂחְקָן \d+$/.test(curName())) text = curName() + ', ' + text;
-      saidLast = { key: key, text: text, at: Date.now() };
-      return { key: tg.key, text: text };
+      saidLast = { key: key, text: text, say: plain, at: Date.now() };
+      return { key: tg.key, text: text, say: plain };
     }
     var k = state.grade >= 3 ? 1 : 0, j = L.journey(state); // greetings; from level 3 with jokes, from level 5 with the name of the team
     return { key: 'generic', text: line('greet' + k + ':' + fr.level + ':' + j.houses + ':' + j.bridges, GREET[k].concat(L.friendLines(state))) };
@@ -9004,8 +9006,9 @@ var TrollModels = (function () {
       // the camp: the companion with what it says, the campfire and the tent
       var bs = buddySpec(), mine = buddyId();
       // what the companion says: the first true thing about the shared journey that was not said yet in this session (memSay)
-      var said = fresh ? { key: 'first', text: 'שָׁלוֹם! אֲנִי ' + bs.name + '. בּוֹאִי נִפְתֹּר תַּרְגִּילִים וְנִמְצָא חֲבֵרִים חֲדָשִׁים לַמַּחֲנֶה!' } : swap ? { key: 'swap', text: bs.name + '!' } : memSay();
+      var said = fresh ? { key: 'first', text: 'שָׁלוֹם! אֲנִי ' + bs.name + '. ' + FIRST_SAY, say: FIRST_SAY } : swap ? { key: 'swap', text: bs.name + '!' } : memSay();
       var bubble = h('div', { class: 'cbub', 'data-mem': said.key, text: said.text });
+      later(function () { if (cur === el) speakHe(said.say || said.text); }, 600); // task "hevoice": the troll says its line aloud (only a line that has a ready-made file)
       var fr = L.friend(state), tricks = reduced || fresh ? [] : TRICKS.filter(function (x) { return fr.level >= x[0]; }), taps = 0;
       var bs0 = noPet(bs), bud = h('button', { class: 'cbud', 'aria-label': bs.name + (fresh ? '' : ', חֲבֵרוּת ' + fr.level + ' מִתּוֹךְ 6') }); // the pet stands beside the companion
       var heart = fresh ? null : h('span', { class: 'fheart', 'aria-hidden': 'true' }, jart('heart'), h('b', { text: String(fr.level) })); // the friendship level, on the companion
@@ -9022,7 +9025,7 @@ var TrollModels = (function () {
         taps++;
         if (tricks.length && taps % 2 === 0 && !/tr-/.test(bud.className)) { paint(); trick(tricks[(taps / 2 - 1) % tricks.length][1]); } // every second tap: a trick of the friendship level
         else if (!/tr-/.test(bud.className)) { paint('cheer'); later(function () { if (!/tr-/.test(bud.className)) paint(); }, 1200); }
-        if (document.body.classList.contains('cansay') && bubble.textContent) speak(bubble.textContent);
+        sayLine(bubble.textContent, said.say);
       });
       var dbgTrick = sandbox ? (/[#&]trick=(\w+)/.exec(hash) || [])[1] : ''; // layout check: a trick frozen at 40% of its motion
       if (dbgTrick) bud.classList.add('tr-' + dbgTrick, 'trstill');
@@ -9416,7 +9419,7 @@ var TrollModels = (function () {
     function propsOff() { [].slice.call(front.querySelectorAll('.lfp')).forEach(function (x) { x.classList.remove('on'); later(function () { x.remove(); }, 450); }); if (G3) G3.clearProps(); carry3(null); }
     function say(key) { // the short line of an activity, over the head of the troll where it stands now
       var ls = LIFE_SAY[key], c = R(cg), S = sp0; if (!ls || !S || (!dbg && Math.random() < .34)) return;
-      var e = h('span', { class: 'lfsay', text: dbg ? ls[0] : rnd(ls) }), x = S.hx - c.left + pos.x;
+      var tx = dbg ? ls[0] : rnd(ls), e = h('span', { class: 'lfsay', text: tx }), x = S.hx - c.left + pos.x; speakHe(tx, false, true); // (task "hevoice": said softly: never over a voice that is heard)
       e.style.left = Math.max(c.width * .2, Math.min(c.width * .8, x)).toFixed(0) + 'px'; e.style.top = Math.max(16, S.gy + pos.y - S.h * pos.s * (sitNow ? 1.02 : 1.1) - 4).toFixed(0) + 'px';
       front.appendChild(e); void e.offsetWidth; e.classList.add('on'); T(function () { e.classList.remove('on'); later(function () { e.remove(); }, 300); }, 2600);
     }
@@ -10807,11 +10810,11 @@ var TrollModels = (function () {
   // tap has already played, so the first tap anywhere plays this one silently once (enOpen).
   var enEl = null, enOpened = false;
   function enOpen() {
-    if (enOpened || !EN_ANY) return; enOpened = true;
+    if (enOpened || !(EN_ANY || HE_ANY)) return; enOpened = true;
     try { enEl = enEl || new Audio(); if (enAud) return; enEl.muted = true; enEl.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; var pr = enEl.play(); if (pr && pr.then) pr.then(function () { if (!enAud) { enEl.pause(); } enEl.muted = false; }, function () { enEl.muted = false; }); else enEl.muted = false; } catch (e) {}
   }
   try { ['pointerdown', 'keydown'].forEach(function (ev) { document.addEventListener(ev, enOpen, { capture: true, passive: true }); }); } catch (e) {}
-  function enStop() { enRun++; if (enAud) { try { enAud.onended = enAud.onerror = null; enAud.pause(); } catch (e) {} enAud = null; } }
+  function enStop() { enRun++; heOn = false; if (enAud) { try { enAud.onended = enAud.onerror = null; enAud.pause(); } catch (e) {} enAud = null; } }
   function enDevice(text, tap) { // the device's own English voice
     if (!tts || !enVoice || (muted() && !tap)) { duck(false); return; }
     try {
@@ -10842,6 +10845,49 @@ var TrollModels = (function () {
     }
     next();
   }
+  // Task "hevoice": the Hebrew lines of the companion troll are said by ready-made sound files, one voice on every device
+  // (assets/hevoice/<key>.mp3, made by tools/he-voice.js; assets/hevoice/index.js lists the keys that exist in window.TROLL_HEVOICE).
+  // WHAT IS SAID: a line of a bubble of the troll that has a file: the closed lists GREET, MEMO, LIFE_SAY, ASK, PRAISE, AFTER, RETRY, ENDL, in
+  // the form for a girl and in the form for a boy. A line with a part known only while playing (a name, a house, a number) has no file and
+  // is not said: the device's own voice never says a line by itself.
+  // WHEN: by itself in the camp (the line of the bubble when the camp opens, the short line of an activity) and at the end of a round; these
+  // follow the speaker button like everything the game plays by itself. During an exercise nothing is said by itself: a tap on the troll
+  // says its line (also while the speaker is off, as every tap that asks to hear), and a line with no file is then read by the device's
+  // Hebrew voice as before. NEVER TWO VOICES: the one sound element of the English says the Hebrew too, so a new line stops the old one; a
+  // line that the game says by itself never stops English that is heard, and the short line of an activity never stops any voice.
+  // Nothing is fetched ahead: a file is asked for when it is said (the service worker keeps it afterwards).
+  // heNorm and heKey are written a second time in tools/he-voice.js: tests/he-voice.test.js holds the two equal.
+  var HE_KEYS = {}, HE_ANY = false, heOn = false;
+  String(window.TROLL_HEVOICE || '').split(' ').forEach(function (k) { if (k) { HE_KEYS[k] = 1; HE_ANY = true; } });
+  function heNorm(t) { // what is said of a line: Hebrew with its niqqud, digits and punctuation; a picture is dropped
+    return String(t == null ? '' : t).replace(/[^\u0590-\u05ff0-9.,?!:"' -]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function heKey(t) { // the name of the file of a line
+    return enKey(heNorm(t));
+  }
+  function heFile(text) { // the key of the file that says this line to this player; '' when it has none
+    var k = heKey(isBoy() ? L.forBoy(String(text == null ? '' : text)) : text);
+    return HE_KEYS[k] ? k : '';
+  }
+  function speakHe(text, tap, soft, fail) { // true: a file was started. tap: the child asked for it; soft: only into silence; fail: called when a file asked for by a tap does not come
+    if (muted() && !tap) return false;
+    var k = heFile(text); if (!k) return false;
+    if (!tap && enAud && (soft || !heOn)) return false;
+    enStop(); if (tts) try { tts.cancel(); } catch (e) {}
+    var me = enRun, a, pr;
+    try { a = enEl = enEl || new Audio(); a.muted = false; } catch (e) { return false; }
+    function end() { if (me !== enRun) return false; a.onended = a.onerror = null; enAud = null; heOn = false; duck(false); return true; }
+    function bad() { if (end() && fail) fail(); }
+    enAud = a; heOn = true; a.onended = end; a.onerror = bad; duck(true);
+    try { a.src = 'assets/hevoice/' + k + '.mp3'; pr = a.play(); } catch (e) { end(); return false; }
+    if (pr && pr.catch) pr.catch(bad);
+    return true;
+  }
+  function sayLine(text, part) { // a tap on the troll or on its bubble: the file of the line (part: the sentence of it that has one), else the device's Hebrew voice as before
+    if (!text) return;
+    var dev = function () { if (document.body.classList.contains('cansay')) speak(text); };
+    if (!speakHe(part || text, true, false, dev)) dev();
+  }
   if (tts) { findVoice(); try { tts.addEventListener('voiceschanged', findVoice); } catch (e) {} }
   if (/say=1/.test(hash)) document.body.classList.add('cansay'); // layout check of the speaker buttons
   // What the voice says for a line of the screen: the signs of an exercise become words, pictures are dropped.
@@ -10859,6 +10905,7 @@ var TrollModels = (function () {
   function speak(text, auto) { // auto: the game reads it out by itself (no call does so today, see autoSay); a tap of the child is said also while the speaker is off
     if (isBoy()) text = L.forBoy(text);
     if (!tts || !heVoice || (auto && muted())) return;
+    enStop(); // (never two voices: a sound file that is heard stops)
     try {
       tts.cancel();
       var u = new SpeechSynthesisUtterance(spoken(text));
@@ -11087,7 +11134,7 @@ var TrollModels = (function () {
       var mvId = L.fxOf(state, 'move'); if (mvId) bud.classList.add('mv-' + mvId); // one shot, only in the "cheer" mood: never while the child is thinking
       var moodN = 0; // a mistake: 'oops' for a moment, then the companion looks at the exercise again (only the picture changes, not the text)
       function mood(m, text) { var n = ++moodN; bud.innerHTML = A.trollSVG(buddy, { mood: m }); bubble.textContent = text; bubble.classList.toggle('good', m === 'cheer'); restart(bubble, 'pop'); if (m === 'oops') later(function () { if (n === moodN && cur === el) bud.innerHTML = A.trollSVG(buddy, { mood: 'curious' }); }, 1100); }
-      bud.addEventListener('click', function () { trollAct(bud, 'nod'); if (document.body.classList.contains('cansay') && bubble.textContent) speak(bubble.textContent); });
+      bud.addEventListener('click', function () { trollAct(bud, 'nod'); sayLine(bubble.textContent); });
       function renderQ() {
         var q = round.current(), t = topicOf(q.topic);
         tv.hint = false; // set when the explanation is opened for this exercise (see praise)
@@ -11337,7 +11384,8 @@ var TrollModels = (function () {
     var P = { res: h('div', { class: 'eres' }), frame: h('div', { class: 'eframe' }), caps: h('div', { class: 'banners ecaps' }), btns: h('div', { class: 'row ebtns ea', style: '--d:' + END_T.btns + 's' }) };
     P.chest = h('div', { class: 'echest ea ' + o.tier, style: '--d:' + END_T.chest + 's', 'aria-hidden': 'true' }, h('span', { class: 'ebox' }, mapImg(ART.chest)), h('b', { text: '+' + o.coins + ' 🪙' }));
     var bub = h('div', { class: 'cbub ebub', text: o.say });
-    bub.addEventListener('click', function () { if (document.body.classList.contains('cansay') && bub.textContent) speak(bub.textContent); });
+    bub.addEventListener('click', function () { sayLine(bub.textContent); });
+    later(function () { if (cur === el) speakHe(o.say); }, 700); // task "hevoice": the line about what has just happened is said aloud
     el.appendChild(h('div', { class: 'egrid' }, h('h2', { class: 'h2', text: o.title }), P.res, h('div', { class: 'epic' }, bub, P.frame), P.caps, P.btns));
     var t0 = Date.now(), fin = false, end = null;
     // what the child chose in the cart: the celebration goes off once when the map changes (or at the skip), and the companion does its move once
@@ -13746,7 +13794,7 @@ var TrollModels = (function () {
       var helpB = h('button', { class: 'helpb', on: { click: function () { sfx.tap(); openExplain(round.current()); } } }, icon('hint'), h('span', { text: 'אֵיךְ פּוֹתְרִים?' }));
       var moodN = 0;
       function mood(m, text) { var n = ++moodN; bud.innerHTML = A.trollSVG(buddy, { mood: m, size: 56 }); say.textContent = text || ''; say.classList.toggle('good', m === 'cheer'); if (text) restart(say, 'pop'); if (m === 'oops') later(function () { if (n === moodN && cur === el) bud.innerHTML = A.trollSVG(buddy, { mood: 'curious', size: 56 }); }, 1100); }
-      bud.addEventListener('click', function () { if (document.body.classList.contains('cansay') && say.textContent) speak(say.textContent); });
+      bud.addEventListener('click', function () { sayLine(say.textContent); });
       el.appendChild(h('div', { class: 'ghd' }, bud, path, say));
       el.appendChild(book.el);
       el.appendChild(h('div', { class: 'gact' }, helpB, ok));
