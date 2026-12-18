@@ -149,6 +149,7 @@ var Troll3D = (function () {
   Rig.prototype.E = function (bone, x, y, z, rx, ry, rz, color, ws, hs, o, yaw, pit, roll) { return this.put(bone, us(ws || 10, hs || 7), TR(x, y, z, yaw || 0, rx, ry, rz, pit || 0, roll || 0), color, o); };
   Rig.prototype.limb = function (bone, pts, seg, sub, c0, c1, color, o) { var g = limb(pts, seg, sub, c0, c1); if (typeof color === 'function') { var k = 0, tt = g.userData.t, fn = color, cc = new THREE.Color(); color = function () { return cc.set(fn(tt[k++])); }; } return this.put(bone, g, null, color, o); };
   Rig.prototype.build = function (look) { var g = this.a.geom(false); g.deleteAttribute('aSway'); g.userData = {};
+    var st = new Float32Array(this.a.p.length / 3), k; for (k in this.st || {}) st[k] = this.st[k]; g.setAttribute('aSt', new THREE.Float32BufferAttribute(st, 1)); // the place of a vertex in the pattern of streaks of the hair; 0 = no streaks there
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(this.sw, 4));
     var grp = new THREE.Group(); grp.add(this.bones[0]); grp.updateMatrixWorld(true);
     var sk = new THREE.Skeleton(this.bones), m = new THREE.SkinnedMesh(g, look.mat); grp.add(m); m.bind(sk, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = true;
@@ -164,12 +165,12 @@ var Troll3D = (function () {
     surprised: { eye: 'wide', mouth: 'bigO', arms: ['out', 'out'], brow: [-7, 6, -7, 6] },
     proud:     { look: [.15, -.3], lidB: .24, mouth: 'wide', arms: ['hips', 'hips'], brow: [-3, 5, -3, 5] },
     focused:   { look: [-.7, .75], mouth: 'tongue', arms: ['down', 'down'], brow: [5, -7, 5, -7] },
-    sleepy:    { look: [0, .7], lid: .58, mouth: 'yawn', arms: ['down', 'down'], brow: [1, 10, 1, 10], zz: 1 },
+    sleepy:    { look: [0, .7], lid: .5, mouth: 'yawn', arms: ['down', 'down'], brow: [1, 10, 1, 10], zz: 1 },
     wave:      { mouth: 'open', arms: ['down', 'wave'], brow: [-3, 5, -3, 5] },
     oops:      { look: [.55, -.45], mouth: 'wobble', arms: ['down', 'head'], brow: [0, 13, -2, 13], blush: 1 },
     // the faces of the camp life and of the motions
     sit:       { look: [-.62, .72], lidB: .2, mouth: 'smile', arms: ['warm', 'warm'], brow: [-2, 4, -2, 4] },
-    sitn:      { look: [-.62, .72], lid: .42, mouth: 'small', arms: ['warm', 'warm'], brow: [1, 8, 1, 8] },
+    sitn:      { look: [-.62, .72], lid: .34, mouth: 'small', arms: ['warm', 'warm'], brow: [1, 8, 1, 8] },
     stretch:   { eye: 'joy', mouth: 'bigO', arms: ['up', 'up'], brow: [-6, 8, -6, 8] },
     yawn:      { look: [0, .5], lid: .62, mouth: 'bigO', arms: ['down', 'chin'], brow: [-2, 12, -2, 12] },
     sky:       { look: [-.3, -1], mouth: 'osmall', arms: ['down', 'down'], brow: [-6, 5, -6, 5] },
@@ -273,7 +274,7 @@ var Troll3D = (function () {
     var lt = C(tone(col, 0.5)), base = C(col), tip = '#' + [b[2], b[0], b[1]].map(function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''), y2 = long ? 228 : 124, cc = new THREE.Color();
     var RB = ['#ff4f6a', '#ff9f1c', '#ffd23f', '#34c759', '#3aa0ff', '#8e5cff'].map(C), T0 = C(tone(tip, 0.15)), T1 = C(tip), T3 = C(tone(col, -0.15));
     if (kind <= 3) { for (i = n0; i < n1; i++) { var x = P[i * 3] / U + 100, y = 256 - P[i * 3 + 1] / U, z = P[i * 3 + 2], l = cl((Cc[i * 3] * 0.3 + Cc[i * 3 + 1] * 0.59 + Cc[i * 3 + 2] * 0.11) / bl, 0.62, 1.3), t = cl(y / y2, 0, 1);
-        if (kind === 1) { var u = (x * 0.92 + y * 0.39 + z * 34) / 52; u -= Math.floor(u); cc.copy(u > 0.45 && u < 0.85 ? lt : base); }
+        if (kind === 1) { cc.copy(base); (R.st || (R.st = {}))[i] = 100 + (x * 0.92 + y * 0.39 + z * 34) / 28.2; } // the stripes of the SVG (a period of 28.2 px along 26, 11) are drawn per pixel by the material (aSt): vertices are too far apart for a sharp stripe
         else if (kind === 2) { cc.copy(RB[Math.min(5, Math.floor(t * 6))]); l = cl(l, 0.8, 1.15); }
         else cc.copy(t < 0.36 ? T0 : t < 0.58 ? T1 : base).lerp(t < 0.36 ? T1 : t < 0.58 ? base : T3, t < 0.36 ? t / 0.36 : t < 0.58 ? (t - 0.36) / 0.22 : (t - 0.58) / 0.42);
         Cc[i * 3] = Math.min(1, cc.r * l); Cc[i * 3 + 1] = Math.min(1, cc.g * l); Cc[i * 3 + 2] = Math.min(1, cc.b * l); }
@@ -363,8 +364,8 @@ var Troll3D = (function () {
   var HAT3 = {
     '1f9e2': function (R) { var y = Y(104), z = 0.12; R.put('body', new THREE.SphereGeometry(0.41, 10, 4, 0, 2 * PI, 0, PI / 2), TR(0, y, z, 0, 1, 0.82, 1, 0.14), '#4f8ef7', { noAO: 1, g: 0.6 });
       R.E('body', -0.06, y + 0.02, z + 0.43, 0.33, 0.045, 0.3, '#3a6fe0', 10, 4, NA, -0.2, 0.2); R.E('body', 0, y + 0.345, z - 0.045, 0.05, 0.035, 0.05, '#3a6fe0', 6, 4, NA); },
-    '1f3a9': function (R) { var y = Y(102), z = 0.1, m = TR(0, y, z, 0, 1, 1, 1, 0.1, -0.1); R.put('body', Toy.lathe([[0.004, 0], [0.39, 0], [0.41, 0.025], [0.39, 0.055], [0.004, 0.06]], 12), m, '#4a3d63', { noAO: 1, g: 0.4 });
-      R.put('body', Toy.lathe([[0.26, 0], [0.275, 0.3], [0.29, 0.46], [0.26, 0.5], [0.004, 0.505]], 11), m, function (k) { return C(k > 0.1 && k < 0.3 ? '#e2504c' : '#4a3d63'); }, { noAO: 1, g: 0.3 }); },
+    '1f3a9': function (R) { var y = Y(102), z = 0.1, m = TR(0, y, z, 0, 1, 1, 1, 0.1, -0.1); var ax = new THREE.Vector3(0, 1, 0).transformDirection(m), o0 = new THREE.Vector3().applyMatrix4(m); R.put('body', Toy.lathe([[0.004, 0], [0.46, 0], [0.48, 0.025], [0.46, 0.055], [0.004, 0.06]], 20), m, '#3b2a55', { noAO: 1, g: 0.4 });
+      R.put('body', Toy.lathe([[0.27, 0], [0.27, 0.055], [0.271, 0.06], [0.276, 0.165], [0.277, 0.17], [0.283, 0.3], [0.295, 0.46], [0.265, 0.5], [0.004, 0.505]], 20), m, function (k, x, yy, zz) { var h = (x - o0.x) * ax.x + (yy - o0.y) * ax.y + (zz - o0.z) * ax.z; return C(h > 0.0575 && h < 0.1675 ? '#e0245e' : h > 0.49 ? '#5a4a86' : '#3b2a55'); }, { noAO: 1, g: 0.3 }); },   // the band of the drawing: the profile has points at its two edges, and h is the height along the tilted hat
     '1f393': function (R) { var y = Y(101), z = 0.1, m = TR(0, y, z, 0.6, 1, 1, 1, 0.12); R.put('body', Toy.lathe([[0.3, 0], [0.31, 0.06], [0.28, 0.2], [0.004, 0.21]], 10), m, '#3f3357', { noAO: 1, g: 0.4 });
       R.put('body', new THREE.BoxGeometry(0.66, 0.055, 0.66), TR(0, y + 0.23, z + 0.03, 0.6, 1, 1, 1, 0.12), '#544670', { noAO: 1, g: 0.3 }); R.E('body', 0, y + 0.27, z + 0.03, 0.05, 0.03, 0.05, '#ff9f1c', 6, 3, NA);
       R.limb('body', [[0, y + 0.27, z + 0.04, 0.018], [0.3, y + 0.25, z + 0.36, 0.018], [0.36, y + 0.02, z + 0.4, 0.018]], 4, 2, 0, 0, '#ff9f1c', FL); R.E('body', 0.36, y - 0.04, z + 0.4, 0.04, 0.085, 0.04, '#ff9f1c', 5, 4, NA); },
@@ -433,8 +434,8 @@ var Troll3D = (function () {
   function buildTroll(R, s, o) { var body = s.body || '#ff8fb1', hairC = s.hairColor || '#8e5cff', hs = s.hair >= 0 && s.hair <= 10 ? s.hair | 0 : 0, i;
     // task "looks in 3D": the kinds of the features, read as TrollArt reads them (the gold troll keeps the usual shape and no pattern)
     var gold = !!s.gold, shK = gold ? 0 : kindOf(s.sh, 5), SH = SHX[shK], EG = eggOf(shK), eyK = EYE3[kindOf(s.eyes, EYE3.length)], brK = BROW3[kindOf(s.br, BROW3.length)], nsK = kindOf(s.ns, 6), mtK = kindOf(s.mt, 5), erK = kindOf(s.er, 5), ptK = gold ? 0 : kindOf(s.pt, 6), hpK = gold ? 0 : kindOf(s.hp, 6); EY = EG.Y; ER = EG.R;
-    var cBody = C(body), cLo = C(tone(body, -0.13)), cHi = C(tone(body, 0.1)), cLt = C(shade(body, 0.45)), deep = tone(body, -0.48), limbC = soft(body, -0.15), tmp = new THREE.Color(), bl = C(BLUSH);
-    function bodyCol(k, x, y, z) { tmp.copy(cLo).lerp(cBody, ss(0.1, 1.1, y)).lerp(cHi, ss(1.1, 2.2, y)); if (z > 0) { var dx = x / (36 * U), dy = (y - Y(218)) / (22 * U), w = 1 - dx * dx - dy * dy; if (w > 0) tmp.lerp(cLt, 0.5 * Math.min(1, w * 1.6)); } return tmp; }
+    var cBody = C(tone(body, -0.07)), cLo = C(tone(body, -0.2)), cHi = C(tone(body, 0.02)), /* a little deeper than the colour of the spec: the lights of the model add to it, and the drawing shades its body the same way */ cLt = C(shade(body, 0.45)), deep = tone(body, -0.48), limbC = soft(body, -0.15), tmp = new THREE.Color(), bl = C(BLUSH);
+    function bodyCol(k, x, y, z) { tmp.copy(cLo).lerp(cBody, ss(0.1, 1.1, y)).lerp(cHi, ss(1.1, 2.2, y)); if (z > 0) { var dx = x / (36 * U), dy = (y - Y(218)) / (22 * U), w = 1 - dx * dx - dy * dy; if (w > 0) tmp.lerp(cLt, 0.6 * Math.min(1, w * 1.6)); } return tmp; }
     R.bone('root', null, 0, 0, 0); R.bone('core', 'root', 0, 0, 0); R.bone('body', 'core', 0, 0.5, 0); R.bone('face', 'body', 0, Y(180), 0.6);
     // the egg
     R.put('body', Toy.lathe(EG.G, 20), TR(0, 0, 0, 0, 1, 1, ZS), bodyCol, EX);
@@ -458,7 +459,7 @@ var Troll3D = (function () {
       R.put('cheek' + n, decal(disc(13.5 * U, 13.5 * U, 8, 2), cx, cy, 0.012), null, function (k, x, y, z) { var d = Math.sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) / (13.5 * U), c2 = bodyCol(0, x, y, z); return c2.lerp(bl, 0.74 * cl(1 - d * d, 0, 1)); }, EX); });
     var pr = eyK.pr || 7.5, eyeD = [], hl1 = 3.5 * (eyK.spark ? 1.35 : 1), hl2 = eyK.spark ? 2.8 : 1.6;
     [-1, 1].forEach(function (sg) { var n = sg < 0 ? 'L' : 'R', p = surf(sg * 24 * U, Y(160)), fy = p.yaw * 0.45, fp = p.pit * 0.45, nf = [Math.sin(fy) * Math.cos(fp), Math.sin(fp), Math.cos(fy) * Math.cos(fp)], back = Rc0 * Math.cos(AL0) - 0.012;
-      var cx = p.x - nf[0] * back, cy = p.y - nf[1] * back, cz = p.z - nf[2] * back, bet = Math.asin(pr * U / Rc0), lc = C(tone(body, -0.1)), ld = C(deep).lerp(C(body), 0.25), lb = C(body);
+      var cx = p.x - nf[0] * back, cy = p.y - nf[1] * back, cz = p.z - nf[2] * back, bet = Math.asin(pr * U / Rc0), lc = C(tone(body, -0.1)), ld = C(deep).lerp(C(body), 0.5), lb = C(body);
       eyeD.push({ nf: nf, pr: pr });
       R.bone('eye' + n, 'face', cx, cy, cz); R.bone('pup' + n, 'eye' + n, cx, cy, cz); R.bone('lid' + n, 'eye' + n, cx, cy, cz, 'YXZ', fy); R.bone('lib' + n, 'eye' + n, cx, cy, cz, 'YXZ', fy);
       R.put('eye' + n, cap(Rc0 - 0.006, 10, 2, AL0 + 0.085), TR(cx, cy, cz, fy, 1, 1, 1, -fp), mix(body, deep, 0.42), FL);
@@ -467,8 +468,8 @@ var Troll3D = (function () {
       else R.put('pup' + n, cap(Rc0 + 0.012, 9, 2, bet), TR(cx, cy, cz), INK, { noAO: 1, g: 0.5 });
       R.put('pup' + n, cap(Rc0 + 0.02, 6, 1, Math.asin(hl1 * U / Rc0)), TR(cx, cy, cz, -Math.asin(0.36 * pr * U / Rc0), 1, 1, 1, -Math.asin(0.42 * pr * U / Rc0)), '#ffffff', FL);
       R.put('pup' + n, cap(Rc0 + 0.02, 4, 1, Math.asin(hl2 * U / Rc0)), TR(cx, cy, cz, Math.asin(0.42 * pr * U / Rc0), 1, 1, 1, Math.asin(0.42 * pr * U / Rc0)), '#ffffff', FL);
-      R.put('lid' + n, new THREE.SphereGeometry(Rc0 + 0.05, 10, 3, 0, 2 * PI, 0, PI / 2), TR(cx, cy, cz), function (k) { return k < 0.14 ? ld : lc; }, { noAO: 1, g: 0.3 });
-      R.put('lib' + n, new THREE.SphereGeometry(Rc0 + 0.046, 8, 2, 0, 2 * PI, PI / 2, PI / 2), TR(cx, cy, cz), function (k) { return k > 0.86 ? ld : lb; }, { noAO: 1, g: 0.2 });
+      R.put('lid' + n, new THREE.SphereGeometry(Rc0 + 0.047, 10, 3, 0, 2 * PI, 0, PI / 2), TR(cx, cy, cz), function (k, x, y, z) { return k < 0.14 ? ld : bodyCol(0, x, y, z).lerp(lc, 0.15); }, { noAO: 1, g: 0.3 });
+      R.put('lib' + n, new THREE.SphereGeometry(Rc0 + 0.036, 8, 2, 0, 2 * PI, PI / 2, PI / 2), TR(cx, cy, cz), function (k, x, y, z) { return k > 0.86 ? ld : bodyCol(0, x, y, z); }, { noAO: 1, g: 0.2 });
       if (eyK.lash) [[61, 150, -7, -5], [66, 145, -4, -8]].forEach(function (l) { var x0 = sg * (100 - l[0]) * -U * -1, a0 = surf(sg < 0 ? X(l[0]) : -X(l[0]), Y(l[1])), a1 = surf(sg < 0 ? X(l[0] + l[2]) : -X(l[0] + l[2]), Y(l[1] + l[3])); R.put('eye' + n, stick([a0.x, a0.y, a0.z + 0.01], [a1.x, a1.y, a1.z + 0.02], 0.026, 0.02, 4), null, INK, FL); });
       // the closed, laughing eye
       R.bone('joy' + n, 'face', p.x, Y(159), p.z);
@@ -506,10 +507,12 @@ var Troll3D = (function () {
     R.E('tuft', 0, Y(214), tz - 0.07, 0.15, 0.15, 0.14, hairC, 7, 5, { noAO: 1, g: 0.5 }); R.E('tuft', 0.02, Y(204), tz - 0.17, 0.1, 0.11, 0.1, tone(hairC, 0.15), 5, 3, { noAO: 1, g: 0.5 }, 0, 0.5); R.part = 'body';
     R.part = 'acc';
     var hat = cpOf(s.hatE), fc = cpOf(s.faceE), flat = o.flatItems, used = { hat: false, face: false };
-    if (BACK[s.acc]) BACK[s.acc](R); if (ACC[s.acc]) ACC[s.acc](R);
+    var under = hat && HAT3[hat] && !flat && HSC[hat] && (s.acc === 'crown' || s.acc === 'hat');   // a crown or a small hat under a hat that covers the head: the drawing paints the hat over it, so the model leaves it out
+    if (BACK[s.acc]) BACK[s.acc](R); if (ACC[s.acc] && !under) ACC[s.acc](R);
     if (hat && HAT3[hat] && !flat) { var PP = R.a.p, hv0 = PP.length, hk = HSC[hat] || 1, hy = Y(112), hq = Y(120); HAT3[hat](R); used.hat = true;
       if (hk !== 1) for (i = hv0; i < PP.length; i += 3) { PP[i] *= hk; PP[i + 1] = hy + (PP[i + 1] - hy) * hk + (HDY[hat] || 0); PP[i + 2] = 0.06 + (PP[i + 2] - 0.06) * hk; }   // a hat that is worn is as wide as the head, as in the drawing (the models were made small)
       if (hk !== 1) for (i = hn0 * 3; i < hn1 * 3; i += 3) PP[i + 1] = hq + (PP[i + 1] - hq) * 0.5;                                                       // and the hair under it is pressed to half its height (TrollArt: sq)
+      if (hk !== 1) for (i = hn0 * 3; i < hn1 * 3; i += 3) if (PP[i + 1] > hy - 0.04 && PP[i + 2] > 0.06) { var hr = 0.3 * hk, hx2 = hr * hr - PP[i] * PP[i]; if (hx2 > 0) PP[i + 2] = Math.min(PP[i + 2], 0.06 + Math.sqrt(hx2) * 0.86); }   // and its front stays inside the hat: it does not come through the front of the hat
       if (SH.hat) for (i = hv0 + 1; i < PP.length; i += 3) PP[i] -= SH.hat * U; }                                                                        // (the tall body: the hat sits higher)
     if (fc && FACE3[fc] && !flat) { FACE3[fc](R); used.face = true; }
     R.part = 'body';
@@ -519,7 +522,8 @@ var Troll3D = (function () {
   var WHITE = new THREE.Color('#ffffff'), LOOK = null;
   var KD = 0.5, KF = 1.16;
   function Look() { var uRim = { value: new THREE.Color('#39382e') }, uOut = { value: 0.035 }, uFill = { value: KF };
-    function rim(sh) { sh.uniforms.uRim = uRim; sh.uniforms.uFill = uFill; sh.fragmentShader = 'uniform vec3 uRim;\nuniform float uFill;\n' + sh.fragmentShader.replace('#include <envmap_fragment>', 'float rimK = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.4);\n outgoingLight += uRim * rimK * (0.35 + diffuseColor.rgb) + diffuseColor.rgb * uFill;\n#include <envmap_fragment>'); }
+    function rim(sh) { sh.uniforms.uRim = uRim; sh.uniforms.uFill = uFill; sh.vertexShader = 'attribute float aSt;\nvarying float vSt;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSt = aSt;');
+      sh.fragmentShader = 'uniform vec3 uRim;\nuniform float uFill;\nvarying float vSt;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n if (vSt > 0.5) { float sf = fract(vSt); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), 0.4 * smoothstep(0.5, 0.54, sf) * (1.0 - smoothstep(0.8, 0.84, sf))); }').replace('#include <envmap_fragment>', 'float rimK = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.4);\n outgoingLight += uRim * rimK * (0.35 + diffuseColor.rgb) + diffuseColor.rgb * uFill;\n#include <envmap_fragment>'); }
     var mat = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 46, specular: 0x1d1d1d }); mat.onBeforeCompile = rim;
     var still = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 46, specular: 0x1d1d1d }); still.onBeforeCompile = rim;
     var out = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, color: 0x67596e });
