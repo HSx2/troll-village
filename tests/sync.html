@@ -317,6 +317,23 @@ async function run() {
   await device(A); await openS();
   c = await cloudDoc();
   check(profs().list.some(function (p) { return p.id === idA; }) && st(idA).coins === coins8 && JSON.parse(c['s3_' + idA]).coins === coins8, 'the player is still on device A and in the cloud, with the progress');
+  // ---- a page of an older version dropped the home the child had bought (2026-12-18): the device that still has it gives it back ----
+  await close();
+  var sK = st(idA); sK.items.push('ship'); sK.fx = Object.assign({}, sK.fx, { home: 'ship' }); localStorage.setItem('trollVillage.r.' + idA, JSON.stringify(sK)); // the copy of device A: with the spaceship
+  c = await cloudDoc();
+  var nK = r3(c, idA).n, tK = Date.now(), oldK = JSON.parse(c['s3_' + idA]), fK = {};
+  oldK.coins += 31; oldK.items = oldK.items.filter(function (x) { return x !== 'ship'; }); oldK.fx = {}; delete oldK.ss; delete oldK.rk; // what the older page writes: a later save, without what it does not know
+  fK['s3_' + idA] = JSON.stringify(oldK); fK['t3_' + idA] = tK; fK['r3_' + idA] = (nK + 7) + ':' + tK;
+  check((await cloudPatch(fK)).ok, 'an older page wrote number ' + (nK + 7) + ' without the spaceship');
+  await openS();
+  await syncT();
+  c = await cloudDoc();
+  var cK = JSON.parse(c['s3_' + idA]);
+  check(st(idA).items.indexOf('ship') >= 0 && st(idA).fx.home === 'ship' && st(idA).coins === oldK.coins, 'device A took the newer coins and kept the spaceship and the home');
+  check(cK.items.indexOf('ship') >= 0 && cK.fx.home === 'ship' && cK.coins === oldK.coins && r3(c, idA).n > nK + 7 && numbered(c, idA) && !sync().d[idA], 'the spaceship is back in the cloud, under a higher number (' + r3(c, idA).n + ')');
+  var iK = net.log.length; await syncT();
+  check(!patches(iK).length, 'nothing more is written: the copies are the same');
+  nA8 = rev(idA); coins8 = oldK.coins;
   // signing out keeps the players on the device and stops the sync
   var chipA = await until(function () { return q('.chip.who') || q('.cloudb'); }, 'A again');
   if (!q('.cloudb')) chipA.click();

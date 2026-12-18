@@ -1648,4 +1648,22 @@ t('steps 1, 2, 3 inside a rank, at equal distances, from the fifth rank; the las
   assert.strictEqual(L.rankOf(60).sub, 0); assert.strictEqual(L.rankOf(60).hi, 100); assert.deepStrictEqual([L.rankOf(99999).sub, L.rankOf(99999).hi], [0, null]);
   let o = L.loadState(JSON.stringify(Object.assign(L.newState(2), { rk: 5, rks: 2 }))); assert.strictEqual(o.rks, 2); o = L.loadState(JSON.stringify(L.newState(2))); assert(!('rks' in o));
 });
+t('a sync never loses what was bought: the copy of an older page gets back the items, the trolls and the home it dropped', () => {
+  const J = x => JSON.stringify(x);
+  let full = L.newState(4); full.coins = 3000; full.owned = [5, 42, 79]; full.buddy = 5; full.ss = 505; full.rk = 9; full.xp = 2000; full.rounds = 190;
+  full.items = full.items.concat(['umbrella', 'ship']); full = L.setFx(full, 'home', 'ship'); full.grow = { 5: 20, 79: 7 };
+  full = L.loadState(J(full)); assert.strictEqual(L.homeOf(full), 'ship');
+  // what an older page writes: the same child one round later, without the home, its slot, ss and rk; with the daily gift
+  const old = JSON.parse(J(full)); old.items = old.items.filter(x => x !== 'ship').concat(['glasses']); old.fx = {}; delete old.ss; delete old.rk; old.coins = 3040; old.xp = 2010; old.rounds = 191; old.owned = [5, 42];
+  const k = L.loadState(L.keepAll(J(old), J(full)));
+  assert(k.items.indexOf('ship') >= 0 && k.items.indexOf('glasses') >= 0 && k.items.indexOf('umbrella') >= 0, 'items of both');
+  assert.strictEqual(L.homeOf(k), 'ship'); assert.deepStrictEqual(Array.from(k.owned), [5, 42, 79]); assert.strictEqual(k.grow[79], 7);
+  assert.deepStrictEqual([k.coins, k.xp, k.rounds, k.ss, k.rk], [3040, 2010, 191, 505, 9], 'coins and progress are the newer copy\'s');
+  assert.strictEqual(L.keepAll(J(k), J(full)), null, 'nothing is missing: nothing is written');
+  assert.strictEqual(L.keepAll(J(full), J(full)), null); assert.strictEqual(L.keepAll(J(full), ''), null); assert.strictEqual(L.keepAll('', J(full)), null);
+  // a home the child took off on the newer copy stays off: the item is still owned there
+  const off = L.setFx(L.loadState(J(full)), 'home', ''); assert.strictEqual(L.keepAll(J(off), J(full)), null); assert.strictEqual(L.homeOf(off), 'tent');
+  // a newer copy that already has more loses nothing and gets nothing from an older one
+  const more = L.loadState(J(full)); more.items = more.items.concat(['kite']); more.owned = more.owned.concat([200]); assert.strictEqual(L.keepAll(J(more), J(full)), null);
+});
 console.log('all ' + n + ' passed (rounds)');

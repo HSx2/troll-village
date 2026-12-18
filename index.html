@@ -6,7 +6,7 @@
 <title>עולם הטרולים</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#7fdcff">
-<meta name="version" content="1.12.0">
+<meta name="version" content="1.12.1">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/app/apple-180.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -6256,6 +6256,27 @@ var TrollLogic = (function () {
         out.gone.slice().sort().join() !== (c.gone || []).slice().sort().join()) out.meta = true;
     return out;
   }
+  // ---- nothing bought is lost at a sync ----
+  // A sync overwrites the copy of this device with the newer copy of the cloud. A page of an older version (a tab that stayed open for days) loads
+  // a state through ITS loadState, which drops what it does not know (a home that did not exist yet, state.fx.home, ss, rk), and writes that copy with
+  // a higher number: the child paid for the spaceship and it was gone (2026-12-18). So the copy that is about to be overwritten gives what the
+  // winning copy lacks: every item and every troll (they are never taken away in the game), the equipped thing of a slot whose item the winner
+  // dropped, the higher ss and rk, and the clothes and the points of a troll that comes back. Coins, progress and everything
+  // else stay the winner's. win, lose: raw saves. Returns the JSON of the completed state, or null when the winner lacks nothing. Pure.
+  function keepAll(win, lose) {
+    if (!win || !lose) return null;
+    var w = loadState(win), l = loadState(lose), had = JSON.stringify(w);
+    var dropped = {}; l.items.forEach(function (id) { if (w.items.indexOf(id) < 0) dropped[id] = true; });
+    w.items = w.items.concat(l.items.filter(function (id) { return dropped[id]; }));
+    var gone = l.owned.filter(function (id) { return w.owned.indexOf(id) < 0; });
+    w.owned = w.owned.concat(gone);
+    if (l.fx) FX_SLOTS.forEach(function (slot) { var id = l.fx[slot]; if (id && dropped[id] && !(w.fx && w.fx[slot])) { w.fx = Object.assign({}, w.fx); w.fx[slot] = id; } });
+    ['ss', 'rk'].forEach(function (f) { if ((+l[f] || 0) > (+w[f] || 0)) w[f] = l[f]; });
+    gone.forEach(function (id) { if (l.dress && l.dress[id] && !(w.dress && w.dress[id])) { w.dress = Object.assign({}, w.dress); w.dress[id] = l.dress[id]; } });
+    gone.forEach(function (id) { if (l.grow && l.grow[id]) { w.grow = Object.assign({}, w.grow); w.grow[id] = l.grow[id]; } });
+    var out = JSON.stringify(loadState(JSON.stringify(w)));
+    return out === had ? null : out;
+  }
   function trollFromId(id) {
     id = Math.abs(id | 0);
     var r = seeded(id * 2654435761 + 12345);
@@ -6805,7 +6826,7 @@ var TrollLogic = (function () {
     RACE: RACE, racePoints: racePoints, raceRank: raceRank, raceDone: raceDone,
     ITEMS: ITEMS, ITEM: ITEM, EMOJI_SLOTS: EMOJI_SLOTS, PET3: PET3, PET_MAX: PET_MAX, forSale: forSale, petsOf: petsOf, petsAdd: petsAdd, petPut: petPut, petDrop: petDrop, buy: buy, homeOf: homeOf, HOME_PRICE: HOME_PRICE, priceOf: priceOf, fxOf: fxOf, setFx: setFx, goalOf: goalOf, setGoal: setGoal, roundReward: roundReward,
     loadProfiles: loadProfiles, addProfile: addProfile, removeProfile: removeProfile,
-    newCode: newCode, mergeCloud: mergeCloud, revSeed: revSeed, cloudNum: cloudNum, stampOf: stampOf, linkKey: linkKey, CODE_RE: CODE_RE,
+    newCode: newCode, mergeCloud: mergeCloud, keepAll: keepAll, revSeed: revSeed, cloudNum: cloudNum, stampOf: stampOf, linkKey: linkKey, CODE_RE: CODE_RE,
     explain: explain, hop: hop, startLevel: startLevel, span: span, setGrade: setGrade, topicsFor: topicsFor, challengeFor: challengeFor, challengeOpen: challengeOpen, nextStep: nextStep, tileOf: tileOf, SRC: SRC, ownTopic: ownTopic, shiftOf: shiftOf, toFmt: toFmt, formatsFor: formatsFor, semOf: semOf,
     ROUND_SIZE: ROUND_SIZE, AB_MAX: AB_MAX, JITTER: JITTER, BADGE_TIERS: BADGE_TIERS, roundStars: roundStars, roundWon: roundWon, houseCount: houseCount, houseWon: houseWon, houseOpen: houseOpen, badgeTier: badgeTier,
     abilityOf: abilityOf, abilityAfter: abilityAfter, finishHouse: finishHouse, planRound: planRound, createHouseRound: createHouseRound, DIFF: DIFF, featOf: featOf, featRel: featRel, scoreOf: scoreOf,
@@ -7860,8 +7881,10 @@ var TrollModels = (function () {
         stuck = extra.map(function (p) { return p.name; }); cloudIds = {}; m.list.forEach(function (p) { cloudIds[p.id] = true; });
         m.pull.forEach(function (id) {
           var raw = rawOf(id);
-          if (!raw || JSON.stringify(L.loadState(raw)) !== rem.s[id]) { lsSet(DKEY + id, rem.s[id]); if (id === profiles.cur) changed = true; } // the same progress is not written again
+          var kept = L.keepAll(rem.s[id], raw); // what the copy of this device has and the newer copy lacks (an older page dropped it) is kept, and written back to the cloud
+          if (!raw || JSON.stringify(L.loadState(raw)) !== (kept || rem.s[id])) { lsSet(DKEY + id, kept || rem.s[id]); if (id === profiles.cur) changed = true; } // the same progress is not written again
           revs[id] = m.n[id]; sync.b[id] = rem.st[id]; sync.t[id] = rem.t[id]; delete sync.d[id];
+          if (kept) { revs[id] = m.n[id] + 1; sync.t[id] = Math.max(Date.now(), (+rem.t[id] || 0) + 1); sync.d[id] = 1; syncAgain = true; }
         });
         m.gone.forEach(function (id) { lsDel(DKEY + id); lsDel(DKEY_OLD + id); lsDel(DKEY_OLD2 + id); delete sync.t[id]; delete sync.b[id]; delete sync.d[id]; delete revs[id]; });
         var list = extra.concat(m.list.filter(function (p) { return !hid[p.id]; }));
