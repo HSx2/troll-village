@@ -828,7 +828,7 @@ t('village: a troll grows by finished rounds as the companion; state.grow is opt
 // ---------- stage 6: what the companion remembers (state.mem), the friendship level, the travel journal ----------
 // a second copy of the logic with the subject packs loaded (geometry, Hebrew, English), for the counts of whole grades
 const ctxP = {}; vm.createContext(ctxP); ctxP.window = ctxP;
-for (const f of fs.readdirSync(path.join(__dirname, '..', 'packs')).filter(f => /^(geo|heb|eng)[1-5]\.js$/.test(f)).sort()) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'packs', f), 'utf8'), ctxP);
+for (const f of fs.readdirSync(path.join(__dirname, '..', 'packs')).filter(f => /^(geo|heb|eng|sci)[1-5]\.js$/.test(f)).sort()) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'packs', f), 'utf8'), ctxP);
 vm.runInContext(m[1] + ';this.L=TrollLogic;', ctxP);
 const LP = ctxP.L, TODAY = '2026-11-21', J6 = x => JSON.parse(JSON.stringify(x));
 const dago = k => new Date(Date.UTC(2026, 10, 21 - k)).toISOString().slice(0, 10); // the day k days before TODAY
@@ -937,10 +937,10 @@ t('friendship: only houses and bridges count, it never goes down, and level 6 is
   assert.deepStrictEqual(J6(L.journey(vet)), { houses: 2, bridges: 1, points: 4 }); assert.strictEqual(hs + 2 * bs, 4); assert.strictEqual(L.friend(vet).level, 2);
   assert.strictEqual(vet.mem, undefined); assert.deepStrictEqual(keysOf(vet).filter(k => /yesterday|sameDay|away|doneLast|hero/.test(k)), [], 'nothing dated is said to a veteran');
   // 8. calibration against the real content: a change of the content forces a look at FRIEND
-  const want = { 1: [56, 14], 2: [68, 18], 3: [80, 22], 4: [81, 20] }; // (task "curriculum", 2026-12-14: a tile of data in a grade adds its houses and its bridge)
+  const want = { 1: [56, 14], 2: [68, 18], 3: [80, 22], 4: [98, 25] }; // (task "curriculum", 2026-12-14: a tile of data in a grade adds its houses and its bridge)
   for (let g = 1; g <= 4; g++) {
     let st = LP.newState(g), maths = LP.newState(g), least = 1e9;
-    for (const sub of LP.SUBS) {
+    for (const sub of LP.SUBS.filter(x => LP.topicsFor(st, x).length)) { // science is taught here in grade 4 alone
       let alone = LP.newState(g);
       for (const id of LP.topicsFor(st, sub)) { st = tileDone(LP, st, id); st.boss[id][g] = true; alone = tileDone(LP, alone, id); alone.boss[id][g] = true; if (sub === 'math') { maths = tileDone(LP, maths, id); maths.boss[id][g] = true; } }
       if (sub !== 'math') least = Math.min(least, LP.journey(alone).points);
@@ -1628,5 +1628,24 @@ t('ranks: fourteen steps by experience points + success stars; the success stars
   o = L.loadState(JSON.stringify(Object.assign(L.newState(2), { stars: 7, ss: 2, rk: 99 }))); assert.deepStrictEqual([o.ss, o.rk], [7, 14]);
   o = L.loadState(JSON.stringify(Object.assign(L.newState(2), { stars: 7 }))); assert.deepStrictEqual([o.ss, o.rk, o.stars], [7, 0, 7], 'a save from before the ranks starts from the stars of the houses');
   const raw = JSON.stringify(o); assert.strictEqual(JSON.stringify(L.loadState(raw)), raw, 'loading a saved state gives the same text back');
+});
+t('pay: 60% earns as before, 0% a tenth of it, a guesser near the bottom, and never less for a better round', () => {
+  const N = 8, res = k => Array.from({ length: N }, (_, i) => i < k), old = k => 2 * k + (N - k) + (k >= 7 ? 22 : k >= 6 ? 14 : 8);
+  assert(Math.abs(L.payFactor(0) / L.payFactor(0.6) - 0.1) < 1e-9); assert.strictEqual(L.payFactor(0.6), 1); assert.strictEqual(L.payFactor(1), 1);
+  let seed = 5; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const rounds = []; for (const g of [1, 2, 3, 4]) { const tp = L.TOPICS.filter(x => x.g === g && !x.gift), s = L.newState(g); for (let i = 0; i < 400; i++) { const x = tp[i % tp.length]; rounds.push(L.createHouseRound(s, x.id, 1 + i % x.levels.length, rnd, []).qs); } }
+  const avg = p => { let a = 0, b = 0, ax = 0, bx = 0; for (let z = 0; z < 5; z++) for (const qs of rounds) { const r = qs.map(() => rnd() < p), k = r.filter(Boolean).length, w = L.stagePay(r, qs, 0); a += old(k); b += w.coins; ax += N + k; bx += w.xp + w.ss; } return [b / a, bx / ax, b / rounds.length / 5]; };
+  const six = avg(0.6), zero = avg(0); console.log('   at 60%: coins ' + six[0].toFixed(2) + ' and rank points ' + six[1].toFixed(2) + ' of what it was; at 0%: ' + (zero[2] / six[2] * 100).toFixed(0) + '% of the coins of a 60% child');
+  assert(six[0] > 0.92 && six[0] < 1.1, 'coins at 60%: ' + six[0]); assert(six[1] > 0.88 && six[1] < 1.05, 'rank points at 60%: ' + six[1]); assert(Math.abs(zero[2] / six[2] - 0.1) < 0.03);
+  for (const qs of rounds.slice(0, 200)) for (let k = 1; k <= N; k++) { const a = L.stagePay(res(k - 1), qs, 0), b = L.stagePay(res(k), qs, 0); assert(b.coins >= a.coins && b.xp >= a.xp && b.ss >= a.ss, 'a better round pays less'); }
+  const g = L.stagePay(res(3), rounds[0], 4), th = L.stagePay(res(3), rounds[0], 0); assert(g.coins < th.coins && g.ss === 0 && g.xp === 1, 'the same result, tapped through');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(L.stagePay(res(6), rounds[0], 2))), JSON.parse(JSON.stringify(L.stagePay(res(6), rounds[0], 0))), 'a quick child who is right is not punished');
+  const m = k => L.mixPay(Array.from({ length: 10 }, (_, i) => i < k), rounds[0], 0); for (let k = 1; k <= 10; k++) assert(m(k).coins >= m(k - 1).coins); assert(m(7).troll && !m(6).troll);
+  assert.deepStrictEqual([L.examPay(24, 40).coins, L.examPay(24, 40).xp, L.examPay(40, 40).coins, L.examPay(0, 40).coins, L.examPay(0, 40).xp], [58, 40, 90, 6, 4]);
+});
+t('steps 1, 2, 3 inside a rank, at equal distances, from the fifth rank; the last rank has none', () => {
+  L.RANKS.forEach((k, i) => { assert.strictEqual(!!k.subs, k.n >= 5 && k.n < 14); if (!k.subs) return; const e = [...k.subs, L.RANKS[i + 1].min], d = [1, 2, 3].map(j => e[j] - e[j - 1]); assert(Math.max(...d) - Math.min(...d) <= 10, k.n + ': ' + d); k.subs.forEach((m, j) => { const r = L.rankOf(m); assert.deepStrictEqual([r.n, r.sub, r.lo, r.hi], [k.n, j + 1, m, e[j + 1]]); if (m) assert.notDeepStrictEqual([L.rankOf(m - 1).n, L.rankOf(m - 1).sub], [k.n, j + 1]); }); });
+  assert.strictEqual(L.rankOf(60).sub, 0); assert.strictEqual(L.rankOf(60).hi, 100); assert.deepStrictEqual([L.rankOf(99999).sub, L.rankOf(99999).hi], [0, null]);
+  let o = L.loadState(JSON.stringify(Object.assign(L.newState(2), { rk: 5, rks: 2 }))); assert.strictEqual(o.rks, 2); o = L.loadState(JSON.stringify(L.newState(2))); assert(!('rks' in o));
 });
 console.log('all ' + n + ' passed (rounds)');

@@ -16,10 +16,11 @@ assert.strictEqual(L.examNeed(40), 32); assert.strictEqual(L.examNeed(30), 24); 
 const SIZE = { 2: 30, 4: 40 }; let all = 0, sources = 0;
 for (const g of [2, 4]) {
   const PARTS = L.examParts(g); let slots = 0; const used = {};
+  // (science is left out of the summary test on purpose: it came in the middle of the year, and the test opens the next grade)
   // the material: every slot comes from the grade, and every house of the grade that is not enrichment has a slot
   for (const p of PARTS) for (const s of p.slots) { slots++; for (const x of s) { used[x[0] + ':' + x[1]] = 1; if (x[0] === 'word') continue; const t = L.TOPICS.find(t => t.id === x[0]); assert(t && t.g === g && !t.gift, 'not of grade ' + g + ': ' + x); assert(t.levels[x[1] - 1] && t.levels[x[1] - 1].g === g, 'no such house: ' + x); } }
   assert.strictEqual(slots, SIZE[g]);
-  for (const t of L.TOPICS) if (t.g === g && !t.gift) t.levels.forEach((d, i) => { if (!d.enr && t.id + (i + 1) !== 'eng4talk3') assert(used[t.id + ':' + (i + 1)], 'grade ' + g + ': a house of the year is not in the test: ' + t.id + ' ' + (i + 1)); });
+  for (const t of L.TOPICS) if (t.g === g && !t.gift && t.sub !== 'sci') t.levels.forEach((d, i) => { if (!d.enr && t.id + (i + 1) !== 'eng4talk3') assert(used[t.id + ':' + (i + 1)], 'grade ' + g + ': a house of the year is not in the test: ' + t.id + ' ' + (i + 1)); });
   for (const sub of ['math', 'heb', 'eng']) assert(PARTS.filter(p => p.sub === sub).reduce((n, p) => n + p.slots.length, 0) >= 5, g + ' ' + sub);
 
   // 300 tests: every exercise is whole

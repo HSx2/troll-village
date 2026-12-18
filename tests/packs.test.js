@@ -1,7 +1,7 @@
 // Checks the subject packs (packs/*.js): shape, answers, variety, niqqud. Usage: node tests/packs.test.js [packs/geo2.js ...]
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const root = path.join(__dirname, '..');
-const files = process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync(path.join(root, 'packs')).filter(f => /^(geo|heb|eng)[1-5]\.js$/.test(f)).sort().map(f => 'packs/' + f);
+const files = process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync(path.join(root, 'packs')).filter(f => /^(geo|heb|eng|sci)[1-5]\.js$/.test(f)).sort().map(f => 'packs/' + f);
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const logic = /<script id="logic">([\s\S]*?)<\/script>/.exec(html)[1];
 const BLD = 'castleSmall castleSmallAlt house1 house2 houseAlt1 houseAlt2 pyramid pyramidMayan tower towerAlt towerSmall'.split(' ');
@@ -16,6 +16,7 @@ function niqqud(where, text) {
     return w;
   });
 }
+function bare(s) { return String(s).replace(/[\u0591-\u05C7]/g, '').length; }
 function svgOk(where, s) {
   if (typeof s !== 'string' || !/^<svg[\s>]/.test(s.trim()) || !/<\/svg>\s*$/.test(s) || !/viewBox=/.test(s)) err(where + ': not an <svg viewBox=…>…</svg> string');
   else if (/<script|onload=|onclick=|href=|<foreignObject/i.test(s)) err(where + ': forbidden content in svg');
@@ -27,7 +28,7 @@ for (const file of files) {
   try { vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), ctx, { filename: file }); } catch (e) { err(file + ': does not load: ' + e.message); continue; }
   const extra = Object.keys(ctx).filter(k => k !== 'window' && k !== 'TROLL_PACKS');
   if (extra.length) err(file + ': leaks globals: ' + extra.join(', '));
-  const m = /(geo|heb|eng)([1-5])\.js$/.exec(file), packs = ctx.TROLL_PACKS || [];
+  const m = /(geo|heb|eng|sci)([1-5])\.js$/.exec(file), packs = ctx.TROLL_PACKS || [];
   if (packs.length !== 1) { err(file + ': must push exactly one pack'); continue; }
   const pk = packs[0];
   if (m && (pk.sub !== m[1] || pk.grade !== +m[2])) err(file + ': sub / grade do not match the file name');
@@ -55,7 +56,7 @@ for (const file of files) {
         if (L.padKind(q)) err(H + ': an exercise of a subject pack gets the calculation sheet: ' + q.text); // task "pad": packs get no sheet in this version
         if (['choice', 'tf', 'order'].indexOf(q.fmt) < 0) { err(H + ': unknown fmt ' + q.fmt); break; }
         if (!q.text && !q.svg && !q.say && !q.pic) err(H + ': an exercise with no text, drawing or spoken word');
-        if (q.text.length > 90) err(H + ': question text longer than 90 chars: ' + q.text);
+        if (pk.sub === 'sci' ? bare(q.text) > 90 : q.text.length > 90) err(H + ': question text longer than 90 chars: ' + q.text); // science asks in whole sentences: its letters are counted without the vowel points
         if (q.rtl) niqqud(H + ' text', q.text);
         niqqud(H + ' tip', q.hint.tip);
         if (!q.ex.steps.length || q.ex.steps.some(s => !s.say)) err(H + ': an explanation step without words (give tip or ex)');
@@ -77,7 +78,7 @@ for (const file of files) {
         if (q.fmt === 'tf' && o.slice().sort().join() !== 'no,yes') err(H + ': tf options must be yes / no');
         o.forEach(x => {
           if (q.optHtml) { const hh = q.optHtml[x]; if (typeof hh !== 'string' || !hh) err(H + ': optHtml missing for option ' + x); else if (/^<svg/.test(hh)) svgOk(H + ' option svg', hh); else niqqud(H + ' option', hh); }
-          else if (typeof x === 'string' && q.fmt !== 'tf') { if (x.length > 34) err(H + ': option longer than 34 chars: ' + x); if (!q.optLtr) niqqud(H + ' option', x); }
+          else if (typeof x === 'string' && q.fmt !== 'tf') { if (pk.sub === 'sci' ? bare(x) > 32 : x.length > 34) err(H + ': option longer than 34 chars: ' + x); if (!q.optLtr) niqqud(H + ' option', x); }
         });
       }
       if (keys.size < 24) err(H + ': only ' + keys.size + ' different exercises in 400 tries (need 24)');

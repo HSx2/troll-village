@@ -23,6 +23,8 @@ function tappable(x, b) { var r = b.getBoundingClientRect(), t = x.d.elementFrom
 async function one(hash, coins) {
   // tapped: blocked at first, then one tap skips, then the button of the next step starts an exercise
   var x = await frame(hash + '&show=1'), nxt = x.d.querySelector('.ebtns .nxt'), before = num(x);
+  if (coins == null) coins = x.f.contentWindow.__tv.pay.coins; // a round of a house: what the game itself paid (L.stagePay; the table is checked in logic.test.js)
+  check(coins > 0, hash + ': the round pays');
   check(!!nxt, hash + ': a primary button');
   check(x.d.querySelectorAll('.ebtns .nxt').length === 1, hash + ': exactly one primary button');
   nxt.click();
@@ -54,7 +56,7 @@ async function egg(hash) { // an egg: tap it after the show, the new troll stand
   x.f.remove();
 }
 async function goal() { // the savings goal: a meter on the end screen; when the coins are enough the cart is offered once, as a small button, never as the primary one
-  var x = await frame('demo&s=end&stg=1&stars=2&goal=dragon&hour=10');
+  var x = await frame('demo&s=end&stg=1&stars=2&goal=lion&hour=10');
   check(!!x.d.querySelector('.ecaps .egoal .gnum') && !x.d.querySelector('.ebtns .cartb'), 'goal not reached: a meter, and no offer');
   x.f.remove();
   x = await frame('demo&s=end&stg=1&stars=2&goal=ball&fx=spin.pfire&hour=21');
@@ -125,9 +127,9 @@ async function news() {
   try {
     await goal();
     await news();
-    await one('demo&s=end&stg=1&stars=2&hour=21', 14);
-    await one('demo&s=end&stg=0&stars=1&hour=18', 8);
-    await one('demo&s=end&stg=0&g=4&hour=10', 22);
+    await one('demo&s=end&stg=1&stars=2&hour=21');
+    await one('demo&s=end&stg=0&stars=1&hour=18');
+    await one('demo&s=end&stg=0&g=4&hour=10');
     await one('demo&s=bossend&hour=21', 30);
     await one('demo&s=bossend&g=1&boy=1&hour=10', 30);
     await egg('demo&s=end&egg&hour=21');

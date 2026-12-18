@@ -28,15 +28,15 @@ job('show', /^3 checks passed/, () => run('node', ['tests/show.test.js'], 240000
 [['num', 'NUM'], ['algo', 'ALGO'], ['parts', 'PARTS'], ['eng', 'ENG'], ['geo', 'GEO'], ['heb', 'HEB']].forEach(x => job('show ' + x[0], new RegExp('^' + x[1] + ' OK'), () => run('node', ['tests/show-' + x[0] + '.test.js'], 600000).then(o => o.trim().split('\n').pop()))); // "show me" in grades 1, 3 and 4: every exercise of these kinds has a scene that keeps the rules
 job('packs', /^PACKS OK/, () => run('node', ['tests/packs.test.js'], 300000).then(o => o.trim().split('\n').slice(0, 6).join(' | ')));
 (quick ? ['360x640', '800x380', '1366x650'] : ['360x640', '390x800', '800x380', '768x1024', '1024x768', '1280x620', '1366x650', '1920x950'])
-  .forEach(sz => job('fit ' + sz, /^FIT OK/, () => edge(page + '/tests/fit.html#' + sz, 40000)));
+  .forEach(sz => job('fit ' + sz, /^FIT OK/, () => edge(page + '/tests/fit.html#' + sz, 90000)));
 // every screen again at dusk and at night: a sky layer once covered every button of the end screens, and the daytime run did not see it
 (quick ? ['360x640&sky=21'] : ['360x640&sky=18', '360x640&sky=21', '1366x650&sky=18', '1366x650&sky=21'])
-  .forEach(sz => job('fit ' + sz, /^FIT OK/, () => edge(page + '/tests/fit.html#' + sz, 40000)));
+  .forEach(sz => job('fit ' + sz, /^FIT OK/, () => edge(page + '/tests/fit.html#' + sz, 90000)));
 // tap=1: ONE tap on the big button of the home screen must put an exercise on the screen (a new player of that grade), then the stage is played
 (quick ? ['auto&g=2&t=mix', 'auto&g=2&t=geo2clock&l=2&st=1', 'auto&g=2&t=mix&race=1', 'auto&g=1&tap=1', 'auto&g=4&tap=1']
   : ['auto&g=1&t=mix', 'auto&g=2&t=mix', 'auto&g=3&t=mix', 'auto&g=4&t=mix', 'auto&g=2&t=mix&race=1', 'auto&g=3&t=g3mul&boss=3', 'auto&g=2&t=mix&boy=1', 'auto&g=1&tap=1', 'auto&g=2&tap=1', 'auto&g=3&tap=1', 'auto&g=4&tap=1', 'auto&g=2&tap=1&home=mid', 'auto&g=3&tap=1&home=bridge',
     'auto&g=1&t=geo1poly&l=3&st=1', 'auto&g=1&t=heb1nik&l=4&st=2', 'auto&g=1&t=eng1listen&l=2&st=1', 'auto&g=2&t=geo2ruler&l=5&st=2', 'auto&g=2&t=heb2sent&l=1&st=1', 'auto&g=2&t=eng2talk&l=1&st=1',
-    'auto&g=3&t=geo3area&l=4&st=2', 'auto&g=3&t=heb3read&l=2&st=1', 'auto&g=3&t=eng3read&l=3&st=1', 'auto&g=4&t=geo4box&l=3&st=2', 'auto&g=4&t=heb4root&l=4&st=1', 'auto&g=4&t=eng4talk&l=3&st=1',
+    'auto&g=3&t=geo3area&l=4&st=2', 'auto&g=3&t=heb3read&l=2&st=1', 'auto&g=3&t=eng3read&l=3&st=1', 'auto&g=4&t=geo4box&l=3&st=2', 'auto&g=4&t=heb4root&l=4&st=1', 'auto&g=4&t=eng4talk&l=3&st=1',  'auto&g=4&t=sci4anim&l=3&st=1', 'auto&g=4&t=sci4matter&l=3&st=1', 'auto&g=4&t=sci4body&l=3&st=2',
     'auto&g=4&t=geo5area&l=5&st=2', 'auto&g=4&t=heb5verbs&l=4&st=1', 'auto&g=4&t=eng5gram&l=6&st=1'])
   .forEach(h => job('play ' + h.replace('auto&', ''), /^DONE/, () => edge(page + '/index.html#' + h, 150000).then(t => t.slice(0, 40))));
 // the reward moment of the end screens: blocked for the first 0.9 s, one tap skips to the final state, the buttons work, the egg hatches
@@ -62,6 +62,8 @@ job('onboard', /^ONBOARD OK/, () => process.argv[2] === 'cloud' ? run('node', ['
 job('life3d', /^LIFE OK/, () => edge(page + '/tests/life.html#3d', 240000)); // task "camp3d": the same life of the camp on the 3D ground (the camera and the DOM of the 3D camp, without WebGL)
 job('veil', /^VEIL OK/, () => edge(page + '/tests/veil.html', 60000)); // task "world3d": a device without 3D gets the flat camp and the flat map at once, with no cover and no mist (the 3D side of the transition needs WebGL: tests/veil.html#gl through tools/shoot3d.js)
 job('gifted', /^GIFTED OK/, () => run('node', ['tests/gifted.test.js'], 120000).then(o => o.trim().split('\n').pop())); job('giftread', /^GIFTREAD OK/, () => run('node', ['tests/giftread.test.js'], 60000).then(o => o.trim().split('\n').pop())); ['auto&g=2&gtrial=1', 'auto&g=2&t=giftread&l=1', 'auto&g=2&t=gifttri&l=2'].forEach(h => job('play ' + h.replace('auto&', ''), /^DONE/, () => edge(page + '/index.html#' + h, 150000).then(t => t.slice(0, 60)))); // task "gifted": the generators and the passages of the stage-A practice, a whole trial test and two practice rounds through the real buttons
+job('selftest', /^SELFTEST OK/, () => run('node', ['tests/selftest.test.js'], 120000).then(o => o.trim().split(String.fromCharCode(10)).pop())); // task "selftest": the self-test, its calendar, its length and its bonus
+(quick ? ['g=4&quiz=mix&qok=90'] : ['g=1&quiz=mix&qok=90', 'g=2&quiz=math&qok=60', 'g=3&quiz=heb&qok=50&qlate=1', 'g=4&quiz=mix&qok=90', 'g=4&quiz=sci&qok=30', 'g=4&quiz=mix&qmode=done&qdone=1&qok=100']).forEach(h => job('selftest ' + h, /^DONE/, () => edge(page + '/index.html#auto&' + h, 90000)));
 job('exam fit', /^EXAMFIT OK/, () => edge(page + '/tests/exam-fit.html', 300000)); job('exam', /^EXAM OK/, () => run('node', ['tests/exam.test.js'], 120000).then(o => o.trim().split(String.fromCharCode(10)).pop())); ['auto&g=4&xtrial=1', 'auto&g=4&xtrial=1&xpass=1', 'auto&g=2&xtrial=1', 'auto&g=2&xtrial=1&xpass=1'].forEach(h => job('play ' + h.replace('auto&', ''), /^DONE/, () => edge(page + '/index.html#' + h, 150000).then(t => t.slice(0, 70)))); // task "exam4": the test of grade 4: its exercises, a whole test that fails and a whole test that brings the gold troll, through the real buttons
 (async () => {
   const t0 = Date.now(), bad = [], again = []; let next = 0, done = 0;

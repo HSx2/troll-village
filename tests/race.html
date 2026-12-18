@@ -145,6 +145,9 @@ function put(path, v) { return fetch(U + path + '.json', { method: 'PUT', body: 
     (await until(function () { return doc('B').getElementById('invite'); }, 'B got the eighth invitation', 300)).querySelector('.y').click();
     await until(function () { return inRace('A') && inRace('B') && doc('A').getElementById('track') && !doc('A').getElementById('launch'); }, 'race eight is running');
     doc('A').querySelector('.screen:not(.out) .top .icon[aria-label="חֲזָרָה לַכְּפָר"]').click();
+    (await until(function () { return doc('A').querySelector('#track .ask .y'); }, 'the game asks before A leaves the race', 50)).click();
+    await until(function () { return !doc('A').getElementById('track'); }, 'A is out of the race');
+    doc('A').querySelector('.screen:not(.out) .top .icon[aria-label="חֲזָרָה לַכְּפָר"]').click();
     await until(function () { return q('A', '.btn.big') && !doc('A').getElementById('track'); }, 'A went home and is out of the race');
     q('A', '.btn.big').click();
     await until(function () { return q('A', '.answers,.land,.mnode[data-t]'); }, 'A can play on');

@@ -1,7 +1,7 @@
 # Subject packs
 
 Arithmetic lives in `index.html`. Every other subject is a file here, one per subject and grade: `geo1.js` … `geo5.js` (geometry),
-`heb1.js` … `heb5.js` (Hebrew), `eng1.js` … `eng5.js` (English). A grade never borrows material from another grade's file.
+`heb1.js` … `heb5.js` (Hebrew), `eng1.js` … `eng5.js` (English), `sci4.js` (science, grade 4 only). A grade never borrows material from another grade's file.
 Grade 5 files are the challenge map of grade 4 players.
 
 Check a file with `node tests/packs.test.js packs/geo2.js` (all files: no argument). It must print `PACKS OK`.
@@ -13,7 +13,7 @@ Check a file with `node tests/packs.test.js packs/geo2.js` (all files: no argume
   'use strict';
   // helpers and item banks of this file only
   (window.TROLL_PACKS = window.TROLL_PACKS || []).push({
-    sub: 'geo',            // 'geo' | 'heb' | 'eng'
+    sub: 'geo',            // 'geo' | 'heb' | 'eng' | 'sci'
     grade: 2,              // 1..5
     tiles: [{
       id: 'geo2poly',      // sub + grade + short name, lower-case letters and digits, 3-12 chars, unique in the game
@@ -67,3 +67,5 @@ A house must be able to produce at least 24 different exercises (the game avoids
 - Texts speak to a girl (`בַּחֲרִי`, `הַקִּישִׁי`); the game rewrites them for boys from a fixed table, so use only these address forms:
   `בַּחֲרִי`, `הַקִּישִׁי`, `בּוֹאִי`, `תִּסְתַּכְּלִי`, `הַתְאִימִי`, `שִׂימִי`, `בְּנִי`. Prefer neutral wording (`אֵיזוֹ מִלָּה…?`, `מָה…?`).
 - The file touches nothing but `window.TROLL_PACKS`. No network, no storage, no DOM.
+
+A new house of grades 1-4 also needs a month in the calendar of the self-test: `docs/research/pacing/*.json`, then `node tests/_pace.js`.
