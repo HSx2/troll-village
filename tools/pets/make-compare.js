@@ -1,4 +1,4 @@
-// node tools/pets/make-compare.js <out dir> [tag] [kind ...] : the seven animals side by side, for judging them against each other (the dog is the benchmark):
+// node tools/pets/make-compare.js <out dir> [tag] [kind ...] : the animals (eight with the bat) side by side, for judging them against each other (the dog is the benchmark):
 //   <tag>-seven.png    one row per animal: front, three quarters, side, back (large), then the sizes of the game (112 camp, 72 cart, 56 map with outline, 40 small)
 //   <tag>-<kind>4.png  one animal large from four angles (for every kind named after the tag; the lion when none is named)
 const path = require('path'), E = require('./edge.js'), S = path.resolve(process.argv[2] || '.'), tag = process.argv[3] || 'now', big = process.argv.slice(4);

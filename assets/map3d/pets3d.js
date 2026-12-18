@@ -1,4 +1,4 @@
-// pets3d.js: the troll's companions as living toy animals (dog, cat, lion, crocodile, monkey, bird, elephant).
+// pets3d.js: the troll's companions as living toy animals (dog, cat, lion, crocodile, monkey, bird, elephant, bat).
 // Needs three.js r147 (classic build, global THREE) and toy3d.js (global Toy: the accumulator and the rounded shapes). toy3d.js is not changed; the animals register as Toy.PETS.
 // Every animal is ONE skinned mesh (one draw call) built in code from rounded shapes with baked vertex colours, bound to a small skeleton (body, head, jaw, ears, pupils, lids, legs, tail ...).
 // All motion is procedural and a pure function of the state (time, gait phase, posture weights, action progress), so any frame can be frozen: pet.pose({...}).
@@ -83,7 +83,7 @@ var Pets = (function () {
     var sk = new THREE.Skeleton(this.bones), m = new THREE.SkinnedMesh(g, look.mat); grp.add(m); m.bind(sk, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = true;
     return { group: grp, mesh: m, skeleton: sk, tris: g.index.count / 3, verts: g.attributes.position.count }; };
 
-  // ---------- the seven animals. Each builder returns the numbers the motion needs ----------
+  // ---------- the eight animals. Each builder returns the numbers the motion needs ----------
   var VAR = {
     dog: [{ fur: '#f7dfb6', patch: '#a9683f', saddle: '#de9650', belly: '#fff7ea', collar: '#ff5a4f' }, { fur: '#eaa560', patch: '#8a5234', saddle: '#c9803f', belly: '#fff0d2', collar: '#4aa8ff' }, { fur: '#9aa3ba', patch: '#565c78', saddle: '#7b849d', belly: '#f4f5fb', collar: '#ffc83d' }],
     cat: [{ fur: '#ff9a3c', stripe: '#d9661a', belly: '#fff0d2', ear: '#ff8fb1', collar: '#a58bff' }, { fur: '#a9b0c6', stripe: '#6d7592', belly: '#f6f6fc', ear: '#ff9db4', collar: '#ff5a4f' }, { fur: '#5f5670', stripe: '#463e57', belly: '#f1ecf7', ear: '#ff8fb1', collar: '#ffc83d' }],
@@ -91,7 +91,8 @@ var Pets = (function () {
     croc: [{ fur: '#52c95f', back: '#d9f06a', belly: '#fff3a6' }, { fur: '#37c3b0', back: '#b9f2d8', belly: '#fdf3c0' }, { fur: '#9ccc3c', back: '#f3ee7a', belly: '#fff6c9' }],
     monkey: [{ fur: '#bb7040', face: '#ffdfb0', ear: '#ffb38a' }, { fur: '#6f6577', face: '#ffe1c2', ear: '#ffb3a0' }, { fur: '#e58a3c', face: '#fff0d2', ear: '#ffc09a' }],
     bird: [{ fur: '#3fa9ff', wing: '#2b7fe4', belly: '#fff6e0', beak: '#ff9f1c', crest: '#ffd23f' }, { fur: '#ff6b6b', wing: '#e0453f', belly: '#fff0d2', beak: '#ffc83d', crest: '#ff9f1c' }, { fur: '#ffd23f', wing: '#f0a400', belly: '#fffbe6', beak: '#ff7a3d', crest: '#ff5a4f' }],
-    elephant: [{ fur: '#93b3ee', ear: '#ffaac4', nail: '#fff3dc', dark: '#6c8cd4' }, { fur: '#c3b0e6', ear: '#ffc2d6', nail: '#fff6e6', dark: '#9c86c9' }, { fur: '#b9c0c9', ear: '#ffb9b0', nail: '#fff3dc', dark: '#8f98a6' }] };
+    elephant: [{ fur: '#93b3ee', ear: '#ffaac4', nail: '#fff3dc', dark: '#6c8cd4' }, { fur: '#c3b0e6', ear: '#ffc2d6', nail: '#fff6e6', dark: '#9c86c9' }, { fur: '#b9c0c9', ear: '#ffb9b0', nail: '#fff3dc', dark: '#8f98a6' }],
+    bat: [{ fur: '#c279f6', belly: '#fff4e2', ear: '#ff8fb8', wing: '#ffb6dc', arm: '#9655e2', nose: '#f2558f' }, { fur: '#5f86ee', belly: '#fff6e0', ear: '#ffb08a', wing: '#ffcf70', arm: '#4263cf', nose: '#ff7a5c' }, { fur: '#f46f9d', belly: '#fff3dc', ear: '#ffc670', wing: '#ffd98a', arm: '#d54a80', nose: '#b8336a' }] };
   function mouth(R, x, y, z, w, h, d, jawCol, py, pz) {      // a lower jaw that swings open over a dark mouth with a tongue
     R.bone('jaw', 'head', 0, py, pz); R.E('head', 0, y + h * 0.5, z - d * 0.1, w * 0.86, h * 0.9, d * 0.8, MOUTH, 8, 4, { noAO: 1, g: 0.3 });
     R.E('jaw', 0, y, z, w, h, d, jawCol, 8, 5, NA); R.E('jaw', 0, y + h * 0.62, z + d * 0.1, w * 0.6, h * 0.42, d * 0.66, TONGUE, 6, 4, { noAO: 1, g: 0.4 }); }
@@ -213,9 +214,50 @@ var Pets = (function () {
       R.eyes(HC, HR, 0.52, 0.16, 0.165, 0.4, v.fur, 0.3); R.cheeks(HC, HR, 0.92, -0.26, 0.13, v.fur);
       var tp = [[0, 1.2, -1.0, 0.06], [0, 0.95, -1.17, 0.05], [0, 0.7, -1.15, 0.045]], tb = R.chain('tail', 'body', tp, 2); R.limb(tb, tp, 5, 2, 0, 1, v.fur, NA); R.E('tail1', 0, 0.62, -1.14, 0.08, 0.13, 0.08, v.dark, 6, 4, NA);
       for (i = 0; i < 3; i++) { R.bone('drop' + i, 'trunk4', 0, 0.84, 1.8); R.E('drop' + i, 0.03 * (i - 1), 0.84, 1.8, 0.08, 0.1, 0.08, '#5fc8ff', 5, 3, { noAO: 1, g: 0.3 }); R.E('drop' + i, -0.03 * (i - 1), 0.89, 1.78, 0.055, 0.07, 0.055, '#a6e2ff', 5, 3, { noAO: 1, g: 0.3 }); }
-      return { type: 'quad', ear: 'fan', size: 1.05, H: 2.45, hipY: 0.75, hipZ: -0.62, shY: 0.75, shZ: 0.28, clear: 0.32, sitHip: 0.36, sitTh: 0.45, sitPhi: 0.08, sitTail: [0, 0], lieTail: [0, 0.3], headDrop: 0.2, wA: 0.32, rA: 0.45, wV: 0.8, rV: 1.8, sig: 'spray', sigDur: 3.8, tailIdle: 0.25, slow: 1, frame: [1.95, 1.2] }; }
+      return { type: 'quad', ear: 'fan', size: 1.05, H: 2.45, hipY: 0.75, hipZ: -0.62, shY: 0.75, shZ: 0.28, clear: 0.32, sitHip: 0.36, sitTh: 0.45, sitPhi: 0.08, sitTail: [0, 0], lieTail: [0, 0.3], headDrop: 0.2, wA: 0.32, rA: 0.45, wV: 0.8, rV: 1.8, sig: 'spray', sigDur: 3.8, tailIdle: 0.25, slow: 1, frame: [1.95, 1.2] }; },
+    // the bat of task "bat": a round body, a big head with tall ears and two small soft fangs, two feet, and two wings that lie in the plane of the screen so
+    // that they read from the front. A wing (batWing) is an arm, three fingers and a soft membrane with a scalloped edge, on two bones (wingL + wtipL:
+    // the outer half folds down and curls around the body). It moves as a bird that never walks: it flutters low over the ground and lands (gait, d.bat).
+    bat: function (R, v) { var HC = [0, 1.48, 0.14], HR = [0.68, 0.6, 0.58], BC = [0, 0.7, -0.02], BR = [0.5, 0.5, 0.46], ruff = mix(v.fur, '#ffffff', 0.45), i;
+      core(R, 0.75, 0, 0.4, 0, 1.05, 0.05);
+      [1, -1].forEach(function (s) { batWing(R, s, v, [s * 0.32, 0.92, -0.24], 1.18, 0.22); });
+      R.E('body', 0, BC[1], BC[2], BR[0], BR[1], BR[2], v.fur, 12, 9); R.patch('body', BC, BR, 0, 0.1, 0.33, 0.36, 0.16, mix(v.belly, '#ffffff', 0.6), 12, 4);
+      R.E('body', 0, 0.62, -0.5, 0.13, 0.13, 0.12, ruff, 7, 5, NA);                                                                                            // a small tuft of a tail
+      for (i = -2; i <= 2; i++) R.D('body', Math.sin(i * 0.5) * 0.4, 1.02 - Math.abs(i) * 0.015, 0.02 + Math.cos(i * 0.5) * 0.36, 0.17, 0.15, 0.1, ruff, 7, 3, NA, i * 0.5, 0.3);      // the ruff of the neck
+      [1, -1].forEach(function (s) { var l = s > 0 ? 'legBL' : 'legBR'; R.bone(l, 'body', s * 0.2, 0.26, 0.04, 'YXZ'); R.limb(l, [[s * 0.2, 0.32, 0.04, 0.085], [s * 0.21, 0.09, 0.06, 0.075]], 6, 1, 0, 0, v.fur, { g: 0.4 }); R.E(l, s * 0.22, 0.065, 0.16, 0.15, 0.065, 0.2, v.arm, 8, 4); });
+      R.E('head', 0, HC[1], HC[2], HR[0], HR[1], HR[2], v.fur, 16, 10, NA);
+      [1, -1].forEach(function (s) { var n = s > 0 ? 'earL' : 'earR'; R.bone(n, 'head', s * 0.44, 1.86, 0.12, 'YXZ');
+        R.put(n, Toy.lathe([[0.2, 0], [0.33, 0.2], [0.36, 0.4], [0.27, 0.66], [0.1, 0.87], [0, 0.93]], 10), TR(s * 0.44, 1.76, 0.1, 0, 1, 1, 0.42, 0, -s * 0.55), v.fur, NA);
+        R.put(n, Toy.lathe([[0.1, 0], [0.22, 0.16], [0.24, 0.34], [0.17, 0.56], [0, 0.72]], 8), TR(s * 0.5, 1.84, 0.2, 0, 1, 1, 0.26, 0, -s * 0.55), v.ear, NA); });
+      [[0, 0.24], [0.13, 0.17], [-0.13, 0.17]].forEach(function (c) { R.limb('head', [[c[0], HC[1] + 0.52, 0.2, 0.1], [c[0] * 1.5, HC[1] + 0.52 + c[1] * 0.7, 0.23, 0.085], [c[0] * 1.9, HC[1] + 0.52 + c[1], 0.3, 0.05]], 5, 1, 0, 1, ruff, NA); });      // a tuft between the ears
+      R.E('head', 0, 1.31, 0.62, 0.25, 0.17, 0.16, v.belly, 10, 6, NA); R.E('head', 0, 1.4, 0.775, 0.075, 0.055, 0.05, v.nose, 8, 5, { noAO: 1, g: 0.5 });
+      R.smile('head', 0.07, 1.31, 0.782, 0.065, 0.018); mouth(R, 0, 1.19, 0.62, 0.13, 0.07, 0.12, v.belly, 1.25, 0.5);
+      [1, -1].forEach(function (s) { R.put('head', new THREE.ConeGeometry(0.03, 0.075, 5), TR(s * 0.075, 1.235, 0.755, 0, 1, 1, 1, PI), '#ffffff', { noAO: 1, g: 0 }); });
+      R.eyes(HC, HR, 0.4, 0.14, 0.178, 0.55, v.fur); R.cheeks(HC, HR, 0.88, -0.24, 0.13, v.fur);
+      return { type: 'bird', bat: 1, ear: 'up', size: 0.8, H: 2.75, hipY: 0.26, clear: 0.3, wA: 0.5, rA: 0.6, wV: 0.9, rV: 2.2, sig: 'fly', sigDur: 4.2, tailIdle: 0, tailN: 0, jawK: 0.8, wingRest: 0.18, wingFold: 0.16 }; }
   };
-  var KINDS = ['dog', 'cat', 'lion', 'croc', 'monkey', 'bird', 'elephant'];
+  // one wing of the bat (s: +1 its left, -1 its right). O: the shoulder; SP: the span; sw: how far the wing is swept back (rad). It is built spread out and level;
+  // apply() lets it hang (d.wingRest) and folds the outer half (d.wingFold). Along the span the weight goes from the bone of the arm to the bone of the tip.
+  function batWing(R, s, v, O, SP, sw) { var n = s > 0 ? 'wingL' : 'wingR', tn = s > 0 ? 'wtipL' : 'wtipR', cs = Math.cos(sw), sn = Math.sin(sw), NU = 15, NV = 4, i, j, pos = [], idx = [], kd = [], F = [], B = [], K = [[0, -0.5], [1 / 3, -0.64], [2 / 3, -0.52], [1, 0.02]], KH = [0.12, 0.13, 0.1];
+    function W(a, b, f) { return [O[0] + s * (a * SP * cs + f * sn), O[1] + b * SP, O[2] - a * SP * sn + f * cs]; }      // a: along the span 0..1, b: up, f: towards the front of the wing
+    function top(u) { return u < 0.42 ? 0.2 * Math.sin(PI / 2 * u / 0.42) : lerp(0.2, 0.04, Math.pow((u - 0.42) / 0.58, 1.25)); }
+    function bot(u) { var k = u < K[1][0] ? 0 : u < K[2][0] ? 1 : 2, t = cl((u - K[k][0]) / (K[k + 1][0] - K[k][0]), 0, 1); return lerp(K[k][1], K[k + 1][1], t) + KH[k] * Math.sin(PI * t); }
+    function vtx(p, k) { pos.push(p[0], p[1], p[2]); kd.push(k); return kd.length - 1; }
+    R.bone(n, 'body', O[0], O[1], O[2], 'YXZ'); var tp = W(0.5, 0.08, 0); R.bone(tn, n, tp[0], tp[1], tp[2], 'YXZ');
+    var n0 = R.a.p.length / 3;
+    for (i = 0; i <= NU; i++) { F[i] = []; B[i] = []; for (j = 0; j <= NV; j++) { var u = i / NU, q = j / NV, b = lerp(top(u), bot(u), q), th = 0.05 * Math.sqrt(4 * q * (1 - q)) * Math.sqrt(1 - u * u * u), edge = j === 0 || j === NV || i === NU;
+        F[i][j] = vtx(W(u, b, th), edge ? 0 : 1); B[i][j] = edge ? F[i][j] : vtx(W(u, b, -th), 2); } }
+    for (i = 0; i < NU; i++) for (j = 0; j < NV; j++) { var f = [F[i][j], F[i][j + 1], F[i + 1][j], F[i + 1][j], F[i][j + 1], F[i + 1][j + 1]], k2 = [B[i][j], B[i + 1][j], B[i][j + 1], B[i + 1][j], B[i + 1][j + 1], B[i][j + 1]], t3;
+      for (t3 = 0; t3 < 6; t3 += 3) { if (s > 0) idx.push(f[t3], f[t3 + 1], f[t3 + 2], k2[t3], k2[t3 + 1], k2[t3 + 2]); else idx.push(f[t3], f[t3 + 2], f[t3 + 1], k2[t3], k2[t3 + 2], k2[t3 + 1]); } }
+    var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    var vi = 0, cols = [C(mix(v.wing, v.arm, 0.45)), C(v.wing), C(mix(v.wing, v.fur, 0.55))]; R.put(n, g, null, function () { return cols[kd[vi++]]; }, { noAO: 1, g: 0.4 });
+    function pt(a, b, f, r) { var p = W(a, b, f); p.push(r); return p; }
+    R.limb(n, [pt(-0.04, -0.06, 0.02, 0.095), pt(0.2, 0.09, 0.03, 0.08), pt(0.42, 0.19, 0.035, 0.065)], 6, 2, 0, 1, v.arm, NA);
+    [[1, 0.035], [2 / 3, bot(2 / 3) + 0.035], [1 / 3, bot(1 / 3) + 0.035]].forEach(function (e, k) { R.limb(n, [pt(0.42, 0.19, 0.035, 0.05), pt(lerp(0.42, e[0], 0.5), lerp(0.19, e[1], 0.5) + (k ? 0 : 0.03), 0.04, 0.04), pt(e[0], e[1], 0.03, 0.026)], 4, 2, 0, 1, v.arm, NA); });
+    var th2 = W(0.42, 0.275, 0.03); R.E(n, th2[0], th2[1], th2[2], 0.055, 0.075, 0.055, v.belly, 6, 4, NA);
+    var n1 = R.a.p.length / 3, P = R.a.p, bi = R.idx[n], ti = R.idx[tn];
+    for (i = n0; i < n1; i++) { var w = ss(0.3, 0.72, ((P[i * 3] - O[0]) * s * cs - (P[i * 3 + 2] - O[2]) * sn) / SP); R.si[i * 4] = bi; R.si[i * 4 + 1] = ti; R.sw[i * 4] = 1 - w; R.sw[i * 4 + 1] = w; } }
+  var KINDS = ['dog', 'cat', 'lion', 'croc', 'monkey', 'bird', 'elephant', 'bat'];
 
   // ---------- the look: the toy material (glossy plastic + rim light) with skinning, and the outline for small sizes ----------
   function Look() { var uRim = { value: new THREE.Color('#39382e') }, uOut = { value: 0.035 };
@@ -232,7 +274,7 @@ var Pets = (function () {
 
   // ---------- motion: channels. Everything below adds to the channels; write() puts them on the bones ----------
   function chans() { return { rootX: 0, rootY: 0, rootZ: 0, rootRx: 0, rootRy: 0, rootRz: 0, sq: 0, coreRx: 0, bodyY: 0, bodyZ: 0, bodyRx: 0, bodyRy: 0, bodyRz: 0, bodyS: 0, headY: 0, headZ: 0, headRx: 0, headRy: 0, headRz: 0, jaw: 0, lid: 0, eyeX: 0, eyeY: 0,
-    earLift: 0, earSw: 0, earTwL: 0, earTwR: 0, earFlap: 0, tailSide: 0, tailCurl: 0, trunkUp: 0, wingL: 0, wingR: 0, wingF: 0, mane: 0, maneRz: 0, crest: 0, drop: 0,
+    earLift: 0, earSw: 0, earTwL: 0, earTwR: 0, earFlap: 0, tailSide: 0, tailCurl: 0, trunkUp: 0, wingL: 0, wingR: 0, wingF: 0, wingW: 0, wingT: 0, mane: 0, maneRz: 0, crest: 0, drop: 0,
     lRx: new Float32Array(4), lRy: new Float32Array(4), lRz: new Float32Array(4), lY: new Float32Array(4), tRx: new Float32Array(6), tRy: new Float32Array(6), kRx: new Float32Array(6), kRy: new Float32Array(6) }; }
   function zero(c) { for (var k in c) { var v = c[k]; if (typeof v === 'number') c[k] = 0; else v.fill(0); } }
   function wave(arr, n, A, ph, lag) { for (var i = 0; i < n; i++) arr[i] += A * Math.sin(ph - lag * i) * (0.55 + 0.45 * i / Math.max(1, n - 1)); }
@@ -242,6 +284,9 @@ var Pets = (function () {
   var OW = [0.25, 0.75, 0, 0.5], OT = [0, 0.5, 0.5, 0], WD = 0.62, RD = 0.45;        // leg order: front left, front right, back left, back right. Walk: back left, front left, back right, front right. Trot: diagonal pairs
 
   function gait(c, d, g, r, p, stride) { var i, tp = 2 * PI * p, A = lerp(d.wA, d.rA, r) * stride, s, l;
+    if (d.bat) {                                         // flutters low over the ground: one beat of the wings per phase, the tips a little late, the feet tucked
+      var fb = Math.cos(tp), wa = g * (0.28 + (0.8 + 0.15 * r) * fb); c.rootY += g * (0.34 + 0.1 * r + 0.05 * Math.sin(tp - 0.5)); c.wingL += wa; c.wingR += wa; c.wingT += g * 0.4 * Math.sin(tp); c.wingF += g;
+      c.rootRx += g * (0.14 + 0.12 * r); c.headRx -= g * (0.08 + 0.1 * r); c.lRx[2] += g * 0.7; c.lRx[3] += g * 0.7; c.earSw += g * 0.12 * Math.sin(tp - 1.0); c.earLift += g * 0.3 * r; return; }
     if (d.type === 'bird') {                             // hops: both feet together, a small flutter in the air
       var q = p - Math.floor(p), H = lerp(0.3, 0.55, r) * stride;
       if (q < 0.34) { var k = Math.sin(PI * q / 0.34); c.sq -= g * 0.1 * k; c.headRx += g * 0.08 * k; c.tRx[0] += g * 0.25 * k; }
@@ -260,6 +305,7 @@ var Pets = (function () {
 
   function sitPose(c, d, w) { if (w <= 0) return;
     if (d.type === 'croc') { c.bodyY -= w * d.clear; c.headRx -= w * 0.3; c.tailSide += w * 0.42; c.lRy[0] -= w * 0.3; c.lRy[1] += w * 0.3; c.jaw += w * 0.12; return; }
+    if (d.bat) { c.bodyY -= w * 0.14; c.lRx[2] -= w * 1.0; c.lRx[3] -= w * 1.0; c.bodyS += w * 0.04; c.wingW += w * 0.6; return; }      // on its bottom, the feet to the front, the wings around it as a cape
     if (d.type === 'bird') { c.bodyY -= w * 0.34; c.lY[2] += w * 0.34; c.lY[3] += w * 0.34; c.bodyS += w * 0.05; c.tRx[0] += w * 0.2; return; }
     var q = d.sit; c.bodyRx -= w * q.th; c.bodyY -= w * q.drop; c.headRx += w * q.th * 0.9;
     c.lRx[2] += w * (q.th - 1.4); c.lRx[3] += w * (q.th - 1.4); c.lRz[2] += w * 0.3; c.lRz[3] -= w * 0.3;
@@ -267,6 +313,7 @@ var Pets = (function () {
     c.tRx[0] += w * (q.th + d.sitTail[0]); c.tailSide += w * d.sitTail[1]; }
   function liePose(c, d, w, sl) { if (w <= 0) return;
     if (d.type === 'croc') { c.bodyY -= w * d.clear; c.headRx += sl * 0.05 - (w - sl) * 0.12; c.tailSide += w * 0.38 + sl * 0.2; c.lRy[0] -= w * 0.4; c.lRy[1] += w * 0.4; c.lRy[2] += w * 0.4; c.lRy[3] -= w * 0.4; }
+    else if (d.bat) { c.bodyY -= w * 0.16; c.lRx[2] -= w * 1.0; c.lRx[3] -= w * 1.0; c.bodyS += w * 0.05; c.wingW += w * 0.5 + sl * 0.5; c.headRx += (w - sl) * 0.05 + sl * 0.42; c.headRz += sl * 0.18; c.headY -= sl * 0.1; c.headZ += sl * 0.05; }      // asleep: wrapped in its wings
     else if (d.type === 'bird') { c.bodyY -= w * 0.36; c.lY[2] += w * 0.36; c.lY[3] += w * 0.36; c.bodyS += w * 0.07; c.headRy += sl * 1.25; c.headRx += sl * 0.3; c.headY -= sl * 0.08; c.tRx[0] += w * 0.2; c.crest -= sl * 0.6; }
     else { var dr = d.clear + 0.1; c.bodyY -= w * dr; c.bodyRx += w * (d.lieRx || 0);
       c.lRx[0] -= w * 1.32; c.lRx[1] -= w * 1.32; c.lRz[0] += w * 0.12; c.lRz[1] -= w * 0.12; if (d.lieBack) { c.lRx[2] += w * 1.25; c.lRx[3] += w * 1.25; c.lY[0] += w * 0.3; c.lY[1] += w * 0.3; } else { c.lRx[2] -= w * 1.3; c.lRx[3] -= w * 1.3; }
@@ -285,10 +332,10 @@ var Pets = (function () {
   var CROC_JAW = [0, 0, 0.3, 1, 0.34, 0, 0.42, 0, 0.52, 0.75, 0.555, 0, 0.66, 0];
   var ACT = {
     jump: function (c, d, u, at, w) { jumpA(c, d, u, at, w, d.type === 'croc' ? 0.45 : d.slow ? 0.5 : 0.85); },
-    happy: function (c, d, u, at, w) { var e = win(u, 0, 1, 0.15), hop = Math.abs(Math.sin(u * PI * 3)); c.rootY += 0.2 * hop * e * w * (d.slow ? 0.6 : 1); c.sq += 0.05 * (hop - 0.5) * e; wave(c.tRy, d.tailN, 0.55 * e, at * 20, 0.6); c.jaw += 0.4 * e; c.earLift += 0.6 * e; c.headRz += 0.13 * Math.sin(at * 7) * e; c.lid += 0.08 * e; c.wingL += 0.5 * hop * e; c.wingR += 0.5 * hop * e; c.earFlap += 0.4 * Math.sin(at * 9) * e; c.crest += 0.6 * e; c.trunkUp += 0.35 * e; },
+    happy: function (c, d, u, at, w) { var e = win(u, 0, 1, 0.15), hop = Math.abs(Math.sin(u * PI * 3)); c.rootY += 0.2 * hop * e * w * (d.slow ? 0.6 : 1); c.sq += 0.05 * (hop - 0.5) * e; wave(c.tRy, d.tailN, 0.55 * e, at * 20, 0.6); c.jaw += 0.4 * e; c.earLift += 0.6 * e; c.headRz += 0.13 * Math.sin(at * 7) * e; c.lid += 0.08 * e; c.wingL += (d.bat ? 1.0 : 0.5) * hop * e; c.wingR += (d.bat ? 1.0 : 0.5) * hop * e; c.earFlap += 0.4 * Math.sin(at * 9) * e; c.crest += 0.6 * e; c.trunkUp += 0.35 * e; },
     surprised: function (c, d, u, at, w) { var e = win(u, 0, 1, 0.1), pop = Math.sin(PI * cl(u / 0.3, 0, 1)); c.rootY += 0.2 * pop * w; c.sq += 0.1 * e; c.bodyRx -= 0.1 * e * w; c.lRx[0] += 0.1 * e * w; c.lRx[1] += 0.1 * e * w; c.headRx -= 0.14 * e; c.lid -= 0.4 * e; c.earLift += 1.0 * e; c.jaw += 0.4 * e; c.tRx[0] += 0.35 * e; c.wingL += 0.6 * e; c.wingR += 0.6 * e; c.crest += 1.2 * e; c.earFlap += 0.7 * e; c.mane += 0.5 * e; },
     sleepy: function (c, d, u, at) { var y = win(u, 0.04, 0.62, 0.16), dz = win(u, 0.58, 1, 0.16); c.jaw += 0.85 * y; c.headRx += -0.3 * y + 0.26 * dz; c.lid += 0.95 * y + 0.6 * dz; c.earLift -= 0.6 * (y + dz); c.headRz += 0.1 * dz; c.sq += 0.03 * y; c.trunkUp += 0.3 * y; c.crest -= 0.5 * dz; },
-    shy: function (c, d, u, at, w) { var e = win(u, 0, 1, 0.18); c.headRy -= 0.55 * e; c.headRx += 0.28 * e; c.headRz += 0.14 * e; c.eyeX += 0.9 * e; c.lid += 0.32 * e; c.earLift -= 0.8 * e; c.bodyRy += 0.1 * e; c.lRx[1] -= (0.25 + 0.08 * Math.sin(at * 8)) * e * w; c.lY[1] += 0.05 * e * w; c.tRx[0] -= 0.4 * e; c.tailSide += 0.25 * e; c.wingR += 0.5 * e; c.crest -= 0.6 * e; c.earFlap -= 0.4 * e; },
+    shy: function (c, d, u, at, w) { var e = win(u, 0, 1, 0.18); c.headRy -= 0.55 * e; c.headRx += 0.28 * e; c.headRz += 0.14 * e; c.eyeX += 0.9 * e; c.lid += 0.32 * e; c.earLift -= 0.8 * e; c.bodyRy += 0.1 * e; c.lRx[1] -= (0.25 + 0.08 * Math.sin(at * 8)) * e * w; c.lY[1] += 0.05 * e * w; c.tRx[0] -= 0.4 * e; c.tailSide += 0.25 * e; c.wingR += 0.5 * e; c.wingW += 0.7 * e; c.crest -= 0.6 * e; c.earFlap -= 0.4 * e; },
     spin: function (c, d, u, at) { var e = win(u, 0, 1, 0.15); c.rootRy += 2 * PI * ss(0.05, 0.95, u); gait(c, d, e, 0.4, u * 5, 0.5); c.rootRz -= 0.1 * e; c.earLift += 0.5 * e; },
     wagspin: function (c, d, u, at) { var e = win(u, 0, 1, 0.1), e1 = win(u, 0, 0.42, 0.1), e2 = win(u, 0.38, 0.95, 0.1); wave(c.tRy, 3, 0.85 * e, at * 24, 0.5); c.bodyRy += 0.07 * Math.sin(at * 24) * e1; c.jaw += 0.45 * e; c.earLift += 0.3 * e1 + 0.9 * e2; c.lid += 0.25 * e;
       c.bodyRx += 0.32 * e1; c.lRx[0] -= 1.0 * e1; c.lRx[1] -= 1.0 * e1; c.lRx[2] -= 0.32 * e1; c.lRx[3] -= 0.32 * e1; c.headRx -= 0.4 * e1; c.lY[0] += 0.1 * e1; c.lY[1] += 0.1 * e1; c.tRx[0] += 0.3 * e1;      // the play bow
@@ -306,7 +353,7 @@ var Pets = (function () {
       c.sq += -0.16 * cr - 0.14 * ld + air * 0.06; c.rootY += 1.15 * 4 * q * (1 - q); c.coreRx -= 2 * PI * ss(0.05, 0.95, q); c.lRx[2] -= 1.0 * b; c.lRx[3] -= 1.0 * b; c.lRx[0] -= 0.9 * b; c.lRx[1] -= 0.9 * b; c.tailCurl -= 0.15 * b; c.earLift += b; },
     fly: function (c, d, u, at) { var e = win(u, 0.06, 0.94, 0.14), a = 2 * PI * ss(0.1, 0.88, u), Rc = 1.15, cr = win(u, 0, 0.14, 0.06), ld = win(u, 0.9, 1, 0.04), fl = Math.sin(at * 13);
       c.rootX += Rc * (1 - Math.cos(a)); c.rootZ += Rc * Math.sin(a); c.rootRy += a; c.rootY += 1.25 * e + 0.05 * e * Math.sin(at * 13 - 1.5); c.sq += -0.12 * cr - 0.12 * ld;
-      c.wingL += (0.95 + 0.75 * fl) * e + 0.5 * cr; c.wingR += (0.95 + 0.75 * fl) * e + 0.5 * cr; c.wingF += e; c.rootRx += 0.28 * e; c.rootRz -= 0.24 * win(u, 0.14, 0.86, 0.12); c.lRx[2] += 1.0 * e; c.lRx[3] += 1.0 * e; c.tRx[0] -= 0.3 * e; c.headRx -= 0.2 * e; c.crest -= 0.5 * e; c.jaw += 0.5 * win(u, 0.3, 0.6, 0.1); },
+      c.wingL += (0.95 + 0.75 * fl) * e + 0.5 * cr; c.wingR += (0.95 + 0.75 * fl) * e + 0.5 * cr; c.wingF += e; c.rootRx += 0.28 * e; c.rootRz -= 0.24 * win(u, 0.14, 0.86, 0.12); c.lRx[2] += 1.0 * e; c.lRx[3] += 1.0 * e; c.tRx[0] -= 0.3 * e; c.headRx -= 0.2 * e; c.crest -= 0.5 * e; c.jaw += 0.5 * win(u, 0.3, 0.6, 0.1); if (d.bat) { c.wingL -= 0.75 * e; c.wingR -= 0.75 * e; c.wingT += 0.4 * Math.cos(at * 13) * e; } },
     spray: function (c, d, u, at) { var e = win(u, 0, 1, 0.16), sp = cl((u - 0.42) / 0.42, 0, 1); c.trunkUp += e; c.headRx -= 0.22 * e; c.jaw += 0.6 * e; c.earFlap += (0.45 + 0.4 * Math.sin(at * 7)) * e; c.lid += 0.35 * e; c.sq += 0.03 * Math.sin(at * 7) * e; c.drop = sp > 0 && sp < 1 ? sp : 0; c.tRx[0] += 0.5 * e; wave(c.tRy, 2, 0.4 * e, at * 8, 0.5); c.bodyRx -= 0.05 * e; }
   };
   var DUR = { jump: 1.0, happy: 1.5, surprised: 1.3, sleepy: 2.4, shy: 2.0, spin: 1.8 };
@@ -314,7 +361,8 @@ var Pets = (function () {
   function mood(c, d, m, t) { var w = m[1]; if (w > 0) { wave(c.tRy, d.tailN, 0.4 * w, t * (d.slow ? 6 : 13), 0.6); c.jaw += 0.32 * w; c.earLift += 0.4 * w; c.sq += 0.012 * Math.sin(t * 5) * w; c.crest += 0.4 * w; c.earFlap += 0.2 * Math.sin(t * 3) * w; }
     w = m[2]; if (w > 0) { c.lid += 0.58 * w; c.headRx += (0.2 + 0.05 * Math.sin(t * 0.9)) * w; c.earLift -= 0.6 * w; c.tRx[0] -= 0.25 * w; c.headRz += 0.08 * w; c.crest -= 0.6 * w; c.earFlap -= 0.2 * w; }
     w = m[3]; if (w > 0) { c.headRy -= 0.45 * w; c.headRx += 0.24 * w; c.headRz += 0.1 * w; c.eyeX += 0.85 * w; c.lid += 0.25 * w; c.earLift -= 0.7 * w; c.tRx[0] -= 0.3 * w; c.bodyRy += 0.08 * w; c.crest -= 0.5 * w; }
-    w = m[4]; if (w > 0) { c.lid -= 0.35 * w; c.earLift += 0.9 * w; c.jaw += 0.3 * w; c.headRx -= 0.1 * w; c.sq += 0.05 * w; c.crest += 1.0 * w; c.earFlap += 0.5 * w; c.tRx[0] += 0.25 * w; } }
+    w = m[4]; if (w > 0) { c.lid -= 0.35 * w; c.earLift += 0.9 * w; c.jaw += 0.3 * w; c.headRx -= 0.1 * w; c.sq += 0.05 * w; c.crest += 1.0 * w; c.earFlap += 0.5 * w; c.tRx[0] += 0.25 * w; }
+    if (d.bat) { w = (0.6 + 0.12 * Math.sin(t * 5)) * m[1] + 0.5 * m[4]; c.wingL += w; c.wingR += w; c.wingW += 0.3 * m[2] + 0.5 * m[3]; } }      // the bat: happy opens the wings, shy and sleepy pull them around it
 
   function apply(pet) { var S = pet.S, d = pet.def, c = pet.c, b = pet.b, t = S.t, sd = pet.seed, i, n;
     zero(c);
@@ -322,6 +370,7 @@ var Pets = (function () {
     var br = Math.sin(t * (2.1 - 1.0 * S.sleepW) + sd); c.bodyS += 0.016 * br * (1 + S.sleepW); c.headY += 0.008 * br;
     if (!S.look) { c.headRy += awake * still * 0.3 * Math.sin(t * 0.43 + sd) * Math.sin(t * 0.19 + sd * 2); c.headRx += awake * still * 0.05 * Math.sin(t * 0.31 + 1 + sd); c.eyeX += awake * 0.5 * Math.sin(t * 0.43 + sd + 0.4) * Math.sin(t * 0.19 + sd * 2); }
     wave(c.tRy, d.tailN, d.tailIdle * awake * still, t * 1.7 + sd, 0.7);
+    if (d.bat) { c.wingL += 0.05 * br * awake; c.wingR += 0.05 * br * awake; }
     if (d.trunkN) { wave(c.kRy, 5, 0.07 * awake * still, t * 1.1 + sd, 0.7); for (i = 0; i < 5; i++) c.kRx[i] += 0.03 * Math.sin(t * 0.8 - 0.6 * i); c.earFlap += 0.1 * awake * Math.sin(t * 1.3 + sd); }
     var bt = (t + sd * 3) % 3.9; if (bt < 0.16 && awake > 0.5) c.lid += Math.sin(PI * bt / 0.16) * 1.1;
     var et = (t + sd * 5) % 5.7; if (et < 0.3) { if (Math.floor((t + sd * 5) / 5.7) % 2) c.earTwL += Math.sin(PI * et / 0.3) * awake; else c.earTwR += Math.sin(PI * et / 0.3) * awake; }
@@ -347,7 +396,10 @@ var Pets = (function () {
       else { L.rotation.set(0, 0.25 * c.earTwL - 0.15 * dn, 0.1 * lf); Rr.rotation.set(0, -0.25 * c.earTwR + 0.15 * dn, -0.1 * lf); } }
     n = d.tailN; for (i = 0; i < n; i++) pet.tail[i].rotation.set(c.tRx[i] + c.tailCurl, c.tRy[i] + c.tailSide, 0);
     if (d.trunkN) for (i = 0; i < 5; i++) pet.trunk[i].rotation.set(c.kRx[i] + TRUNK_UP[i] * cl(c.trunkUp, 0, 1.1), c.kRy[i], 0);
-    if (b.wingL) { b.wingL.rotation.set(-0.5 * c.wingF, 0, cl(c.wingL, -0.1, 1.9)); b.wingR.rotation.set(-0.5 * c.wingF, 0, -cl(c.wingR, -0.1, 1.9)); }
+    if (b.wtipL) { var wl = cl(c.wingL, -1.2, 1.9), wr = cl(c.wingR, -1.2, 1.9), ww = cl(c.wingW, 0, 1), nf = 1 - cl(c.wingF, 0, 1), fl = (1 - ss(0, 0.9, wl)) * nf, fr = (1 - ss(0, 0.9, wr)) * nf;      // the bat. wingL / wingR: 0 = at rest, a little under level and a little folded; 1.1 = raised; wingW: around the body, as a cape; wingF: in flight (swept back, never folded)
+      b.wingL.rotation.set(0, 0.25 * c.wingF - 0.55 * ww - 0.22 * fl, 0.65 * wl - d.wingRest - 0.3 * ww); b.wingR.rotation.set(0, 0.55 * ww + 0.22 * fr - 0.25 * c.wingF, -(0.65 * wr - d.wingRest - 0.3 * ww));
+      b.wtipL.rotation.set(0, -(0.2 * fl + 0.6 * ww), c.wingT * (1 - fl) - (d.wingFold + 0.15 * ww) * fl); b.wtipR.rotation.set(0, 0.2 * fr + 0.6 * ww, (d.wingFold + 0.15 * ww) * fr - c.wingT * (1 - fr)); }
+    else if (b.wingL) { b.wingL.rotation.set(-0.5 * c.wingF, 0, cl(c.wingL, -0.1, 1.9)); b.wingR.rotation.set(-0.5 * c.wingF, 0, -cl(c.wingR, -0.1, 1.9)); }
     if (b.mane) { var ms = 1 + 0.14 * c.mane; b.mane.scale.set(ms, ms, ms); b.mane.rotation.z = c.maneRz; }
     if (b.crest) b.crest.rotation.x = -0.35 * cl(c.crest, -1.2, 1.4);
     if (b.drop0) for (i = 0; i < 3; i++) { o = b['drop' + i]; var q = c.drop, r0 = o.userData.rest; if (q <= 0) { o.scale.setScalar(0.01); o.position.copy(r0); } else { var tq = cl(q * 1.25 - i * 0.1, 0, 1), al = 1.7 * tq - 1.9 * tq * tq, sdx = (i - 1) * 0.7 + 0.15, sdz = (i === 1 ? 0.55 : -0.25);
@@ -431,7 +483,8 @@ var Pets = (function () {
     var runT = cl((vt - d.wV * 1.1) / (d.rV - d.wV * 1.1), 0, 1); S.runW = ease(S.runW, runT, Math.min(1, dt * 4)); S.gaitW = ease(S.gaitW, moving ? 1 : 0, Math.min(1, dt * (moving ? 8 : 5)));
     S.stride = ease(S.stride, cl(vt / d.wV, 0.3, 1), Math.min(1, dt * 6));
     var A = lerp(d.wA, d.rA, S.runW), len = 2 * A * d.hipY * 1.15, duty = lerp(WD, RD, S.runW); if (d.type === 'bird') { len = lerp(0.75, 1.4, S.runW); duty = 1; } if (d.type === 'croc') { len = 2 * A * 0.5; duty = 0.55; }
-    if (moving) S.phase += vt * dt * duty / (len * Math.max(0.3, S.stride)) + Math.abs(S.w) * dt * 0.3 * (1 - cl(vt / d.wV, 0, 1)); else if (S.gaitW < 0.02) S.phase = 0;
+    if (d.bat) { if (moving || S.gaitW > 0.02) S.phase += dt * lerp(2.8, 4.6, S.runW); else S.phase = 0; }      // the wings beat by the clock, also while it turns or lands
+    else if (moving) S.phase += vt * dt * duty / (len * Math.max(0.3, S.stride)) + Math.abs(S.w) * dt * 0.3 * (1 - cl(vt / d.wV, 0, 1)); else if (S.gaitW < 0.02) S.phase = 0;
     if (d.upright) S.upW = ease(S.upW, this.post === 'up' && !moving && !want ? 1 : 0, Math.min(1, dt * (moving ? 7 : 2.5)));
     S.lead = ease(S.lead, cl(S.w * 0.16, -0.4, 0.4), Math.min(1, dt * 5)); S.lean = ease(S.lean, cl(S.w * vt * 0.05, -0.2, 0.2), Math.min(1, dt * 4)); S.spYaw = ease(S.spYaw, cl(-S.w * 0.22, -0.6, 0.6), Math.min(1, dt * 3));
     // the action that plays, the mood, the look
@@ -454,7 +507,7 @@ var Pets = (function () {
     for (key in s.pets) s.pets[key].root.visible = false; if (!pet.root.parent) s.scene.add(pet.root); pet.root.visible = true; if (pet.blob) { pet.blob.visible = o.shadow !== false; pet.blob.material.color.set(P.blob); }
     var q = o.pose || {}; pet.root.position.set(0, 0, 0); pet.pose(q); pet.heading = o.angle || 0;
     var fr = d.frame || [d.H * 0.6, d.H * 0.47], he = fr[0] * pet.scale / (o.zoom || 1), cy = fr[1] * pet.scale + (o.lift || 0), pit = o.pitch == null ? 0.3 : o.pitch, cam = s.cam;
-    if (d.upright && q.up !== 0 && !q.gait && !q.sit && !q.lie && !q.sleep || (q.act === 'signature' && (d.kind === 'monkey' || d.kind === 'bird' || d.kind === 'elephant'))) { he *= 1.25; cy *= 1.3; }
+    if (d.upright && q.up !== 0 && !q.gait && !q.sit && !q.lie && !q.sleep || (q.act === 'signature' && (d.kind === 'monkey' || d.kind === 'bird' || d.kind === 'elephant' || d.kind === 'bat'))) { he *= 1.25; cy *= 1.3; }
     cam.left = -he; cam.right = he; cam.top = he; cam.bottom = -he; cam.updateProjectionMatrix(); cam.position.set(0, cy + 30 * Math.sin(pit), 30 * Math.cos(pit)); cam.lookAt(0, cy, 0);
     var ol = o.outline == null ? (o.size || 96) <= 72 : o.outline; pet.setOutline(ol ? (typeof ol === 'number' ? ol : 2.2 * he / (o.size || 96) / pet.scale * 1.6) : 0);
     s.r.setPixelRatio(1); s.r.setSize(px, px, false); s.r.render(s.scene, cam); return s.r.domElement; }

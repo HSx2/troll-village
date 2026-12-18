@@ -17,7 +17,8 @@
   "croc",
   "monkey",
   "bird",
-  "elephant"
+  "elephant",
+  "bat"
  ],
  "cell": 112,
  "still": 144,
@@ -35,7 +36,8 @@
   "croc": 0,
   "monkey": 0,
   "bird": 2,
-  "elephant": 0
+  "elephant": 0,
+  "bat": 0
  },
  "zoom": {
   "dog": [
@@ -65,6 +67,10 @@
   "elephant": [
    0.86,
    1.06
+  ],
+  "bat": [
+   0.78,
+   1.02
   ]
  },
  "bytes": {
@@ -74,7 +80,8 @@
   "croc": 71730,
   "monkey": 76286,
   "bird": 79286,
-  "elephant": 73048
+  "elephant": 73048,
+  "bat": 75324
  },
  "stillBytes": {
   "dog": 16910,
@@ -83,6 +90,7 @@
   "croc": 12836,
   "monkey": 14154,
   "bird": 14882,
-  "elephant": 13762
+  "elephant": 13762,
+  "bat": 15420
  }
 }

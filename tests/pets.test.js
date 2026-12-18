@@ -1,4 +1,4 @@
-// node tests/pets.test.js : task "pets". The seven living pets as items of the cart (old ids and prices kept), the rule of two pets per troll
+// node tests/pets.test.js : task "pets". The eight living pets (task "bat": the bat is the eighth) as items of the cart (old ids and prices kept), the rule of two pets per troll
 // (dress[troll].pet + the optional dress[troll].pet2), what loading does with old data, with data that an older page saved and with unowned ids,
 // and the files of the pictures. Pure: the logic block of index.html in Node.
 const fs = require('fs'), vm = require('vm'), assert = require('assert'), path = require('path'), root = path.join(__dirname, '..');
@@ -9,16 +9,17 @@ const plain = x => JSON.parse(JSON.stringify(x));
 // every pet of the cart before this task, with its price in coins: none may disappear or change its price
 const OLD = { ladybug: 20, bee: 20, chick: 30, frog: 30, turtle: 36, hamster: 40, bunny: 44, puppy: 50, kitty: 50, penguin: 56, fox: 60, owl: 60, octopus: 64, panda: 70, dino: 80, unicorn: 90, dragon: 100,
   snail: 20, fish: 28, hen: 32, duck: 32, piggy: 40, cow: 44, squirrel: 44, hedgehog: 48, monkey: 52, koala: 56, parrot: 60, tiger: 68, dolphin: 72, zebra: 72, lion: 76, giraffe: 80, elephant: 84, whale: 88 };
-const NOW = { chick: 75, puppy: 150, kitty: 150, monkey: 200, croc: 300, elephant: 400, lion: 500 }; // the price ladder of 2026-12-13, cut to half on 2026-12-14: the living animals are the dearest things of the shop, the lion on top
-const LIVING = { puppy: 'dog', kitty: 'cat', chick: 'bird', monkey: 'monkey', lion: 'lion', croc: 'croc', elephant: 'elephant' };
+const NOW = { chick: 75, puppy: 150, kitty: 150, monkey: 200, bat: 250, croc: 300, elephant: 400, lion: 500 }; // the price ladder of 2026-12-13, cut to half on 2026-12-14: the living animals are the dearest things of the shop, the lion on top
+const LIVING = { puppy: 'dog', kitty: 'cat', chick: 'bird', monkey: 'monkey', lion: 'lion', croc: 'croc', elephant: 'elephant', bat: 'bat' };
 
-t('items: the seven living pets; every old pet is still there at its old price; the crocodile is the one new item', () => {
+t('items: the eight living pets; every old pet is still there at its old price; the crocodile and the bat are the two new items', () => {
   const pets = L.ITEMS.filter(it => it.slot === 'pet');
   for (const id in OLD) { assert(L.ITEM[id] && L.ITEM[id].slot === 'pet', id); assert.strictEqual(L.priceOf(L.newState(2), id), id in NOW ? NOW[id] : OLD[id], id); }
-  assert.deepStrictEqual(plain(pets.map(it => it.id).filter(id => !(id in OLD))), ['croc']);
+  assert.deepStrictEqual(plain(pets.map(it => it.id).filter(id => !(id in OLD))), ['bat', 'croc']);
   assert.strictEqual(L.ITEM.croc.price, 300); assert(L.ITEM.croc.price > L.ITEM.monkey.price && L.ITEM.croc.price < L.ITEM.lion.price);
+  assert.strictEqual(L.ITEM.bat.price, 250); assert.strictEqual(L.ITEM.bat.name, 'עֲטַלֵּף'); assert(L.ITEM.bat.price > L.ITEM.monkey.price && L.ITEM.bat.price < L.ITEM.croc.price, 'the bat: between the monkey and the crocodile');
   assert.deepStrictEqual(plain(Object.fromEntries(pets.filter(it => it.pet3).map(it => [it.id, it.pet3]))), Object.fromEntries(Object.keys(LIVING).sort((a, b) => L.ITEM[a].price - L.ITEM[b].price || pets.indexOf(L.ITEM[a]) - pets.indexOf(L.ITEM[b])).map(id => [id, LIVING[id]])));
-  assert.strictEqual(new Set(Object.values(LIVING)).size, 7);
+  assert.strictEqual(new Set(Object.values(LIVING)).size, 8);
   for (const id in LIVING) { const it = L.ITEM[id]; assert(Number.isInteger(it.pv) && it.pv >= 0 && it.pv < 3, id); assert(it.name && it.e, id); }
   assert.strictEqual(L.ITEM.chick.pv, 2, 'the chick is the yellow bird'); assert.strictEqual(L.ITEM.fox.pet3, undefined);
   assert.strictEqual(L.PET_MAX, 2);
@@ -112,6 +113,17 @@ t('the public record of a player (the dress of the companion as text, at most 20
 t('the gift of the day can bring the crocodile like any other item; buying it costs its price once', () => {
   let s = L.newState(2); s.coins = 300; const r = L.buy(s, 'croc'); assert(r.ok && r.state.coins === 0 && r.state.items.includes('croc'));
   assert(!L.buy(r.state, 'croc').ok); s.coins = 299; assert(!L.buy(s, 'croc').ok);
+});
+
+// task "bat": a new item beside the old ones. Nothing saved changes: an owner keeps it through loading and through a sync with an older page
+t('the bat: bought once at its price, worn beside another pet, kept by loading; a save without it is exactly as before', () => {
+  let s = L.newState(2); s.owned = [5]; s.buddy = 5; s.coins = 250; const before = JSON.stringify(L.loadState(JSON.stringify(s)));
+  const r = L.buy(s, 'bat'); assert(r.ok && r.state.coins === 0 && r.state.items.includes('bat')); assert(!L.buy(r.state, 'bat').ok); s.coins = 249; assert(!L.buy(s, 'bat').ok);
+  const w = L.petPut(L.petPut(Object.assign(plain(r.state), { items: r.state.items.concat(['lion']) }), 5, 'lion'), 5, 'bat'); assert.deepStrictEqual(plain(w.dress[5]), { pet: 'lion', pet2: 'bat' });
+  const back = L.loadState(JSON.stringify(w)); assert.deepStrictEqual(plain(back.dress[5]), { pet: 'lion', pet2: 'bat' }); assert(back.items.includes('bat')); assert.strictEqual(back.v, 4);
+  assert.strictEqual(JSON.stringify(L.loadState(JSON.stringify(back))), JSON.stringify(back), 'loading twice changes nothing');
+  s.coins = 250; assert.strictEqual(JSON.stringify(L.loadState(JSON.stringify(s))), before, 'a save without the bat loads as it always did');
+  assert(L.forSale('bat') && L.ITEM.bat.pet3 === 'bat' && L.ITEM.bat.pv === 0 && !L.ITEM.bat.off);
 });
 
 // task "animals": the flat pets are no longer for sale, and nothing a child owns changes
