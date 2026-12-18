@@ -319,7 +319,7 @@ t('shop: catalogue, buying, chest rewards', () => {
   // fixed prices: an item costs its own price, however many items the player already has (it used to rise 5% with every purchase)
   let p = L.newState(), before = L.priceOf(p, 'dragon'); p.coins = 100000;
   assert.strictEqual(L.priceOf(p, 'bow'), 0); assert.strictEqual(L.priceOf(p, 'nope'), 0); assert.strictEqual(before, 100);
-  const base = { apple: 5, ball: 20, flower: 10, crown: 140, tophat: 85, unicorn: 90, whale: 88, cup: 190, chick: 75, puppy: 150, kitty: 150, monkey: 200, croc: 300, elephant: 400, lion: 500 }; // the price ladder (a pet that is no longer sold keeps its old price)
+  const base = { apple: 5, ball: 20, flower: 10, crown: 140, tophat: 85, unicorn: 90, whale: 88, cup: 190, chick: 75, puppy: 150, kitty: 150, monkey: 200, bat: 250, croc: 300, elephant: 400, lion: 500 }; // the price ladder (a pet that is no longer sold keeps its old price)
   for (const k in base) assert.strictEqual(L.priceOf(p, k), base[k], k);
   let spent = 0;
   for (const it of L.ITEMS.filter(i => i.price > 0 && i.id !== 'dragon')) { const c = L.priceOf(p, it.id); assert.strictEqual(c, it.price, it.id); const b = L.buy(p, it.id); assert(b.ok && b.state.coins === p.coins - c); p = b.state; spent += c; }
