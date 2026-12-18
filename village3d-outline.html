@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>village3d outline</title>
+<!-- ROUGH OUTLINE of task "village3d" (not part of the game): the island of workplaces, the camera and the depth, a few real 3D trolls at work.
+     #n=24 (trolls) &hour=12|21 &cz=8 (where the camera stands along the island) &all=1 (every workplace open) -->
+<style>
+html,body{margin:0;height:100%;overflow:hidden;font-family:"Segoe UI",Arial,sans-serif}
+body{background:#8fd3ff}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.h2{position:absolute;top:10px;right:0;left:0;text-align:center;font-weight:800;font-size:22px;color:#fff;text-shadow:0 2px 0 rgba(40,40,90,.45);z-index:2}
+.chip{position:absolute;z-index:2;transform:translate(-50%,-100%);background:#fff;border-radius:999px;padding:4px 10px 4px 6px;font-weight:800;font-size:17px;color:#3b2a55;box-shadow:0 3px 0 rgba(59,42,85,.25);display:flex;align-items:center;gap:5px;direction:ltr}
+.chip i{width:22px;height:22px;border-radius:50% 50% 46% 46%;background:radial-gradient(circle at 35% 30%,#b9f5c4,#4cd964 70%);display:inline-block;position:relative}
+.chip i:before,.chip i:after{content:"";position:absolute;top:7px;width:5px;height:6px;border-radius:50%;background:#3b2a55}
+.chip i:before{left:5px}.chip i:after{right:5px}
+.heart{position:absolute;z-index:2;transform:translate(-50%,-100%);color:#ff4f7d;font-size:22px;text-shadow:0 2px 0 #fff}
+.arr{position:absolute;z-index:2;left:50%;transform:translateX(-50%);width:46px;height:46px;border-radius:50%;background:#fff;box-shadow:0 4px 0 rgba(59,42,85,.25);display:flex;align-items:center;justify-content:center;font-size:22px;color:#3b2a55;font-weight:900}
+.arr.up{top:48px}.arr.dn{bottom:14px}
+</style>
+</head>
+<body>
+<div class="h2">כְּפַר הַטְּרוֹלִים שֶׁלִּי</div>
+<script src="assets/map3d/three.min.js"></script>
+<script src="assets/map3d/toy3d.js"></script>
+<script src="assets/map3d/toy3d_more.js"></script>
+<script src="assets/map3d/troll3d.js"></script>
+<script>
+(function () {
+  'use strict';
+  var hash = location.hash, arg = function (k, d) { var m = new RegExp('[#&]' + k + '=(-?[\\d.]+)').exec(hash); return m ? +m[1] : d; };
+  var N = arg('n', 24), HOUR = arg('hour', 12), NIGHT = HOUR >= 20 || HOUR < 6, ALL = arg('all', 0), W = innerWidth, H = innerHeight, PI = Math.PI, TR = Toy.TR, V3 = THREE.Vector3;
+  var PAL = NIGHT ? { skyT: '#0a1238', skyH: '#33479a', g0: '#6fbf86', g1: '#4aa373', g2: '#368a63', sand: '#b9a77e', path: '#cfd3c0', w0: '#1d3f8f', w1: '#0c2260', hemiS: '#b4c0ff', hemiG: '#56789a', hemi: 0.62, sun: '#c9d4ff', sunI: 0.42, tint: '#aebcf0', rim: '#1c2a55', spec: '#14182a', blob: '#0a282d' }
+    : { skyT: '#3f9bff', skyH: '#d9f3ff', g0: '#c9f27a', g1: '#8fe05a', g2: '#5fcb49', sand: '#f6d27a', path: '#fff1c4', w0: '#27b4ea', w1: '#0b78c6', hemiS: '#ffffff', hemiG: '#a6d48c', hemi: 0.6, sun: '#fff3d0', sunI: 0.62, tint: '#ffffff', rim: '#39382e', spec: '#1d1d1d', blob: '#145a2d' };
+
+  // ---------- the ladder: how many trolls open each workplace ----------
+  var WORK = [
+    { k: 'camp', need: 1, x: -3.3, z: 12.4, ry: 0.5 }, { k: 'garden', need: 2, x: 3.2, z: 11.0, ry: -0.3 }, { k: 'bakery', need: 4, x: -3.6, z: 7.4, ry: 0.45 },
+    { k: 'fountain', need: 6, x: 0.6, z: 5.0, ry: 0 }, { k: 'workshop', need: 9, x: 3.9, z: 2.6, ry: -0.5 }, { k: 'school', need: 12, x: -3.8, z: 0.4, ry: 0.4 },
+    { k: 'market', need: 16, x: 3.6, z: -2.6, ry: -0.35 }, { k: 'mill', need: 21, x: -3.9, z: -5.6, ry: 0.4 }, { k: 'light', need: 27, x: 4.2, z: -7.6, ry: -0.3 },
+    { k: 'wheel', need: 34, x: -3.2, z: -10.2, ry: 0.25 }, { k: 'castle', need: 42, x: 2.6, z: -12.6, ry: -0.15 }, { k: 'rocket', need: 50, x: -1.6, z: -14.6, ry: 0 } ];
+  var A = 9.6, B = 17.6, E = 2.6;
+  function isleR(x, z) { return Math.pow(Math.pow(Math.abs(x / A), E) + Math.pow(Math.abs(z / B), E), 1 / E); }
+  function hgt(x, z) { var r = isleR(x, z), t = (r - 0.82) / 0.22, y = Math.max(0, 3 - z) * 0.085; y += 0.5 * Math.exp(-((x + 3.9) * (x + 3.9) + (z + 5.6) * (z + 5.6)) / 9); return t > 0 ? y * Math.max(0, 1 - t) - 0.9 * t * t : y; }
+  function ring(f, n) { var a = []; for (var i = 0; i < n; i++) { var t = i / n * PI * 2, c = Math.cos(t), s = Math.sin(t), rho = f / Math.pow(Math.pow(Math.abs(c), E) + Math.pow(Math.abs(s), E), 1 / E); a.push([A * rho * c, B * rho * s]); } return a; }
+
+  // ---------- renderer, sky, lights ----------
+  var R = new THREE.WebGLRenderer({ antialias: true, alpha: true }); R.setPixelRatio(Math.min(3, devicePixelRatio || 1)); R.setSize(W, H, false); document.body.appendChild(R.domElement);
+  R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+  var scene = new THREE.Scene(); scene.fog = new THREE.Fog(PAL.skyH, 38, 120);
+  var cz = arg('cz', 9), land = W > H, cam = new THREE.PerspectiveCamera(land ? 30 : 40, W / H, 1, 400), D = land ? 30 : 29, pitch = land ? 0.44 : 0.43;
+  cam.position.set(0, hgt(0, cz) + D * Math.sin(pitch), cz + D * Math.cos(pitch)); cam.lookAt(0, hgt(0, cz) + 0.8, cz); cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
+  var hemi = new THREE.HemisphereLight(PAL.hemiS, PAL.hemiG, PAL.hemi); scene.add(hemi);
+  var sun = new THREE.DirectionalLight(PAL.sun, PAL.sunI); sun.position.set(-14, 22, 12); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 4; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+  var sc = sun.shadow.camera; sc.left = -22; sc.right = 22; sc.top = 22; sc.bottom = -22; sc.near = 1; sc.far = 80; scene.add(sun); scene.add(sun.target);
+  var uRim = { value: new THREE.Color(PAL.rim) };
+  var toyMat = new THREE.MeshPhongMaterial({ vertexColors: true, color: PAL.tint, shininess: 46, specular: PAL.spec });
+  toyMat.onBeforeCompile = function (sh) { sh.uniforms.uRim = uRim; sh.fragmentShader = 'uniform vec3 uRim;\n' + sh.fragmentShader.replace('#include <envmap_fragment>', 'float rimK = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.4);\n outgoingLight += uRim * rimK * (0.35 + diffuseColor.rgb);\n#include <envmap_fragment>'); };
+
+  // ---------- the ground: one painted canvas over the terrain ----------
+  var GX = A * 1.2, GZ = B * 1.2, gc = document.createElement('canvas'); gc.width = 1024; gc.height = 2048; var c = gc.getContext('2d');
+  c.fillStyle = PAL.sand; c.fillRect(0, 0, 1024, 2048); c.setTransform(1024 / (2 * GX), 0, 0, 2048 / (2 * GZ), 512, 1024);
+  function rp(f) { c.beginPath(); ring(f, 140).forEach(function (p, k) { k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }); c.closePath(); }
+  var g = c.createLinearGradient(-GX, -GZ, GX * 0.6, GZ); g.addColorStop(0, PAL.g0); g.addColorStop(0.45, PAL.g1); g.addColorStop(1, PAL.g2);
+  rp(0.9); c.fillStyle = g; c.fill(); c.lineWidth = 0.16; c.strokeStyle = 'rgba(255,255,200,.35)'; rp(0.87); c.stroke();
+  var open = WORK.filter(function (w) { return ALL || N >= w.need; }), next = WORK[open.length] || null;
+  function front(w, d) { return [w.x + Math.sin(w.ry) * d, w.z + Math.cos(w.ry) * d]; }
+  // the path: from the pier at the front through the yard of every workplace to the back
+  var pts = [[0, 16.4]].concat(WORK.map(function (w) { return [w.x * 0.22, w.z + 1.2]; }));
+  c.lineCap = c.lineJoin = 'round';
+  function pathLine(wd, col) { c.strokeStyle = col; c.lineWidth = wd; c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (var i = 1; i < pts.length; i++) { var m = [(pts[i - 1][0] + pts[i][0]) / 2, (pts[i - 1][1] + pts[i][1]) / 2]; c.quadraticCurveTo(pts[i - 1][0], pts[i - 1][1], m[0], m[1]); } c.stroke(); }
+  pathLine(1.5, 'rgba(120,90,40,.22)'); pathLine(1.2, PAL.path);
+  WORK.forEach(function (w, i) { var f = front(w, 1.9), p = pts[i + 1]; c.strokeStyle = PAL.path; c.lineWidth = 0.8; c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(f[0], f[1]); c.stroke();
+    c.fillStyle = PAL.path; c.beginPath(); c.ellipse(f[0], f[1], 1.5, 1.1, 0, 0, 7); c.fill(); });
+  var gTex = new THREE.CanvasTexture(gc); gTex.anisotropy = R.capabilities.getMaxAnisotropy();
+  // terrain
+  var RINGS = 22, SEG = 96, P = [0, hgt(0, 0), 0], UV = [0.5, 0.5], idx = [], i, j;
+  for (j = 1; j <= RINGS; j++) ring(1.07 * (1 - Math.pow(1 - j / RINGS, 1.6)), SEG).forEach(function (p) { P.push(p[0], hgt(p[0], p[1]), p[1]); UV.push(0.5 + p[0] / (2 * GX), 0.5 - p[1] / (2 * GZ)); });
+  for (i = 0; i < SEG; i++) idx.push(0, 1 + (i + 1) % SEG, 1 + i);
+  for (j = 0; j < RINGS - 1; j++) for (i = 0; i < SEG; i++) { var a0 = 1 + j * SEG + i, b0 = 1 + j * SEG + (i + 1) % SEG, c0 = a0 + SEG, d0 = b0 + SEG; idx.push(a0, b0, c0, b0, d0, c0); }
+  var tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); tg.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); tg.setIndex(idx); tg.computeVertexNormals();
+  var terrain = new THREE.Mesh(tg, new THREE.MeshLambertMaterial({ map: gTex, color: PAL.tint })); terrain.receiveShadow = true; scene.add(terrain);
+  // the sea: shallow near the shore, foam lines, fading into the haze of the horizon
+  var sea = new THREE.Mesh(new THREE.PlaneGeometry(600, 600).rotateX(-PI / 2), new THREE.ShaderMaterial({ uniforms: { uW0: { value: new THREE.Color(PAL.w0) }, uW1: { value: new THREE.Color(PAL.w1) }, uH: { value: new THREE.Color(PAL.skyH) }, uI: { value: new THREE.Vector2(A, B) }, uE: { value: E }, uC: { value: cam.position } },
+    vertexShader: 'varying vec3 vP; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: 'varying vec3 vP; uniform vec3 uW0, uW1, uH, uC; uniform vec2 uI; uniform float uE;\nvoid main(){ vec2 p = vP.xz; vec2 q = abs(p) / uI; float f = pow(pow(q.x, uE) + pow(q.y, uE), 1.0 / uE); float edge = length(p) * (1.0 - 1.0 / max(f, 0.01));\n vec3 c = mix(vec3(0.5, 0.9, 0.95) * 0.5 + uW0 * 0.6, uW0, smoothstep(-0.2, 2.2, edge)); c = mix(c, uW1, smoothstep(2.0, 26.0, edge));\n float a = sin(p.x * 0.9 + sin(p.y * 0.6) * 1.6) * sin(p.y * 1.5 + sin(p.x * 0.45) * 1.4); c += vec3(0.5, 0.62, 0.66) * smoothstep(0.86, 0.98, a) * 0.25;\n float fo = smoothstep(0.16, 0.0, abs(edge - 0.25 - 0.1 * sin(p.x * 0.7 + p.y * 0.5))) * 0.85 + smoothstep(0.1, 0.0, abs(edge - 0.9 - 0.08 * sin(p.y * 0.4 - p.x * 0.3))) * 0.4; c = mix(c, vec3(1.0), clamp(fo, 0.0, 1.0) * ' + (NIGHT ? '0.45' : '1.0') + ');\n float d = distance(vP, uC); c = mix(c, uH, smoothstep(34.0, 120.0, d)); gl_FragColor = vec4(c, 1.0); }' }));
+  sea.position.y = -0.5; scene.add(sea);
+
+  // ---------- the workplaces: first-pass models (rounded toy shapes, one mesh each) ----------
+  var C = Toy.C, NA = { noAO: 1 };
+  var MAKE = {
+    camp: function (a) { return Toy.BUILD.tent(a); },
+    garden: function (a) { var r, k;
+      for (r = -1; r <= 1; r++) { a.add(Toy.rbox(0.62, 0.2, 1.9, 0.08), TR(r * 0.8, 0.1, 0), '#9b6a4a'); for (k = 0; k < 5; k++) a.add(Toy.sph(0.17, 8, 6), TR(r * 0.8, 0.27, -0.75 + k * 0.38, 0, 1, 0.9, 1), r === 0 ? '#ff8a3d' : r < 0 ? C.leaf : '#e2483f', NA); }
+      for (k = -3; k <= 3; k++) { a.add(Toy.rbox(0.1, 0.6, 0.1, 0.03), TR(k * 0.45, 0.3, -1.25), C.cream); } a.add(Toy.rbox(3.0, 0.09, 0.08, 0.03), TR(0, 0.42, -1.25), C.cream, NA);
+      a.add(Toy.rod(0.05, 1.4, 6), TR(1.55, 0.8, -0.6), '#3fae55'); a.add(Toy.sph(0.2, 10, 8), TR(1.55, 1.55, -0.6), '#8a5a3c', NA); for (k = 0; k < 8; k++) a.add(Toy.sph(0.15, 7, 5), TR(1.55 + Math.cos(k * PI / 4) * 0.3, 1.55 + Math.sin(k * PI / 4) * 0.3, -0.62, 0, 1, 1, 0.5), C.gold, NA);
+      a.add(Toy.lathe([[0, 0], [0.24, 0], [0.3, 0.3], [0.2, 0.42], [0, 0.42]], 10), TR(-1.5, 0, 0.7), '#4aa8ff'); return 1.8; },
+    bakery: function (a) { Toy.BUILD.house3(a); a.add(Toy.sph(0.5, 14, 10), TR(0, 2.25, 0.75, 0, 1.5, 0.75, 0.8), '#e2a04e', NA); for (var k = -1; k <= 1; k++) a.add(Toy.rbox(0.1, 0.34, 0.2, 0.04), TR(k * 0.36, 2.5, 0.95, 0, 1, 1, 1, 0, 0.4), '#b9753a', NA);
+      for (k = -2; k <= 2; k++) a.add(Toy.rbox(0.42, 0.08, 0.7, 0.03), TR(k * 0.42, 1.12, 1.05, 0, 1, 1, 1, 0.35), k % 2 ? '#ffffff' : '#ff5a8a', NA); return 2.7; },
+    fountain: function (a) { a.add(Toy.rcyl(1.5, 0.12, 0.05, 28), null, '#e4e0f0'); return Toy.BUILD.fountain(a); },
+    workshop: function (a) { Toy.BUILD.house2(a); var k; a.add(new THREE.TorusGeometry(0.42, 0.13, 8, 20), TR(0.2, 2.05, 0.82), '#ffc83d', NA); for (k = 0; k < 8; k++) a.add(Toy.rbox(0.16, 0.2, 0.16, 0.04), TR(0.2 + Math.cos(k * PI / 4) * 0.58, 2.05 + Math.sin(k * PI / 4) * 0.58, 0.82, 0, 1, 1, 1, 0, k * PI / 4), '#f0a400', NA);
+      a.add(Toy.rbox(0.9, 0.5, 0.5, 0.08), TR(1.6, 0.25, 0.9), '#a8694b'); a.add(Toy.rbox(0.7, 0.16, 0.34, 0.05), TR(1.6, 0.6, 0.9), '#8a8a99', NA); return 2.6; },
+    school: function (a) { return Toy.BUILD.school(a); },
+    market: function (a) { var k; [-1, 1].forEach(function (s) { a.add(Toy.rod(0.05, 1.7, 6), TR(s * 1.1, 0.9, 0.5), C.cream); a.add(Toy.rod(0.05, 2.0, 6), TR(s * 1.1, 1.05, -0.5), C.cream); });
+      for (k = -3; k <= 3; k++) a.add(Toy.rbox(0.36, 0.09, 1.5, 0.04), TR(k * 0.36, 1.95, 0, 0, 1, 1, 1, 0.28), k % 2 ? '#ffffff' : '#ff5a4f', NA);
+      a.add(Toy.rbox(2.3, 0.7, 0.8, 0.1), TR(0, 0.35, 0.2), '#f6c48f'); ['#ff5a4f', '#ffc83d', '#4cd964', '#ff8a3d', '#b061ff'].forEach(function (col, n) { for (k = 0; k < 3; k++) a.add(Toy.sph(0.14, 8, 6), TR(-0.9 + n * 0.45 + (k - 1) * 0.1, 0.8 + (k === 1 ? 0.12 : 0), 0.25 + (k - 1) * 0.12), col, NA); }); return 2.3; },
+    mill: function (a) { a.add(Toy.lathe([[0, 0], [0.95, 0], [1.0, 0.1], [0.62, 2.3], [0, 2.3]], 18), null, C.cream); a.add(Toy.lathe([[0, 0], [0.8, 0], [0.82, 0.08], [0.1, 0.9], [0, 0.92]], 18), TR(0, 2.25, 0), C.roof, NA);
+      a.add(Toy.rbox(0.4, 0.66, 0.1, 0.05), TR(0, 0.33, 0.98), C.door); a.add(Toy.rbox(0.3, 0.3, 0.1, 0.06), TR(0, 1.4, 0.76), C.glass, NA); a.add(Toy.sph(0.16, 8, 6), TR(0, 2.2, 0.85), C.gold, NA);
+      for (var k = 0; k < 4; k++) { a.add(Toy.rbox(0.09, 1.5, 0.06, 0.02), TR(Math.cos(k * PI / 2 + 0.5) * 0.8, 2.2 + Math.sin(k * PI / 2 + 0.5) * 0.8, 0.92, 0, 1, 1, 1, 0, k * PI / 2 + 0.5 - PI / 2), '#a8694b', NA); a.add(Toy.rbox(0.42, 1.05, 0.04, 0.02), TR(Math.cos(k * PI / 2 + 0.5) * 1.0 - Math.sin(k * PI / 2 + 0.5) * 0.2, 2.2 + Math.sin(k * PI / 2 + 0.5) * 1.0 + Math.cos(k * PI / 2 + 0.5) * 0.2, 0.9, 0, 1, 1, 1, 0, k * PI / 2 + 0.5 - PI / 2), '#fff7e0', NA); } return 3.6; },
+    light: function (a) { var red = new THREE.Color('#ff5a4f'), wh = new THREE.Color('#ffffff'); a.add(Toy.rcyl(1.1, 0.3, 0.08, 20), null, '#c5bfdb');
+      a.add(Toy.lathe([[0, 0], [0.78, 0], [0.5, 3.0], [0, 3.0]], 18), TR(0, 0.25, 0), function (k) { return Math.floor(k * 5) % 2 ? wh : red; }, { g: 0.4 }); a.add(Toy.rcyl(0.66, 0.14, 0.04, 16), TR(0, 3.2, 0), '#5b4a6e', NA);
+      a.add(Toy.rcyl(0.4, 0.55, 0.05, 14), TR(0, 3.32, 0), '#ffe45c', NA); a.add(Toy.lathe([[0, 0], [0.56, 0], [0.5, 0.1], [0.06, 0.5], [0, 0.52]], 14), TR(0, 3.85, 0), C.roof, NA); a.add(Toy.rbox(0.36, 0.6, 0.1, 0.05), TR(0, 0.55, 0.74), C.door); return 4.4; },
+    wheel: function (a) { return Toy.BUILD.wheel(a); },
+    castle: function (a) { return Toy.BUILD.castle(a); },
+    rocket: function (a) { a.add(Toy.rcyl(1.3, 0.2, 0.06, 22), null, '#c5bfdb'); a.add(Toy.lathe([[0, 0], [0.34, 0], [0.56, 0.5], [0.6, 1.4], [0.46, 2.3], [0.16, 2.95], [0, 3.05]], 18), TR(0, 0.55, 0), function (k) { return new THREE.Color(k > 0.72 ? '#ff5a4f' : '#f4f2fa'); }, { g: 0.5 });
+      for (var k = 0; k < 3; k++) a.add(Toy.tri([[0.4, 0], [1.0, -0.5], [0.95, 0.1], [0.5, 0.9]], 0.1), TR(0, 0.75, 0, k * PI * 2 / 3 + 0.5), '#ff5a4f', NA);
+      a.add(Toy.sph(0.24, 12, 8), TR(0, 2.2, 0.5, 0, 1, 1, 0.5), C.glass, NA); a.add(new THREE.TorusGeometry(0.25, 0.05, 6, 16), TR(0, 2.2, 0.56), '#ffc83d', NA); return 3.7; }
+  };
+  var SCALE = { camp: 1.35, garden: 1.15, bakery: 1.35, fountain: 1.3, workshop: 1.35, school: 1.3, market: 1.3, mill: 1.3, light: 1.3, wheel: 1.6, castle: 1.6, rocket: 1.35 };
+  var tops = {};
+  function put(w, misty) { var a = new Toy.Acc(), hh = MAKE[w.k](a), gm = a.geom(misty), m = new THREE.Mesh(gm, toyMat), s = SCALE[w.k]; m.position.set(w.x, hgt(w.x, w.z) - 0.03, w.z); m.rotation.y = w.ry; m.scale.setScalar(s); m.castShadow = !misty; m.receiveShadow = true; scene.add(m); tops[w.k] = hh * s; return m; }
+  var glowTex = (function () { var cv = document.createElement('canvas'); cv.width = cv.height = 128; var x = cv.getContext('2d'), gg = x.createRadialGradient(64, 64, 0, 64, 64, 64); gg.addColorStop(0, 'rgba(255,255,255,1)'); gg.addColorStop(0.4, 'rgba(255,255,255,.5)'); gg.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gg; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(cv); })();
+  function glow(x, y, z, s, col, op, add) { var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, opacity: op, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, fog: !add })); sp.position.set(x, y, z); sp.scale.set(s, s, 1); scene.add(sp); return sp; }
+  open.forEach(function (w) { put(w, false); if (NIGHT) { var f = front(w, 1.0); glow(f[0], hgt(w.x, w.z) + 1.2, f[1], 4.2, '#ffc46a', 0.55, true); } });
+  WORK.slice(open.length).forEach(function (w, n) {             // the next one sleeps in mist; the ones after it are only mist on their plots
+    var y = hgt(w.x, w.z);
+    if (n === 0) { put(w, true); for (var k = 0; k < 7; k++) glow(w.x + Math.cos(k * 1.3) * 1.7, y + 0.5 + (k % 2) * 0.8, w.z + Math.sin(k * 1.3) * 1.3 + 0.9, 4.4, NIGHT ? '#aab6f0' : '#ffffff', 0.85, false); }
+    else for (var q = 0; q < 4; q++) glow(w.x + Math.cos(q * 1.7) * 1.2, y + 0.6 + (q % 2) * 0.7, w.z + Math.sin(q * 1.7) * 1.0, 3.8, NIGHT ? '#7f8fd0' : '#ffffff', 0.62, false); });
+
+  // ---------- scenery: trees, bushes, rocks, flowers, a pier with a boat, clouds ----------
+  var sa = new Toy.Acc(), rs = 7; function rnd() { rs = (rs * 16807 + 11) % 2147483647; return (rs & 0xffffff) / 0x1000000; }
+  function free(x, z, r) { if (isleR(x, z) > 0.8) return false; if (Math.abs(x) < 1.6 + r * 0.3 && Math.abs(x - 0) < 1.4) return false; for (var k = 0; k < WORK.length; k++) { var w = WORK[k], f = front(w, 1.9); if (Math.hypot(x - w.x, z - w.z) < 2.9 + r || Math.hypot(x - f[0], z - f[1]) < 1.9 + r) return false; } for (k = 1; k < pts.length; k++) if (Math.hypot(x - pts[k][0], z - pts[k][1]) < 1.3 + r) return false; return true; }
+  for (i = 0; i < 400; i++) { var x = (rnd() * 2 - 1) * A, z = (rnd() * 2 - 1) * B, kind = rnd(), s = 0.75 + rnd() * 0.5; if (!free(x, z, kind < 0.45 ? 0.6 : 0.1)) continue; var y = hgt(x, z);
+    if (kind < 0.2) Toy.tree(sa, x, y, z, s * 0.95, x); else if (kind < 0.36) Toy.pine(sa, x, y, z, s * 0.95, z); else if (kind < 0.45 && isleR(x, z) > 0.62) Toy.palm(sa, x, y, z, s * 0.9, x); else if (kind < 0.62) Toy.bush(sa, x, z, s, y); else if (kind < 0.7) Toy.rock(sa, x, y, z, s * 0.7, x); else if (kind < 0.85) Toy.tulip(sa, x, y, z, s); else Toy.flower(sa, x, y, z, s * 1.3, ['#ffffff', '#ffd23f', '#ff8ac0', '#9b8bff'][i % 4]); }
+  for (i = 0; i < 5; i++) sa.add(Toy.rbox(1.0, 0.12, 0.5, 0.04), TR(0, 0.02, 17.0 + i * 0.55), '#c98a5a', NA);
+  var scn = new THREE.Mesh(sa.geom(false), toyMat); scn.castShadow = true; scn.receiveShadow = true; scene.add(scn);
+  var ba = new Toy.Acc(); Toy.boat(ba); var boat = new THREE.Mesh(ba.geom(false), toyMat); boat.position.set(1.7, -0.5, 19.2); boat.rotation.y = 0.5; boat.castShadow = true; scene.add(boat);
+  if (!NIGHT) { var ca = new Toy.Acc(); [[-16, 9, -34, 2.6], [12, 12, -46, 3.4], [22, 8, -22, 2.2], [-24, 13, -60, 4], [3, 15, -70, 4.4]].forEach(function (k) { Toy.cloud(ca, k[0], k[1], k[2], k[3]); }); scene.add(new THREE.Mesh(ca.geom(false), new THREE.MeshLambertMaterial({ vertexColors: true, fog: false }))); }
+  else { glow(-7, 16, -60, 9, '#fff3c0', 1, true); for (i = 0; i < 80; i++) glow((rnd() * 2 - 1) * 60, 10 + rnd() * 30, -70 - rnd() * 20, 0.5 + rnd() * 0.5, '#ffffff', 0.9, true); }
+  // lanterns along the path (they shine at night)
+  for (i = 2; i < pts.length; i += 2) { var lp = pts[i], la = new Toy.Acc(); la.add(Toy.rod(0.05, 1.5, 6), TR(0, 0.8, 0), '#5b4a6e'); la.add(Toy.sph(0.2, 10, 8), TR(0, 1.7, 0), NIGHT ? '#fff3b0' : '#ffe45c', NA); var lm = new THREE.Mesh(la.geom(false), toyMat); lm.position.set(lp[0] + 1.0, hgt(lp[0] + 1.0, lp[1]), lp[1] + 0.3); lm.castShadow = true; scene.add(lm); if (NIGHT) glow(lp[0] + 1.0, hgt(lp[0], lp[1]) + 1.7, lp[1] + 0.3, 3.2, '#ffd76a', 0.8, true); }
+
+  // ---------- the trolls: real 3D trolls at their workplaces (still poses in this outline) ----------
+  var BOD = ['#ff8fd0', '#7fe0a0', '#7fc8ff', '#ffd24a', '#c9a0ff', '#ff9f6a', '#6fe0d6', '#ff7a8a'], HAIRC = ['#a04bff', '#2fbf5a', '#ff4fa3', '#ffb020', '#2f9bff', '#ff5a3d', '#12c4b0', '#7a4bff'];
+  function spec(n) { return { id: 5 + 37 * n, body: BOD[n % 8], hairColor: HAIRC[(n * 3 + 1) % 8], hair: (n * 4) % 11, acc: n % 5 === 2 ? 'crown' : '', eyes: n % 3 }; }
+  var lk = Troll3D.look(); lk.set(Troll3D[NIGHT ? 'NIGHT' : 'DAY'], NIGHT ? 0.55 : 0);
+  // a job per workplace: where its workers stand (dx, dz in front of the door), and how
+  var JOB = { camp: [{ dx: 1.5, dz: 1.5, q: { sit: 1, warm: 1, mood: 'happy' } }, { dx: -0.6, dz: 2.7, q: { mood: 'happy', carry: 'stick' } }], garden: [{ dx: -0.4, dz: 1.9, q: { carry: 'stick', mood: 'focused' } }, { dx: 1.2, dz: 2.3, q: { mood: 'happy' } }],
+    bakery: [{ dx: 0.9, dz: 2.3, q: { carry: 'pebbles', mood: 'proud' } }, { dx: -1.0, dz: 2.6, q: { mood: 'happy' } }], fountain: [{ dx: -1.6, dz: 1.6, q: { mood: 'curious' } }, { dx: 1.7, dz: 1.4, q: { act: 'wave', u: 0.5, mood: 'wave' } }, { dx: 0, dz: 2.5, q: { mood: 'cheer', act: 'jump', u: 0.45 } }],
+    workshop: [{ dx: 1.2, dz: 2.3, q: { carry: 'stick', mood: 'focused' } }, { dx: -0.8, dz: 2.5, q: { mood: 'think' } }], school: [{ dx: 0.6, dz: 2.4, q: { carry: 'book', mood: 'focused' } }, { dx: -1.0, dz: 2.6, q: { carry: 'book', mood: 'happy' } }],
+    market: [{ dx: 0, dz: 1.9, q: { mood: 'proud' } }, { dx: 1.4, dz: 2.4, q: { carry: 'pebbles', mood: 'happy' } }], mill: [{ dx: 0.9, dz: 2.3, q: { carry: 'pebbles', mood: 'happy' } }, { dx: -0.9, dz: 2.5, q: { mood: 'curious' } }], light: [{ dx: 0.8, dz: 2.2, q: { mood: 'curious' } }],
+    wheel: [{ dx: 1.0, dz: 2.2, q: { mood: 'cheer', act: 'jump', u: 0.45 } }, { dx: -1.0, dz: 2.4, q: { mood: 'surprised' } }], castle: [{ dx: 1.0, dz: 2.4, q: { mood: 'proud', act: 'proud', u: 0.5 } }, { dx: -1.0, dz: 2.4, q: { mood: 'proud' } }], rocket: [{ dx: 1.2, dz: 2.2, q: { mood: 'surprised' } }] };
+  var trolls = [], n = 0, LV = [0.36, 0.4, 0.44, 0.48, 0.53];
+  function addTroll(x, z, heading, q, sc) { var t = Troll3D.create(spec(n++), { look: lk, scale: sc, cards: false }); t.cam = cam; t.mesh.castShadow = true; t.root.position.set(x, hgt(x, z), z); q.heading = heading; t.pose(q); if (t.blob) t.blob.material.color.set(PAL.blob); scene.add(t.root); trolls.push(t); return t; }
+  // the companion greets at the front, the biggest
+  var bud = addTroll(-0.9, 15.2, 0.15, { mood: 'wave', act: 'wave', u: 0.5 }, 0.6), left = Math.min(N - 1, 22);
+  open.forEach(function (w) { JOB[w.k].forEach(function (jb, k) { if (left <= 0) return; left--; var cs = Math.cos(w.ry), sn = Math.sin(w.ry), x = w.x + jb.dx * cs + jb.dz * sn, z = w.z - jb.dx * sn + jb.dz * cs; var q = {}; for (var key in jb.q) q[key] = jb.q[key]; addTroll(x, z, w.ry + (k ? -0.4 : 0.3) * (jb.dx > 0 ? -1 : 1), q, LV[(n * 2) % 5]); }); });
+  // a few walk along the path between the workplaces
+  for (i = 3; i < pts.length - 1 && left > 0 && pts[i][1] > (next ? next.z + 2 : -99); i += 2, left--) addTroll(pts[i][0] - 0.5, pts[i][1] + 0.4, i % 4 === 3 ? 0.9 : -0.8, { gait: 1, phase: 0.25 * i, mood: 'happy' }, LV[i % 5]);
+
+  // ---------- DOM over the picture: the count on the sleeping workplace, the heart of the companion, the arrows ----------
+  function scr(x, y, z) { var v = new V3(x, y, z).project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H, v.z]; }
+  if (next) { var p = scr(next.x, hgt(next.x, next.z) + tops[next.k] + 0.3, next.z); if (p[2] < 1 && p[1] > 40 && p[1] < H) { var ch = document.createElement('div'); ch.className = 'chip'; ch.style.left = p[0] / W * 100 + '%'; ch.style.top = p[1] / H * 100 + '%'; ch.innerHTML = '<i></i>' + (next.need - N > 0 ? '+' + (next.need - N) : next.need); document.body.appendChild(ch); } }
+  var hp = scr(bud.x, hgt(bud.x, bud.z) + 3.36 * 0.6 + 0.3, bud.z); if (hp[1] > 40 && hp[1] < H) { var he = document.createElement('div'); he.className = 'heart'; he.style.left = hp[0] / W * 100 + '%'; he.style.top = hp[1] / H * 100 + '%'; he.textContent = '\u2665'; document.body.appendChild(he); }
+  if (!land) ['up', 'dn'].forEach(function (k) { var b = document.createElement('div'); b.className = 'arr ' + k; b.textContent = k === 'up' ? '\u2191' : '\u2193'; document.body.appendChild(b); });
+  var hz = scr(0, -0.5, -900)[1]; document.body.style.background = 'linear-gradient(' + PAL.skyT + ' 0px,' + PAL.skyH + ' ' + Math.max(40, Math.round(hz)) + 'px,' + PAL.skyH + ' 100%)';
+  sun.target.position.set(0, 0, cz - 6); sun.position.set(-14, 22, cz + 6); sun.target.updateMatrixWorld();
+  R.render(scene, cam);
+  var inf = R.info.render; document.title = 'OUT ' + JSON.stringify({ n: N, open: open.length, trolls: trolls.length, tris: inf.triangles, calls: inf.calls });
+})();
+</script>
+</body>
+</html>
