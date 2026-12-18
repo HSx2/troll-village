@@ -9,7 +9,8 @@ const L = ctx.L, rnd = L.seeded(77);
 
 // the bonus: over 70% the big one, from 50% the usual one, under it none
 assert.deepStrictEqual([[12, 12], [9, 12], [8, 12], [7, 10], [8, 10], [6, 12], [5, 10], [5, 12], [0, 10], [0, 0]].map(x => L.quizTier(x[0], x[1])), [2, 2, 1, 1, 2, 1, 1, 0, 0, 0]);
-assert.deepStrictEqual([[12, 12], [9, 12], [8, 12], [5, 12]].map(x => L.quizStars(x[0], x[1])), [100, 75, 0, 0]);
+// a star for every answer that was right (under 60% the factor of every round); the bonus is coins only
+assert.deepStrictEqual([[12, 12], [9, 12], [8, 12], [0, 12]].map(x => L.quizPay(x[0], x[1])).map(x => [x.xp, x.ss, x.coins]), [[12, 12, 100], [12, 9, 100], [12, 8, 40], [1, 0, 0]]);
 assert(L.QUIZ.COINS[2] > 2 * L.QUIZ.COINS[1] && L.QUIZ.COINS[1] > 0 && L.QUIZ.COINS[0] === 0 && L.QUIZ.MS === 8 * 60000 && L.QUIZ.FILL * 1000 < L.QUIZ.MS * 0.8);
 
 // the calendar: a month counts when it is over

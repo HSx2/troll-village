@@ -6,7 +6,7 @@
 <title>עולם הטרולים</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#7fdcff">
-<meta name="version" content="1.10.0">
+<meta name="version" content="1.11.0">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/app/apple-180.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -4803,7 +4803,7 @@ var TrollLogic = (function () {
   // PACE: tile -> one number for each house: the month (9-12, 1-6), 8 = material of the grade before, 0 = not in the curriculum of the grade.
   // Where every number comes from (the ministry, a publisher, an estimate): docs/research/pacing/. Built by tests/_pace.js; do not edit by hand.
   var PACE = {/*PACE-BEGIN*/ g1n: [2,6,6], g1a: [12,1,1,1,1], g1b: [3,3,6,6], g1c: [6,6], g2add: [10,2,2,2], g2sub: [10,2,2,2], g2mul: [5,5,5,6], g2div: [5,5,5], g2num: [11,6,6], g2miss: [10,2,5], g2life: [2,3,2], g3add: [1,1,3], g3sub: [2,2,4], g3mul: [12,12,3,3,5], g3div: [12,12,2,5,6], g3num: [2,6], g3ord: [12,2,2,2], g3miss: [2,2], g4big: [11,11,11,11,11,11], g4mul: [1,8,3], g4div: [5,5,5], g4exp: [5,6,6], g4frac: [8,8,5,11,1,2,1,1], g4ord: [2,2,11], eng1listen: [10,12,2,4,6], eng2words: [10,11,1,2,3,5], eng2talk: [6,12], eng3listen: [12,5,6,6,3], eng3sound: [12,12,12], eng3abc: [5,5,5,6], eng3read: [5,5,6,6,6], eng4abc: [8,8,10,10], eng4read: [12,3,3,3], eng4words: [12,1,3,5,3,5], eng4talk: [5,6,5,6], geo1poly: [10,11,11,11,6,5], geo1len: [12,12,3,3,4], geo1clock: [4,4,6], geo1map: [6,6], geo1data: [6,6], geo2poly: [8,12,12,3,3], geo2ruler: [10,11,10,11,1,5], geo2solid: [6,6,6,6,6], geo2clock: [8,2,2,4,4], geo2data: [8,3,2], geo3angle: [9,11,10,11,12], geo3tri: [8,1,12,1], geo3area: [2,3,5,5,5], geo3box: [8,6,6], geo3time: [2,2,2], geo3data: [6,6,6], geo4poly: [8,10,11,12,8], geo4area: [2,1,1,2,2], geo4box: [5,5,5,6,4], geo4sym: [5,5,5,5], geo4data: [6,6,6], heb1ot: [10,10,12], heb1nik: [12,12,1,2,2,3,3], heb1mil: [3,3,3,3,3], heb1mish: [4,4,5,6], heb2words: [8,8,1], heb2root: [1,2,3], heb2spell: [4,3,5], heb2sent: [12,1,12], heb3words: [8,8,6], heb3roots: [8,10,2], heb3gram: [8,3,8,12], heb3write: [8,1,8], heb3read: [2,8,1], heb4words: [8,8,12,6], heb4root: [8,1,1,1], heb4sent: [1,1,12], heb4spell: [8,1], heb4read: [12,12], sci4anim: [9,10,11,11,11], sci4matter: [12,12,1,1,1], sci4air: [2,2], sci4tech: [0,4], sci4body: [5,6,6] /*PACE-END*/};
-  var QUIZ = { MS: 480000, FILL: 375, SIZE: { 1: 10, 2: 10, 3: 12, 4: 12 }, MIN: 6, HIGH: 0.7, MID: 0.5, COINS: { 2: 40, 1: 15, 0: 0 }, STARS: 100 }; // FILL: the seconds a test is planned for, so that it ends well before MS
+  var QUIZ = { MS: 480000, FILL: 375, SIZE: { 1: 10, 2: 10, 3: 12, 4: 12 }, MIN: 6, HIGH: 0.7, MID: 0.5, COINS: { 2: 100, 1: 40, 0: 0 } }; // FILL: the seconds a test is planned for, so that it ends well before MS
   function monthAt(m) { return (m + 4) % 12; } // the place of a month in the school year: 8 (August) -> 0, 9 -> 1 ... 12 -> 4, 1 -> 5 ... 6 -> 10, 7 -> 11
   function paceOf(id, level) { var r = PACE[id]; return r ? r[level - 1] || 0 : 0; }
   function taught(m, today) { // is the month of a house over (its last days count)? In July and August the whole year is
@@ -4865,7 +4865,10 @@ var TrollLogic = (function () {
     return { sub: sub, mode: mode, items: items, secs: secs };
   }
   function quizTier(right, all) { return !all ? 0 : right / all > QUIZ.HIGH + 1e-9 ? 2 : right / all >= QUIZ.MID - 1e-9 ? 1 : 0; } // over 70%: the big bonus; from 50%: the usual one; under it: none
-  function quizStars(right, all) { return quizTier(right, all) === 2 ? Math.round(QUIZ.STARS * right / all) : 0; } // a test that went well also brings stars, as many as its score: 100 at most (Yaniv, 17.12.2026)
+  // what a self test pays (Yaniv, 2026-12-18): energy for every question that was done and a star for every one that was right, like any test (examPay);
+  // the bonus of a test that went well is coins only
+  function quizPay(right, all) { var e = examPay(right, all); return { coins: QUIZ.COINS[quizTier(right, all)], xp: e.xp, ss: e.ss }; }
+  function quizStars(right, all) { return examPay(right, all).ss; }
   function examRight(q, v) { return v != null && q.options[v] === q.answer; }
   function examNeed(all) { return Math.ceil(all * EXAM.PASS - 1e-9); } // how many right answers bring the gold troll
   var BY_ID = {};
@@ -6717,7 +6720,7 @@ var TrollLogic = (function () {
   return {
     SUBS: SUBS, KIT: KIT,
     GIFT: GIFT, GIFT_IDS: GIFT_IDS, GIFT_GRADES: GIFT_GRADES, GOLD_ID: GOLD_ID, GOLD_BODY: GOLD_BODY, giftQ: giftQ, giftOn: giftOn, hasGold: hasGold, giveGold: giveGold,
-    QUIZ: QUIZ, PACE: PACE, taught: taught, paceOf: paceOf, quizPlaces: quizPlaces, quizSubs: quizSubs, quizSecs: quizSecs, quizNew: quizNew, quizTier: quizTier, quizStars: quizStars, quizPad: function (f) { L_PAD = f; },
+    QUIZ: QUIZ, PACE: PACE, taught: taught, paceOf: paceOf, quizPlaces: quizPlaces, quizSubs: quizSubs, quizSecs: quizSecs, quizNew: quizNew, quizTier: quizTier, quizStars: quizStars, quizPay: quizPay, quizPad: function (f) { L_PAD = f; },
     EXAM: EXAM, examParts: examParts, schoolYear: schoolYear, examPassed: examPassed, examPass: examPass, examOn: examOn, examNew: examNew, examRight: examRight, examNeed: examNeed, examWord: examWord,
     MALE: MALE, forBoy: forBoy,
     RANKS: RANKS, succStars: succStars, rankSum: rankSum, rankScore: rankScore, rankOf: rankOf,
@@ -7568,7 +7571,11 @@ var TrollModels = (function () {
   var MIX = { id: 'mix', name: 'כָּל הַנּוֹשְׂאִים', world: 'מִקְדַּשׁ הַהַפְתָּעוֹת', icon: TOY ? '🎁' : '🌈', bld: 'pyramidMayan' };
   // building picture for each topic (assets/, see assets/CREDITS.txt)
   var GATE = { id: 'gate', world: 'שַׁעַר הָאֶתְגָּר', bld: 'castleSmallAlt' };
-  var HAIR_REQ = [0, 0, 0, 5, 12, 20, 30, 45, 60, 80, 100]; // stars needed for each hairstyle (task "looks": the five new ones go on up the same ladder)
+  // stars needed for each hairstyle. The stars are the stars of success (Yaniv, 2026-12-18: one star counter in the whole game); they come about three
+  // times faster than the stars of the houses that opened the styles before, so the ladder is longer. HAIR_OLD: a style that the stars of the houses
+  // already opened stays open.
+  var HAIR_REQ = [0, 0, 0, 10, 25, 50, 80, 120, 170, 230, 300], HAIR_OLD = [0, 0, 0, 5, 12, 20, 30, 45, 60, 80, 100];
+  function hairLock(k) { return state.stars >= HAIR_OLD[k] ? 0 : Math.max(0, HAIR_REQ[k] - L.succStars(state)); }
   var ACC_NAMES = { none: 'בְּלִי אֲבִיזָר', bow: 'סֶרֶט', glasses: 'מִשְׁקָפַיִם', crown: 'כֶּתֶר', flower: 'פֶּרַח', hat: 'כּוֹבַע מְסִבָּה', sunglasses: 'מִשְׁקְפֵי שֶׁמֶשׁ', bowtie: 'עֲנִיבַת פַּרְפַּר', scarf: 'צָעִיף', headphones: 'אָזְנִיּוֹת', star: 'סִכַּת כּוֹכָב', butterfly: 'פַּרְפַּר', balloon: 'בָּלוֹן', wand: 'שַׁרְבִיט קְסָמִים', wings: 'כְּנָפַיִם', necklace: 'שַׁרְשֶׁרֶת' };
   // What the companion says. Two voices (grades 1-2: warm; grades 3-4: short and dry), praise that says what the child did,
   // and a bag for each list so that a line does not come back before all the others were said.
@@ -8833,7 +8840,7 @@ var TrollModels = (function () {
     var backB = backFn ? iconBtn('back', 'חֲזָרָה', function () { nav(backFn); }) : null;
     var cnt = h('div', { class: 'chips cnt' },
       counter('xpchip', 'energy', state.xp, 'נְקֻדּוֹת נִסָּיוֹן: נְקֻדָּה עַל כָּל תַּרְגִּיל שֶׁנִּפְתַּר', state.xp + ' נְקֻדּוֹת נִסָּיוֹן'),
-      counter('starchip', 'star', state.stars, 'כּוֹכָבִים'),
+      counter('starchip', 'star', L.succStars(state), 'כּוֹכָבִים: כּוֹכָב עַל כָּל תְּשׁוּבָה נְכוֹנָה בַּנִּסָּיוֹן הָרִאשׁוֹן'),
       counter('coinchip', 'coin', state.coins, 'מַטְבְּעוֹת'));
     var bar = h('div', { class: 'top' },
       h('div', { class: 'chips nav' }, backB || homeB ? h('div', { class: 'tgroup' }, backB, homeB) : null, h('div', { class: 'tgroup' }, music, mute)), cnt);
@@ -8843,7 +8850,7 @@ var TrollModels = (function () {
   function bumpStars(el) {
     var chip = el.querySelector('.starchip'), coin = el.querySelector('.coinchip'), xpc = el.querySelector('.xpchip');
     if (xpc && xpc.getAttribute('data-n') !== String(state.xp)) { ctSet(xpc, state.xp); restart(xpc, 'bump'); }
-    if (chip && chip.getAttribute('data-n') !== String(state.stars)) { ctSet(chip, state.stars); restart(chip, 'bump'); }
+    if (chip && chip.getAttribute('data-n') !== String(L.succStars(state))) { ctSet(chip, L.succStars(state)); restart(chip, 'bump'); }
     if (coin && coin.getAttribute('data-n') !== String(state.coins)) { ctSet(coin, state.coins); restart(coin, 'bump'); }
   }
 
@@ -11223,7 +11230,7 @@ var TrollModels = (function () {
     var tb = topBar(true, o.back), coin = tb.querySelector('.coinchip'), starc = tb.querySelector('.starchip');
     if (!reduced) { // the counters start from before the prize; they go up when the coins land (or at the skip)
       ctSet(coin, state.coins - o.coins);
-      if (o.gained) { ctSet(starc, state.stars - o.gained); }
+      if (o.gained) { ctSet(starc, L.succStars(state) - o.gained); }
     }
     el.appendChild(tb);
     var P = { res: h('div', { class: 'eres' }), frame: h('div', { class: 'eframe' }), caps: h('div', { class: 'banners ecaps' }), btns: h('div', { class: 'row ebtns ea', style: '--d:' + END_T.btns + 's' }) };
@@ -11382,7 +11389,7 @@ var TrollModels = (function () {
     var nx = t.g === state.grade ? L.nextStep(state) : null; // the same step the home button offers; a tile of the challenge map keeps its own order
     show(function (el) {
       var back = function () { region(topicId); };
-      var P = endParts(el, { back: back, title: r.stars === 3 ? 'מֻשְׁלָם!' : r.stars === 2 ? 'כָּל הַכָּבוֹד!' : 'יָפֶה מְאוֹד, סִיַּמְתְּ!', tier: rw.tier, coins: rw.coins, gained: r.gained,
+      var P = endParts(el, { back: back, title: r.stars === 3 ? 'מֻשְׁלָם!' : r.stars === 2 ? 'כָּל הַכָּבוֹד!' : 'יָפֶה מְאוֹד, סִיַּמְתְּ!', tier: rw.tier, coins: rw.coins, gained: rw.ss,
         say: bossG && r.firstWin ? endLine('bridge') : f1 > f0 ? voice(L.MEMO.friendH, 'end-friendH') : clean ? voice(L.MEMO.clean, 'end-clean') : endLine(r.opened ? 'opened' : r.firstWin ? 'done' : 's' + r.stars) });
       if (f1 > f0) P.friend(f1);
       var big = h('div', { class: 'stars bigstars' });
@@ -11529,7 +11536,7 @@ var TrollModels = (function () {
         var card = h('div', { class: 'pcard', style: 'animation-delay:' + (i * 0.07) + 's' });
         card.appendChild(h('button', { class: 'go', 'aria-label': 'לְשַׂחֵק בְּתוֹר ' + p.name, on: { click: function () { enter(p.id); } } },
           h('div', { class: 'tr', html: A.trollSVG(bid == null ? GUIDE : specOf(bid, st), { mood: 'wave' }) }), h('span', { text: p.name }),
-          h('small', {}, icon('star', 't'), ' ' + st.stars + ' · ' + st.owned.length + ' טְרוֹלִים', p.loc ? ' · ' : null, p.loc ? icon('device', 't') : null)));
+          h('small', {}, icon('star', 't'), ' ' + L.succStars(st) + ' · ' + st.owned.length + ' טְרוֹלִים', p.loc ? ' · ' : null, p.loc ? icon('device', 't') : null)));
         card.appendChild(h('button', { class: 'psex' + (p.sex ? '' : ' ask'), text: p.sex === 'm' ? 'בֵּן' : p.sex === 'f' ? 'בַּת' : 'בַּת / בֵּן', 'aria-label': 'בֵּן אוֹ בַּת: ' + p.name, on: { click: function () {
           sfx.tap(); p.sex = p.sex === 'f' ? 'm' : 'f'; p.mt = Date.now(); p.mn = (p.mn || 0) + 1; saveProfiles(); if (sync.code) syncNow(); who(false);
         } } }));
@@ -11957,7 +11964,7 @@ var TrollModels = (function () {
       function options() {
         var key = TABS[tab][0], list = [], k, s = specOf(id);
         var sw = function (c) { return h('span', { class: 'sw', style: 'background:' + c }); };
-        if (key === 'hair') for (k = 0; k < L.HAIR_STYLES; k++) list.push({ key: key, val: k, name: '', label: TABS[0][1] + ' ' + (k + 1), pic: partEl('hair', k, s.hairColor), lock: state.stars < HAIR_REQ[k] && base.hair !== k ? HAIR_REQ[k] - state.stars : 0, req: HAIR_REQ[k] });
+        if (key === 'hair') for (k = 0; k < L.HAIR_STYLES; k++) list.push({ key: key, val: k, name: '', label: TABS[0][1] + ' ' + (k + 1), pic: partEl('hair', k, s.hairColor), lock: base.hair !== k ? hairLock(k) : 0, req: HAIR_REQ[k] });
         else if (key === 'hairColor') L.HAIR_COLORS.forEach(function (c, i) { list.push({ key: key, val: c, name: '', label: TABS[1][1] + ' ' + (i + 1), pic: sw(c) }); });
         else if (key === 'body') L.BODIES.forEach(function (c, i) { list.push({ key: key, val: c, name: '', label: TABS[2][1] + ' ' + (i + 1), pic: sw(c) }); });
         else if (L.LOOKS[key]) for (k = 0; k < L.LOOKS[key]; k++) list.push({ key: key, val: k, name: '', label: TABS[tab][1] + ' ' + (k + 1), pic: lookPic(s, key, k) }); // task "looks": free choices, each shown on the troll itself
@@ -12062,7 +12069,7 @@ var TrollModels = (function () {
           d[slot] = rnd(own);
         });
         var ps = L.petsOf(d); d.pet = ps[0] || ''; if (ps[1]) d.pet2 = ps[1]; else delete d.pet2; // task "pets": the pet was drawn again; a second one stays only beside a different first one
-        for (k = 0; k < L.HAIR_STYLES; k++) if (state.stars >= HAIR_REQ[k] || base.hair === k) hairs.push(k);
+        for (k = 0; k < L.HAIR_STYLES; k++) if (!hairLock(k) || base.hair === k) hairs.push(k);
         d.hair = rnd(hairs); d.hairColor = rnd(L.HAIR_COLORS); d.body = rnd(L.BODIES);
         state.dress[id] = d; pick = null; save(); drawTabs();
         sfx.item(); confetti(30); drawPrev(true); drawGrid(); drawAct('תִּלְבֹּשֶׁת הַפְתָּעָה!'); drawThumbs();
@@ -14219,7 +14226,7 @@ var TrollModels = (function () {
   }
   function quizBonus() { // the two bonuses as two labels: no sentence to read
     var Q = L.QUIZ; function one(c, t, n) { return h('span', { class: 'qbon ' + c }, h('b', { text: t }), h('span', { text: n })); }
-    return h('div', { class: 'qbons' }, one('hi', 'מֵעַל 70%', 'עַד ' + Q.STARS + ' ⭐ +' + Q.COINS[2] + ' 🪙'), one('mid', 'מֵ-50%', '+' + Q.COINS[1] + ' 🪙'));
+    return h('div', { class: 'qbons' }, one('hi', 'מֵעַל 70%', '+' + Q.COINS[2] + ' 🪙'), one('mid', 'מֵ-50%', '+' + Q.COINS[1] + ' 🪙'));
   }
   // ---------- the screen of the tile ----------
   function quizMap() {
@@ -14331,7 +14338,7 @@ var TrollModels = (function () {
     var T = QZT; if (!T) { quizMap(); return; }
     var res = quizScore(T); res.late = !!late; res.coins = L.QUIZ.COINS[res.tier]; res.stars = L.quizStars(res.right, res.all);
     T.items.forEach(function (q) { if (state.recent[q.topic]) state.recent[q.topic] = state.recent[q.topic].concat([q.key]).slice(-10); });
-    state.coins += res.coins; state.xp += res.right; state.ss = L.succStars(state) + res.right + res.stars; state.stars += res.stars; // the counter of the top bar and the ranking both grow
+    state.coins += res.coins; state.xp += L.quizPay(res.right, res.all).xp; state.ss = L.succStars(state) + res.stars; // energy for the questions done, a star for each one right; the bonus is the coins
     state = L.updateStreak(state, L.todayStr());
     if (res.tier) growBuddy();
     save(); QZT = null; QZL = res; tv.qres = res;
@@ -14382,7 +14389,7 @@ var TrollModels = (function () {
   // self-play of a whole test through its real buttons: #auto&g=4&quiz=mix&qok=90 (the share of right answers, in %), &qmode=done&qdone=1, &qlate=1 (the time runs out)
   function quizAuto() {
     window.onerror = function (m) { document.title = 'ERR ' + m; };
-    var sub = /quiz=([a-z]+)/.exec(hash)[1], ok = +((/qok=(\d+)/.exec(hash) || [0, 100])[1]), n = 0, coins0 = state.coins, stars0 = state.stars, stage = 0, want = 0, rev = 0, size = 0, wrong = 0;
+    var sub = /quiz=([a-z]+)/.exec(hash)[1], ok = +((/qok=(\d+)/.exec(hash) || [0, 100])[1]), n = 0, coins0 = state.coins, stars0 = state.stars, ss0 = L.succStars(state), stage = 0, want = 0, rev = 0, size = 0, wrong = 0;
     if (/qdone=1/.test(hash)) { state.cnt = {}; L.TOPICS.forEach(function (t) { if (t.g === state.grade && t.sub !== 'gift') state.cnt[t.id] = t.levels.map(function (x, i) { return i < 3 ? 1 : 0; }); }); }
     home(); var tile = cur.querySelector('.qcsb'); if (!tile) { document.title = 'ERR quiz: no tile on the camp'; return; }
     quizMap();
@@ -14409,8 +14416,8 @@ var TrollModels = (function () {
       if (cur.classList.contains('qmap') && stage) {
         clearInterval(iv); var R = tv.qres, tier = want / size > 0.7 ? 2 : want / size >= 0.5 ? 1 : 0;
         if (R.right !== want || R.all !== size || rev !== wrong || R.tier !== tier || R.late !== /qlate=1/.test(hash)) return fail('right ' + R.right + '/' + R.all + ' want ' + want + ', review ' + rev + ', tier ' + R.tier + ', late ' + R.late);
-        if (state.coins !== coins0 + [0, 15, 40][tier]) return fail('coins ' + (state.coins - coins0));
-        if (state.stars !== stars0 + (tier === 2 ? Math.round(100 * want / size) : 0) || state.ss < state.stars) return fail('stars ' + (state.stars - stars0));
+        if (state.coins !== coins0 + L.QUIZ.COINS[tier]) return fail('coins ' + (state.coins - coins0));
+        if (state.stars !== stars0 || L.succStars(state) !== ss0 + L.quizPay(want, size).ss) return fail('stars ' + (L.succStars(state) - ss0));
         document.title = 'DONE ' + JSON.stringify({ quiz: sub, stars: state.stars - stars0, right: R.right, all: R.all, tier: tier, coins: state.coins - coins0, review: rev });
       }
     }, 50);
