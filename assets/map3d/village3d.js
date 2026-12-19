@@ -10,11 +10,12 @@
 // THE WINDOW. The screen is a window onto the land: a tilted perspective camera that the child drags freely (inertia, a soft stop at the shore). Far things sink
 // behind a soft horizon (the vertex shaders bend the world down with the distance, uBend), so the window is roomy and still has depth, haze, sea and sky.
 //
-// THE TROLLS. Real Troll3D actors: at most CAST[step] of them at a time (the companion, one or two workers at every open workplace, the others stroll in the
-// middle land and in the hamlets); with more trolls the others rest inside and take their turn on another visit (o.visit). Only the trolls near the window move.
+// THE TROLLS (task "village life"). The land is full of seats: a role at a workplace (a cycle of several steps with the things of the work), the yard of a house
+// that was won, a game in a meadow, a walk on a footpath with something to bring. Only the seats that the window shows are filled, with real Troll3D actors, at
+// most CAST[step] at a time; a troll that the window left is put away and its seat is free. o.cast is every troll; find(id) brings any of them out and marks it.
 //
 //   TrollVillage3D.attach(view, o) -> instance | null
-//   o: { n, plan (L.villagePlan(n)), cast: [{ id, job, lv, bud }] (every troll), specOf(id), houses: [{ t, l, x, z, ry, pic }], hamlets: [{ key, sub, x, z, r, mark,
+//   o: { n, plan (L.villagePlan(n)), cast: [{ id, job, lv, bud }] (every troll), specOf(id), petsOf(id), newest (a troll to welcome) | null, parade, hour, houses: [{ t, l, x, z, ry, pic }], hamlets: [{ key, sub, x, z, r, mark,
 //        col, topics: [{ id, x, z, mark, on }] }] (the started ones), nextHouse: { t, l, x, z, ry, pic } | null, visit, q, soft, auto, rm, t0,
 //        onReady(inst), onFlat(why), onHide(), onTap({ troll: id } | { work: k, asleep } | { house: { t, l }, asleep }), onFrame(F) }
 //   instance: { layout(), glide(x, z), goWork(k), goHamlet(key), goTroll(id), setBuddy(id), picture(what), drawMini(canvas), miniGo(fx, fy), project(x, y, z),
@@ -22,7 +23,7 @@
 // Quality steps, the measuring of the first second and the saved step ('troll-m3q') are those of the maps and the camp.
 var TrollVillage3D = (function () {
   'use strict';
-  var V3 = THREE.Vector3, TR = Toy.TR, PI = Math.PI, C = Toy.C, NA = { noAO: 1 }, WATER = -0.5, TS = 16, CELL = 0.5, CAST = [30, 24, 18, 12, 10];
+  var V3 = THREE.Vector3, TR = Toy.TR, PI = Math.PI, C = Toy.C, NA = { noAO: 1 }, WATER = -0.5, TS = 16, CELL = 0.5, CAST = [26, 22, 16, 11, 8];
   // ---------- the middle land: the workplaces (x, z, the way the door faces), short footpaths between neighbours, hills, ponds, fields ----------
   var A = 21, B = 39, E = 2.4;
   var WORK = [{ k: 'camp', x: -3, z: 27.9, ry: 0.35 }, { k: 'garden', x: 9.5, z: 20.8, ry: -0.7 }, { k: 'bakery', x: -11, z: 16.2, ry: 0.8 }, { k: 'fountain', x: 3.5, z: 7.8, ry: 0.1 },
@@ -61,6 +62,80 @@ var TrollVillage3D = (function () {
     P('flag', function (a) { a.add(rod(0.035, 1.3, 6), TR(0.1, 0.6, 0.04), '#8a8a99', NA); a.add(Toy.tri([[0, 0], [0.55, 0.17], [0, 0.34]], 0.03), TR(0.12, 0.9, 0.04), '#ff4fa3', NA); });
     P('star', function (a) { a.add(rod(0.03, 0.5, 6), TR(0, 0.2, 0.04), '#ffffff', NA); a.add(sp(0.17, 8, 6), TR(0, 0.55, 0.04, 0, 1, 1, 0.55), '#ffd23f', NA); }); }
 
+  // ---------- task "village life": the motions of work and play (Troll3D.act: channels of the rig, as its own actions), and more things to hold ----------
+  // Every motion is readable without words: what the hands do, how the body leans, and the thing that is held. u = 0..1 over the motion.
+  var actsDone = false;
+  function acts() { if (actsDone || !window.Troll3D || !Troll3D.act || !Troll3D.K) return; actsDone = true;
+    var A = Troll3D.act, K = Troll3D.K, key = K.key, win = K.win, P = Troll3D.prop, sp = Toy.sph, rb = Toy.rbox, rod = Toy.rod, S = Math.sin, mx = Math.max;
+    function both(c, name, w) { c.aL = c.aR = name; c.aLw = c.aRw = w; }
+    function hy(c, v) { c.handY[0] += v; c.handY[1] += v; } function hz(c, v) { c.handZ[0] += v; c.handZ[1] += v; }
+    Troll3D.arm('give', { p: [40, 198, -8, 8, 22, -6], z: [0.1, { s: 0.2 }, { s: 0.52 }] });      // both hands forward, at the chest
+    Troll3D.arm('high', { p: [46, 184, -20, -20, -4, -62], z: [0, { s: 0.1 }, { s: 0.3 }] });       // the hands over the head, a little to the front
+    Troll3D.arm('eye', { p: [42, 190, -14, -6, 14, -34], z: [0.1, { s: 0.14 }, { s: 0.3 }] });      // the hands before the eyes (a telescope)
+    A('hammer', 1.7, function (c, u) { var e = win(u, 0, 1, 0.12), s = S(u * 6 * PI), up = mx(0, s), dn = mx(0, -s); both(c, 'carry', e); hy(c, (0.3 * up - 0.1 * dn) * e); hz(c, 0.1 * dn * e); c.coreRx += (0.2 * dn - 0.06 * up + 0.08) * e; c.sq -= 0.02 * dn * e; c.hairRx += 0.08 * s * e; });
+    A('saw', 2.2, function (c, u) { var e = win(u, 0, 1, 0.12), s = S(u * 10 * PI); both(c, 'carry', e); hz(c, 0.2 * s * e); hy(c, -0.1 * e); c.coreRx += 0.3 * e; c.bodyRy += 0.1 * s * e; c.rootZ += 0.03 * s * e; c.pig += 0.2 * s * e; c.hairRx += 0.05 * s * e; });
+    A('chop', 2.0, function (c, u) { var h = (u * 2) % 1, e = win(u, 0, 1, 0.1), up = win(h, 0.05, 0.62, 0.22), dn = win(h, 0.6, 1.0, 0.1); both(c, 'high', up * e); if (up < 0.5) both(c, 'carry', e); c.coreRx += (-0.2 * up + 0.5 * dn) * e; c.sq += (0.04 * up - 0.05 * dn) * e; hy(c, -0.28 * dn * e); hz(c, 0.16 * dn * e); c.rootY += 0.05 * up * e; c.hairRx += (0.12 * up - 0.2 * dn) * e; c.pig += 0.4 * dn * e; });
+    A('water', 2.4, function (c, u) { var e = win(u, 0, 1, 0.16); both(c, 'give', e); c.coreRx += 0.26 * e; c.coreRz += 0.14 * e; hy(c, -0.06 * e); c.handY[1] += 0.1 * e; c.bodyRy += 0.12 * S(u * 4 * PI) * e; c.mood = 'proud'; c.moodW = e * 0.6; });
+    A('wipe', 1.3, function (c, u) { var e = win(u, 0, 1, 0.16); c.aR = 'head'; c.aRw = e; c.handX[1] += 0.12 * S(u * 4 * PI) * e; c.bodyRz -= 0.05 * e; c.coreRx -= 0.06 * e; c.lid += 0.4 * e; c.sq -= 0.02 * e; });
+    A('sweep', 2.6, function (c, u) { var e = win(u, 0, 1, 0.12), s = S(u * 6 * PI); both(c, 'carry', e); c.handX[0] += 0.24 * s * e; c.handX[1] += 0.24 * s * e; hy(c, -0.12 * e); c.coreRx += 0.2 * e; c.bodyRy += 0.22 * s * e; c.rootX += 0.05 * s * e; c.hairRz += 0.08 * s * e; });
+    A('knead', 2.2, function (c, u) { var e = win(u, 0, 1, 0.12), s = S(u * 8 * PI); both(c, 'give', e); c.handY[0] -= (0.16 + 0.12 * mx(0, s)) * e; c.handY[1] -= (0.16 + 0.12 * mx(0, -s)) * e; c.coreRx += 0.26 * e; c.coreRz += 0.04 * s * e; c.sq -= 0.015 * Math.abs(s) * e; });
+    A('read', 3.2, function (c, u) { var e = win(u, 0, 1, 0.1); both(c, 'carry', e); hy(c, 0.12 * e); c.bodyRx += 0.16 * e; c.faceY -= 0.02 * e; c.eyeY -= 0.3 * e; c.eyeX += 0.4 * S(u * 6 * PI) * e; c.coreRz += 0.03 * S(u * 2 * PI) * e; });
+    A('write', 2.6, function (c, u) { var e = win(u, 0, 1, 0.12); c.aR = 'wave'; c.aRw = e; c.handX[1] += (0.2 * (u - 0.5) + 0.05 * S(u * 16 * PI)) * e; c.handY[1] += (0.06 * S(u * 12 * PI) - 0.1) * e; c.handZ[1] += 0.22 * e; c.coreRx -= 0.05 * e; c.bodyRz += 0.03 * S(u * 4 * PI) * e; });
+    A('salute', 1.5, function (c, u) { var e = win(u, 0, 1, 0.14); c.aR = 'head'; c.aRw = e; c.sq += 0.035 * e; c.coreRx -= 0.07 * e; c.rootY += 0.02 * e; c.mood = 'proud'; c.moodW = e; });
+    A('give', 1.3, function (c, u) { var e = win(u, 0, 1, 0.25); both(c, 'give', e); hz(c, 0.12 * e); c.coreRx += 0.14 * e; c.sq -= 0.015 * e; });
+    A('weigh', 2.2, function (c, u) { var e = win(u, 0, 1, 0.12), s = S(u * 4 * PI); both(c, 'out', e); c.handY[0] += 0.16 * s * e; c.handY[1] -= 0.16 * s * e; c.coreRz += 0.09 * s * e; c.eyeX += 0.5 * s * e; });
+    A('twist', 2.0, function (c, u) { var e = win(u, 0, 1, 0.12), s = S(u * 8 * PI); both(c, 'carry', e); hy(c, 0.1 * e); hz(c, 0.12 * e); c.handY[0] += 0.09 * s * e; c.handY[1] -= 0.09 * s * e; c.bodyRz += 0.1 * s * e; c.coreRx += 0.12 * e; });
+    A('pull', 1.8, function (c, u, at, w) { var dn = win(u, 0.02, 0.62, 0.2), pop = win(u, 0.6, 1, 0.12), tug = S(u * 14 * PI) * dn; c.coreRx += 0.5 * dn - 0.16 * pop; c.bodyY -= 0.1 * dn; hy(c, -0.3 * dn + 0.1 * pop); hz(c, 0.12 * dn); both(c, 'carry', win(u, 0, 1.2, 0.15)); c.rootY += (0.02 * tug + 0.14 * pop) * w; c.sq += 0.05 * pop - 0.04 * dn; c.hairRx += 0.1 * tug; if (pop > 0.3) { c.mood = 'surprised'; c.moodW = pop; } });
+    A('five', 1.1, function (c, u, at, w) { var e = win(u, 0, 1, 0.2), hit = win(u, 0.4, 0.62, 0.1); c.aR = 'high'; c.aRw = e; c.handZ[1] += 0.22 * hit; c.rootY += 0.08 * hit * w; c.coreRx += 0.08 * hit; c.sq += 0.03 * hit; c.mood = 'cheer'; c.moodW = e; });
+    A('talk', 2.2, function (c, u) { var e = win(u, 0, 1, 0.12), s = S(u * 8 * PI); c.aR = u < 0.5 ? 'out' : 'hips'; c.aRw = e * Math.abs(S(u * 2 * PI)); c.bodyRz += 0.035 * s * e; c.sq += 0.012 * s * e; c.faceY += 0.012 * s * e; c.hairRz += 0.03 * s * e; c.mood = 'wave'; c.moodW = e * 0.8; });
+    A('clap', 1.5, function (c, u, at, w) { var e = win(u, 0, 1, 0.12), s = Math.abs(S(u * 8 * PI)); both(c, 'give', e); c.handX[0] += 0.1 * s * e; c.handX[1] -= 0.1 * s * e; hy(c, 0.14 * e); c.rootY += 0.03 * s * e * w; c.mood = 'cheer'; c.moodW = e; });
+    A('splash', 1.3, function (c, u, at, w) { var e = win(u, 0, 1, 0.12), j = win(u, 0.15, 0.7, 0.2), land = win(u, 0.66, 1, 0.1); both(c, 'out', e); hy(c, 0.2 * j - 0.1 * land); c.rootY += 0.3 * j * w; c.sq += 0.07 * j - 0.09 * land; c.legRx[0] += 0.3 * j; c.legRx[1] += 0.3 * j; c.hairS += 0.1 * j; c.pig += 0.4 * j; c.mood = 'cheer'; c.moodW = e; });
+    A('throw', 1.0, function (c, u, at, w) { var back = win(u, 0, 0.5, 0.2), go = win(u, 0.42, 1, 0.14); c.aR = 'high'; c.aRw = mx(back, go); c.handZ[1] += -0.14 * back + 0.3 * go; c.coreRx += -0.12 * back + 0.2 * go; c.bodyRy += 0.25 * back - 0.2 * go; c.rootY += 0.05 * go * w; });
+    A('catch', 0.9, function (c, u, at, w) { var e = win(u, 0, 1, 0.2); both(c, 'high', e * win(u, 0, 0.6, 0.2)); if (u > 0.45) both(c, 'give', e); c.rootY += 0.1 * win(u, 0.1, 0.55, 0.15) * w; c.sq += 0.03 * e; c.mood = 'cheer'; c.moodW = e; });
+    A('tug', 1.0, function (c, u) { var e = win(u, 0, 1, 0.14), s = S(u * 6 * PI); both(c, 'carry', e); hy(c, (0.16 + 0.07 * s) * e); c.coreRx -= 0.12 * e; c.bodyRz += 0.03 * s * e; c.mood = 'surprised'; c.moodW = e * 0.7; });
+    A('sway', 3.0, function (c, u) { var e = win(u, 0, 1, 0.12), s = S(u * 6 * PI); c.coreRz += 0.09 * s * e; c.hairRz -= 0.1 * S(u * 6 * PI - 0.8) * e; c.sq += 0.012 * S(u * 12 * PI) * e; c.pig += 0.2 * s * e; c.mood = 'dance'; c.moodW = e * 0.8; });
+    A('spy', 3.2, function (c, u) { var e = win(u, 0, 1, 0.1); both(c, 'eye', e); c.bodyRy += 0.6 * S(u * 2 * PI) * e; c.coreRx -= 0.06 * e; c.lid += 0.2 * e; });
+    A('hang', 2.0, function (c, u, at, w) { var e = win(u, 0, 1, 0.14), r = win(u, 0.25, 0.8, 0.2); both(c, 'high', e * r); if (r < 0.5) both(c, 'carry', e); c.sq += 0.04 * r; c.rootY += 0.05 * r * w; c.coreRx -= 0.06 * r; });
+    A('march', 1.2, function (c, u) { var e = win(u, 0, 1, 0.1), s = S(u * 4 * PI); c.sq += 0.02 * e; c.coreRx -= 0.05 * e; c.handY[0] += 0.14 * mx(0, s) * e; c.legY[0] += 0.14 * mx(0, s) * e; c.legY[1] += 0.14 * mx(0, -s) * e; c.legRx[0] += 0.3 * mx(0, s) * e; c.legRx[1] += 0.3 * mx(0, -s) * e; });
+    A('stretch', 1.8, function (c, u, at, w) { var e = win(u, 0, 1, 0.2); both(c, 'high', e); c.sq += 0.06 * e; c.rootY += 0.04 * e * w; c.coreRx -= 0.1 * e; c.lid += 0.5 * e; c.hairS += 0.05 * e; c.mood = 'stretch'; c.moodW = e; });
+    // -- the things --
+    P('axe', function (a) { a.add(rod(0.045, 0.75, 6), TR(0.05, 0.36, 0.04), '#a8694b', NA); a.add(rb(0.34, 0.26, 0.07, 0.03), TR(0.2, 0.68, 0.04), '#c5cbdc', NA); a.add(rb(0.1, 0.3, 0.09, 0.03), TR(0.05, 0.68, 0.04), '#8a8a99', NA); });
+    P('saw', function (a) { a.add(rb(0.9, 0.2, 0.03, 0.01), TR(0.1, 0.1, 0.3, 0, 1, 1, 1, 0, 0, 0), '#d5dae8', NA); a.add(rb(0.2, 0.3, 0.07, 0.04), TR(-0.4, 0.14, 0.3), '#ff9f1c', NA); });
+    P('broom', function (a) { a.add(rod(0.04, 1.3, 6), TR(0, 0.35, 0.1, 0, 1, 1, 1, 0.2), '#a8694b', NA); a.add(rb(0.44, 0.3, 0.14, 0.05), TR(0, -0.38, 0.25), '#ffc83d', NA); a.add(rb(0.46, 0.06, 0.16, 0.02), TR(0, -0.22, 0.22), '#ff5a4f', NA); });
+    P('dough', function (a) { a.add(rb(0.6, 0.05, 0.44, 0.02), TR(0, 0.02, 0.06), '#c98a5a', NA); a.add(sp(0.24, 12, 8), TR(0, 0.14, 0.06, 0, 1.1, 0.6, 0.9), '#fff0d2', NA); });
+    P('carrot', function (a) { a.add(Toy.lathe([[0, 0], [0.05, 0.02], [0.13, 0.5], [0, 0.56]], 8), TR(0, 0.05, 0.05), '#ff8a3d', NA); [-1, 0, 1].forEach(function (k) { a.add(sp(0.09, 6, 5), TR(k * 0.08, 0.7, 0.05, 0, 0.7, 1.7, 0.7), '#44c767', NA); }); });
+    P('fishrod', function (a) { a.add(rod(0.03, 1.7, 5), TR(0, 0.6, 0.5, 0, 1, 1, 1, 0.7), '#a8694b', NA); a.add(rod(0.008, 1.2, 4), TR(0, 0.72, 1.06), '#ffffff', NA); a.add(sp(0.07, 8, 6), TR(0, 0.12, 1.06), '#ff5a4f', NA); });
+    P('fish', function (a) { a.add(sp(0.22, 10, 8), TR(0, 0.2, 0.06, 0, 1.5, 0.8, 0.5), '#57c1ff', NA); a.add(Toy.tri([[0, 0], [0.22, 0.16], [0.22, -0.16]], 0.04), TR(0.3, 0.2, 0.06), '#3d8bff', NA); a.add(sp(0.035, 6, 5), TR(-0.18, 0.25, 0.17), '#2a2140', NA); });
+    P('lantern', function (a) { a.add(rod(0.025, 0.3, 5), TR(0, 0.52, 0.1), '#5b4a6e', NA); a.add(rb(0.26, 0.05, 0.26, 0.02), TR(0, 0.36, 0.1), '#5b4a6e', NA); a.add(sp(0.15, 10, 8), TR(0, 0.2, 0.1, 0, 1, 1.15, 1), '#ffe45c', { noAO: 1, g: 1 }); a.add(rb(0.24, 0.05, 0.24, 0.02), TR(0, 0.03, 0.1), '#5b4a6e', NA); });
+    P('wrench', function (a) { a.add(rb(0.12, 0.7, 0.06, 0.03), TR(0.05, 0.36, 0.06, 0, 1, 1, 1, 0, 0, -0.2), '#b9c2d8', NA); a.add(new THREE.TorusGeometry(0.13, 0.05, 6, 12, PI * 1.5), TR(0.12, 0.76, 0.06, 0, 1, 1, 1, 0, 0, 0.6), '#8a8a99', NA); });
+    P('flour', function (a) { a.add(sp(0.3, 12, 8), TR(0, 0.14, 0.04, 0, 1.05, 0.95, 0.85), '#ffffff', NA); a.add(sp(0.1, 8, 6), TR(0, 0.44, 0.04, 0, 1.2, 0.7, 1.2), '#f1eef7', NA); a.add(rb(0.3, 0.1, 0.03, 0.01), TR(0, 0.16, 0.3), '#ffc83d', NA); });
+    P('books', function (a) { ['#ff5a4f', '#ffc83d', '#4aa8ff'].forEach(function (col, i) { a.add(rb(0.5 - i * 0.04, 0.11, 0.38, 0.03), TR(i * 0.02, 0.04 + i * 0.12, 0.05, i * 0.15), col, NA); }); });
+    P('cloth', function (a) { a.add(rb(0.62, 0.3, 0.3, 0.1), TR(0, 0.12, 0.06), '#57c1ff', NA); a.add(rb(0.4, 0.12, 0.26, 0.05), TR(0.04, 0.3, 0.06, 0.2), '#ff8ac0', NA); });
+    P('ticket', function (a) { a.add(rb(0.4, 0.22, 0.03, 0.01), TR(0, 0.2, 0.1), '#ffd23f', NA); a.add(sp(0.05, 6, 5), TR(0, 0.2, 0.13, 0, 1, 1, 0.3), '#ff5a4f', NA); });
+    P('ball', function (a) { a.add(sp(0.26, 12, 10), TR(0, 0.2, 0.08), '#ff5a8a', NA); a.add(new THREE.TorusGeometry(0.262, 0.03, 5, 16), TR(0, 0.2, 0.08, 0, 1, 1, 1, PI / 2), '#ffffff', NA); });
+  }
+  // the pictures of the bubbles over a head (no words): drawn once on one sheet, 4 x 4
+  var BUB = ['heart', 'note', 'star', 'sun', 'loaf', 'fish', 'flower', 'drop', 'n3', 'n2', 'n1', 'hi', 'carrot', 'ball', 'fire', 'apple'];
+  function bubSheet(c, s) { var q = s / 4;
+    BUB.forEach(function (k, i) { var x = (i % 4) * q + q / 2, y = Math.floor(i / 4) * q + q / 2, r = q * 0.44; c.save(); c.translate(x, y);
+      c.fillStyle = '#ffffff'; c.strokeStyle = '#3b2a55'; c.lineWidth = q * 0.045; c.beginPath(); c.arc(0, -q * 0.03, r, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(-q * 0.1, r * 0.82); c.lineTo(0, r * 1.12); c.lineTo(q * 0.1, r * 0.82); c.fill();
+      c.translate(0, -q * 0.03); var u = q * 0.25; c.lineJoin = c.lineCap = 'round';
+      function ball(col, rr, bx, by) { c.fillStyle = col; c.beginPath(); c.arc(bx || 0, by || 0, rr, 0, 7); c.fill(); }
+      if (k === 'heart') { c.fillStyle = '#ff4f7a'; c.beginPath(); c.moveTo(0, u * 0.95); c.bezierCurveTo(-u * 1.6, -u * 0.2, -u * 0.7, -u * 1.2, 0, -u * 0.35); c.bezierCurveTo(u * 0.7, -u * 1.2, u * 1.6, -u * 0.2, 0, u * 0.95); c.fill(); }
+      else if (k === 'note') { c.fillStyle = c.strokeStyle = '#7b4fe0'; c.lineWidth = u * 0.22; ball('#7b4fe0', u * 0.34, -u * 0.5, u * 0.6); ball('#7b4fe0', u * 0.34, u * 0.5, u * 0.4); c.beginPath(); c.moveTo(-u * 0.2, u * 0.6); c.lineTo(-u * 0.2, -u * 0.8); c.lineTo(u * 0.8, -u); c.lineTo(u * 0.8, u * 0.4); c.stroke(); }
+      else if (k === 'star') { c.fillStyle = '#ffc83d'; c.beginPath(); for (var n = 0; n < 10; n++) { var an = -PI / 2 + n * PI / 5, rr = n % 2 ? u * 0.5 : u * 1.15; c.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } c.fill(); }
+      else if (k === 'sun') { c.strokeStyle = '#ffb020'; c.lineWidth = u * 0.2; for (var m = 0; m < 8; m++) { c.beginPath(); c.moveTo(Math.cos(m * PI / 4) * u * 0.8, Math.sin(m * PI / 4) * u * 0.8); c.lineTo(Math.cos(m * PI / 4) * u * 1.2, Math.sin(m * PI / 4) * u * 1.2); c.stroke(); } ball('#ffd23f', u * 0.62); }
+      else if (k === 'loaf') { c.fillStyle = '#e2a04e'; c.beginPath(); c.ellipse(0, u * 0.1, u * 1.15, u * 0.7, 0, 0, 7); c.fill(); c.strokeStyle = '#b9753a'; c.lineWidth = u * 0.16; [-0.5, 0, 0.5].forEach(function (d) { c.beginPath(); c.moveTo(d * u - u * 0.15, -u * 0.3); c.lineTo(d * u + u * 0.15, u * 0.15); c.stroke(); }); }
+      else if (k === 'fish') { c.fillStyle = '#3d9bff'; c.beginPath(); c.ellipse(-u * 0.15, 0, u * 0.9, u * 0.55, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(u * 0.6, 0); c.lineTo(u * 1.2, -u * 0.55); c.lineTo(u * 1.2, u * 0.55); c.fill(); ball('#ffffff', u * 0.16, -u * 0.6, -u * 0.12); ball('#2a2140', u * 0.08, -u * 0.6, -u * 0.12); }
+      else if (k === 'flower') { for (var f = 0; f < 6; f++) ball('#ff8ac0', u * 0.42, Math.cos(f * PI / 3) * u * 0.62, Math.sin(f * PI / 3) * u * 0.62); ball('#ffd23f', u * 0.4); }
+      else if (k === 'drop') { c.fillStyle = '#3fb6ff'; c.beginPath(); c.moveTo(0, -u * 1.1); c.bezierCurveTo(u * 1.2, u * 0.2, u * 0.7, u * 1.05, 0, u * 1.05); c.bezierCurveTo(-u * 0.7, u * 1.05, -u * 1.2, u * 0.2, 0, -u * 1.1); c.fill(); }
+      else if (k === 'n3' || k === 'n2' || k === 'n1') { c.fillStyle = '#ff5a4f'; c.font = '900 ' + Math.round(u * 2.6) + 'px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(k.charAt(1), 0, u * 0.12); }
+      else if (k === 'hi') { c.fillStyle = '#ffc56b'; c.beginPath(); c.ellipse(0, u * 0.35, u * 0.62, u * 0.7, 0, 0, 7); c.fill(); [-0.45, -0.15, 0.15, 0.45].forEach(function (d, n) { c.beginPath(); c.ellipse(d * u, -u * (n === 1 || n === 2 ? 0.62 : 0.45), u * 0.16, u * 0.5, d * 0.5, 0, 7); c.fill(); }); c.beginPath(); c.ellipse(-u * 0.75, u * 0.3, u * 0.16, u * 0.42, -0.9, 0, 7); c.fill(); }
+      else if (k === 'carrot') { c.fillStyle = '#ff8a3d'; c.beginPath(); c.moveTo(-u * 0.45, -u * 0.5); c.lineTo(u * 0.45, -u * 0.5); c.lineTo(0, u * 1.15); c.fill(); c.fillStyle = '#44c767'; [-0.35, 0, 0.35].forEach(function (d) { c.beginPath(); c.ellipse(d * u, -u * 0.85, u * 0.16, u * 0.42, d, 0, 7); c.fill(); }); }
+      else if (k === 'ball') { ball('#ff5a8a', u); c.strokeStyle = '#ffffff'; c.lineWidth = u * 0.2; c.beginPath(); c.arc(0, 0, u * 0.98, -0.5, 0.9); c.stroke(); }
+      else if (k === 'fire') { c.fillStyle = '#ff8a3d'; c.beginPath(); c.moveTo(0, -u * 1.15); c.bezierCurveTo(u * 1.2, 0, u * 0.8, u * 1.05, 0, u * 1.05); c.bezierCurveTo(-u * 0.8, u * 1.05, -u * 1.2, 0, 0, -u * 1.15); c.fill(); c.fillStyle = '#ffd23f'; c.beginPath(); c.moveTo(0, -u * 0.3); c.bezierCurveTo(u * 0.6, u * 0.3, u * 0.4, u * 0.9, 0, u * 0.9); c.bezierCurveTo(-u * 0.4, u * 0.9, -u * 0.6, u * 0.3, 0, -u * 0.3); c.fill(); }
+      else { ball('#ff5a4f', u * 0.9, 0, u * 0.15); c.strokeStyle = '#8a5a3c'; c.lineWidth = u * 0.16; c.beginPath(); c.moveTo(0, -u * 0.6); c.lineTo(u * 0.15, -u * 1.1); c.stroke(); c.fillStyle = '#44c767'; c.beginPath(); c.ellipse(u * 0.5, -u * 0.95, u * 0.36, u * 0.18, -0.5, 0, 7); c.fill(); }
+      c.restore(); }); }
   // ---------- the workplaces: rounded toy shapes. m(a) fills the still part and returns { h, spin: [{ f(acc), p: [x, y, z], w: speed }], lit: [[x, y, z, size]] } ----------
   function fence(a, x0, z0, x1, z1) { var n = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / 0.5)), i; for (i = 0; i <= n; i++) a.add(Toy.rbox(0.1, 0.55, 0.1, 0.03), TR(x0 + (x1 - x0) * i / n, 0.27, z0 + (z1 - z0) * i / n), C.cream); a.add(Toy.rbox(Math.hypot(x1 - x0, z1 - z0) + 0.1, 0.08, 0.07, 0.02), TR((x0 + x1) / 2, 0.4, (z0 + z1) / 2, -Math.atan2(z1 - z0, x1 - x0)), C.cream, NA); }
   function crate(a, x, z, s, cols) { a.add(Toy.rbox(0.6 * s, 0.34 * s, 0.46 * s, 0.05), TR(x, 0.17 * s, z, 0.2), '#d9a066'); cols.forEach(function (c, i) { a.add(Toy.sph(0.11 * s, 8, 6), TR(x - 0.16 * s + (i % 3) * 0.16 * s, 0.38 * s, z - 0.08 * s + (i > 2 ? 0.16 * s : 0)), c, NA); }); }
@@ -79,12 +154,14 @@ var TrollVillage3D = (function () {
       for (k = -2; k <= 2; k++) a.add(Toy.rbox(0.42, 0.08, 0.7, 0.03), TR(k * 0.42, 1.12, 1.05, 0, 1, 1, 1, 0.35), k % 2 ? '#ffffff' : '#ff5a8a', NA);
       a.add(Toy.rbox(0.3, 0.9, 0.3, 0.06), TR(-0.6, 2.1, -0.4), C.wall2, NA); [[0, 0.22], [0.1, 0.3], [-0.05, 0.36]].forEach(function (p, i) { a.add(Toy.sph(p[1], 10, 8), TR(-0.6 + p[0] + i * 0.12, 2.8 + i * 0.42, -0.4), '#ffffff', { noAO: 1, g: 0.4, sway: { y0: 2.5, h: 2, amp: 0.1, ph: i } }); });
       a.add(Toy.rbox(1.3, 0.1, 0.7, 0.04), TR(1.9, 0.62, 1.5, -0.3), '#d9a066'); [-1, 1].forEach(function (s) { a.add(Toy.rbox(0.1, 0.6, 0.6, 0.03), TR(1.9 + s * 0.5, 0.3, 1.5 + s * 0.15, -0.3), '#a8694b'); }); [-0.35, 0.05, 0.42].forEach(function (x, i) { a.add(Toy.sph(0.2, 10, 8), TR(1.9 + x, 0.78, 1.5 + x * 0.3, i, 1.35, 0.7, 0.8), i === 1 ? '#f0b866' : '#e2a04e', NA); });
-      return { h: 2.75, lit: [[0.51, 0.62, 0.85, 1.5], [-0.51, 0.62, 0.85, 1.5]] }; },
+      a.add(Toy.rbox(1.0, 0.4, 0.9, 0.08), TR(-2.1, 0.2, 1.3), '#b9a7a0'); a.add(Toy.sph(0.52, 14, 10), TR(-2.1, 0.42, 1.3, 0, 1, 1.15, 0.9), '#d9825a', NA); a.add(Toy.rbox(0.44, 0.34, 0.1, 0.04), TR(-2.1, 0.62, 1.74), '#3a2a33', NA); a.add(Toy.rbox(0.3, 0.16, 0.06, 0.02), TR(-2.1, 0.55, 1.78), '#ff9f1c', NA); a.add(Toy.rbox(0.2, 0.6, 0.2, 0.04), TR(-2.1, 1.2, 1.05), '#8a6a5e', NA);
+      return { h: 2.75, lit: [[0.51, 0.62, 0.85, 1.5], [-0.51, 0.62, 0.85, 1.5], [-2.1, 0.6, 1.85, 1.1]] }; },
     fountain: function (a) { a.add(Toy.rcyl(1.9, 0.12, 0.05, 30), null, '#e4e0f0'); Toy.BUILD.fountain(a); [[-1.5, 1.2, 0.9], [1.5, 1.2, -0.9]].forEach(function (b) { a.add(Toy.rbox(0.95, 0.1, 0.34, 0.04), TR(b[0], 0.42, b[1], b[2]), '#c98a5a', NA); a.add(Toy.rbox(0.12, 0.34, 0.3, 0.03), TR(b[0] - 0.3 * Math.cos(b[2]), 0.27, b[1] + 0.3 * Math.sin(b[2]), b[2]), '#8a8a99'); a.add(Toy.rbox(0.12, 0.34, 0.3, 0.03), TR(b[0] + 0.3 * Math.cos(b[2]), 0.27, b[1] - 0.3 * Math.sin(b[2]), b[2]), '#8a8a99'); });
       return { h: 1.9, lit: [[0, 1.3, 0, 2.2]] }; },
     workshop: function (a) { Toy.BUILD.house2(a); a.add(Toy.rbox(1.0, 0.5, 0.5, 0.08), TR(1.7, 0.25, 1.0), '#a8694b'); a.add(Toy.rbox(0.72, 0.16, 0.34, 0.05), TR(1.7, 0.6, 1.0), '#8a8a99', NA);
       [0, 1, 2].forEach(function (i) { a.add(Toy.rbox(1.5, 0.09, 0.24, 0.03), TR(-1.75, 0.06 + i * 0.1, 1.2 + (i % 2) * 0.05, 0.25 + i * 0.07), i % 2 ? '#c98a5a' : '#d9a066'); });
       [-1, 1].forEach(function (s) { a.add(Toy.rod(0.045, 0.8, 6), TR(-0.3 + s * 0.35, 0.36, 1.75, 0, 1, 1, 1, 0.35), '#a8694b'); a.add(Toy.rod(0.045, 0.8, 6), TR(-0.3 + s * 0.35, 0.36, 1.95, 0, 1, 1, 1, -0.35), '#a8694b'); }); a.add(Toy.rbox(1.0, 0.1, 0.2, 0.03), TR(-0.3, 0.72, 1.85), '#d9a066', NA);
+      [[-0.5, -0.4], [0.5, -0.4], [-0.5, 0.4], [0.5, 0.4]].forEach(function (q) { a.add(Toy.rbox(0.1, 1.1, 0.1, 0.02), TR(2.9 + q[0], 0.55, 1.9 + q[1]), '#d9a066'); }); [-0.4, 0.4].forEach(function (z) { a.add(Toy.rbox(1.2, 0.1, 0.1, 0.02), TR(2.9, 1.12, 1.9 + z), '#c98a5a', NA); }); [-0.5, 0.5].forEach(function (x) { a.add(Toy.rbox(0.1, 0.1, 0.9, 0.02), TR(2.9 + x, 1.12, 1.9), '#c98a5a', NA); a.add(Toy.rbox(0.08, 0.7, 0.08, 0.02), TR(2.9 + x, 1.38, 1.68, 0, 1, 1, 1, 0.75), '#d9a066', NA); a.add(Toy.rbox(0.08, 0.7, 0.08, 0.02), TR(2.9 + x, 1.38, 2.12, 0, 1, 1, 1, -0.75), '#d9a066', NA); }); a.add(Toy.rbox(1.2, 0.08, 0.08, 0.02), TR(2.9, 1.62, 1.9), '#c98a5a', NA);
       return { h: 2.6, lit: [[0.42, 0.62, 0.8, 1.5]], spin: [{ p: [0.2, 2.05, 0.82], w: 0.5, f: function (g) { g.add(new THREE.TorusGeometry(0.42, 0.13, 8, 20), null, '#ffc83d', NA); for (var k = 0; k < 8; k++) g.add(Toy.rbox(0.16, 0.2, 0.16, 0.04), TR(Math.cos(k * PI / 4) * 0.58, Math.sin(k * PI / 4) * 0.58, 0, 0, 1, 1, 1, 0, k * PI / 4), '#f0a400', NA); g.add(Toy.sph(0.12, 8, 6), null, '#8a8a99', NA); } }] }; },
     school: function (a) { Toy.BUILD.school(a); a.add(Toy.rbox(1.1, 0.8, 0.08, 0.04), TR(-1.9, 1.0, 1.6, 0.5), '#2f7d5c', NA); a.add(Toy.rbox(1.2, 0.07, 0.1, 0.02), TR(-1.9, 0.6, 1.6, 0.5), '#a8694b', NA); [-1, 1].forEach(function (s) { a.add(Toy.rod(0.04, 1.3, 6), TR(-1.9 + s * 0.44, 0.65, 1.6 + s * -0.24, 0, 1, 1, 1, 0.12), '#a8694b'); });
       [[0.3, 0.22], [0, 0.0], [-0.25, -0.2]].forEach(function (l) { a.add(Toy.rbox(0.5, 0.045, 0.02, 0.01), TR(-1.88 + l[0] * 0.2, 1.0 + l[1], 1.65, 0.5), '#ffffff', NA); });
@@ -98,6 +175,7 @@ var TrollVillage3D = (function () {
     mill: function (a) { a.add(Toy.lathe([[0, 0], [1.0, 0], [1.05, 0.1], [0.66, 2.4], [0, 2.4]], 20), null, C.cream); a.add(Toy.lathe([[0, 0], [0.84, 0], [0.86, 0.08], [0.1, 0.95], [0, 0.97]], 20), TR(0, 2.35, 0), C.roof, NA); a.add(Toy.rcyl(1.2, 0.14, 0.05, 20), null, '#c5bfdb');
       a.add(Toy.rbox(0.42, 0.7, 0.1, 0.05), TR(0, 0.38, 1.02), C.door); a.add(Toy.rbox(0.34, 0.34, 0.1, 0.07), TR(0, 1.45, 0.8), C.white, NA); a.add(Toy.rbox(0.24, 0.24, 0.12, 0.05), TR(0, 1.45, 0.82), C.glass, NA);
       [[1.5, 0.9, 0], [1.85, 1.2, 0.4], [1.62, 1.15, 1.2]].forEach(function (s) { a.add(Toy.sph(0.3, 10, 8), TR(s[0], 0.26, s[1], s[2], 1, 0.9, 0.8), '#f3e3bd'); a.add(Toy.sph(0.1, 6, 5), TR(s[0], 0.56, s[1]), '#e6d2a4', NA); });
+      [[-1.7, 1.0, 0.2], [-1.45, 1.25, 0.9]].forEach(function (s) { a.add(Toy.sph(0.27, 10, 8), TR(s[0], 0.24, s[1], s[2], 1, 0.95, 0.8), '#ffffff'); a.add(Toy.rbox(0.2, 0.06, 0.2, 0.02), TR(s[0], 0.3, s[1] + 0.2, s[2]), '#4aa8ff', NA); });
       return { h: 3.7, lit: [[0, 1.45, 0.95, 1.4]], spin: [{ p: [0, 2.25, 1.0], w: 0.7, f: function (g) { g.add(Toy.sph(0.17, 8, 6), null, C.gold, NA); for (var k = 0; k < 4; k++) { var an = k * PI / 2; g.add(Toy.rbox(0.09, 1.7, 0.06, 0.02), TR(Math.cos(an) * 0.85, Math.sin(an) * 0.85, 0, 0, 1, 1, 1, 0, an - PI / 2), '#a8694b', NA); g.add(Toy.rbox(0.46, 1.15, 0.04, 0.02), TR(Math.cos(an) * 1.05 - Math.sin(an) * 0.24, Math.sin(an) * 1.05 + Math.cos(an) * 0.24, -0.02, 0, 1, 1, 1, 0, an - PI / 2), '#fff7e0', NA); } } }] }; },
     light: function (a) { var red = new THREE.Color('#ff5a4f'), wh = new THREE.Color('#ffffff'); a.add(Toy.rcyl(1.25, 0.34, 0.1, 22), null, '#c5bfdb'); Toy.rock(a, 1.3, 0, 0.6, 0.7, 1); Toy.rock(a, -1.35, 0, 0.3, 0.6, 2);
       a.add(Toy.lathe([[0, 0], [0.8, 0], [0.52, 3.0], [0, 3.0]], 20), TR(0, 0.3, 0), function (k) { return Math.floor(k * 5) % 2 ? wh : red; }, { g: 0.4 }); a.add(Toy.rcyl(0.72, 0.14, 0.04, 18), TR(0, 3.25, 0), '#5b4a6e', NA);
@@ -114,18 +192,14 @@ var TrollVillage3D = (function () {
     castle: function (a) { Toy.BUILD.castle(a); flagOn(a, -1.0, 2.36, 0.2, '#ffd23f'); flagOn(a, 1.0, 2.36, 0.2, '#4cd964'); [-1, 1].forEach(function (s) { a.add(Toy.rod(0.04, 0.5, 6), TR(s * 0.42, 0.62, 0.56), '#8a5a3c', NA); a.add(Toy.sph(0.09, 8, 6), TR(s * 0.42, 0.92, 0.56, 0, 1, 1.3, 1), '#ffb020', NA); });
       return { h: 3.3, lit: [[-0.42, 0.95, 0.6, 1.2], [0.42, 0.95, 0.6, 1.2], [0, 1.5, 0.3, 1.2]] }; },
     rocket: function (a) { var k; a.add(Toy.rcyl(1.5, 0.22, 0.06, 24), null, '#c5bfdb'); a.add(Toy.rcyl(1.1, 0.06, 0.02, 24), TR(0, 0.2, 0), '#ffd23f', NA);
-      a.add(Toy.lathe([[0, 0], [0.34, 0], [0.58, 0.5], [0.62, 1.4], [0.48, 2.3], [0.17, 2.95], [0, 3.05]], 20), TR(0, 0.62, 0), function (kk) { return new THREE.Color(kk > 0.72 ? '#ff5a4f' : kk < 0.12 ? '#8a8a99' : '#f4f2fa'); }, { g: 0.5 });
-      for (k = 0; k < 3; k++) a.add(Toy.tri([[0.42, 0], [1.05, -0.5], [1.0, 0.1], [0.52, 0.95]], 0.1), TR(0, 0.85, 0, k * PI * 2 / 3 + 0.5), '#ff5a4f', NA);
-      a.add(Toy.sph(0.25, 12, 8), TR(0, 2.3, 0.52, 0, 1, 1, 0.5), C.glass, NA); a.add(new THREE.TorusGeometry(0.26, 0.05, 6, 16), TR(0, 2.3, 0.58), '#ffc83d', NA);
+      var lift = function (a) { var k;
+        a.add(Toy.lathe([[0, 0], [0.34, 0], [0.58, 0.5], [0.62, 1.4], [0.48, 2.3], [0.17, 2.95], [0, 3.05]], 20), TR(0, 0.62, 0), function (kk) { return new THREE.Color(kk > 0.72 ? '#ff5a4f' : kk < 0.12 ? '#8a8a99' : '#f4f2fa'); }, { g: 0.5 });
+        for (k = 0; k < 3; k++) a.add(Toy.tri([[0.42, 0], [1.05, -0.5], [1.0, 0.1], [0.52, 0.95]], 0.1), TR(0, 0.85, 0, k * PI * 2 / 3 + 0.5), '#ff5a4f', NA);
+        a.add(Toy.sph(0.25, 12, 8), TR(0, 2.3, 0.52, 0, 1, 1, 0.5), C.glass, NA); a.add(new THREE.TorusGeometry(0.26, 0.05, 6, 16), TR(0, 2.3, 0.58), '#ffc83d', NA); };
       for (k = 0; k < 7; k++) { a.add(Toy.rbox(0.07, 0.5, 0.07, 0.02), TR(-1.15, 0.45 + k * 0.5, -0.2), '#ff9f1c', NA); a.add(Toy.rbox(0.07, 0.5, 0.07, 0.02), TR(-1.15, 0.45 + k * 0.5, 0.2), '#ff9f1c', NA); a.add(Toy.rbox(0.07, 0.07, 0.46, 0.02), TR(-1.15, 0.7 + k * 0.5, 0), '#f0a400', NA); }
       a.add(Toy.rbox(0.6, 0.07, 0.3, 0.02), TR(-0.86, 2.6, 0), '#f0a400', NA); a.add(Toy.rcyl(0.26, 0.5, 0.05, 12), TR(1.2, 0.2, 0.7), '#4aa8ff'); a.add(Toy.rcyl(0.26, 0.5, 0.05, 12), TR(1.55, 0.2, 0.3), '#ff5a4f');
-      return { h: 3.9, lit: [[0, 2.3, 0.7, 1.5]] }; }
+      return { h: 3.9, lit: [[0, 2.3, 0.7, 1.5]], spin: [{ p: [0, 0, 0], w: 0, n: 'lift', f: lift }] }; }
   };
-  // where the workers of a workplace stand: [side, front] from its middle (a, b), what they carry and do there
-  var JOBS = { camp: { a: [1.6, 2.9], b: [-2.0, 2.3], carry: 'stick', act: 'sit' }, garden: { a: [-0.6, 2.4], b: [2.0, 2.9], carry: 'can', carry2: 'basket', act: 'nod' }, bakery: { a: [0.2, 2.2], b: [2.4, 3.3], carry: 'loaf', act: 'proud' },
-    fountain: { a: [-2.3, 2.3], b: [2.4, 2.7], carry: 'bucket', act: 'wave' }, workshop: { a: [2.3, 2.7], b: [-2.2, 2.9], carry: 'hammer', carry2: 'plank', act: 'nod' }, school: { a: [-1.2, 3.1], b: [1.4, 2.6], carry: 'book', act: 'nod' },
-    market: { a: [0, 2.3], b: [2.4, 2.7], carry: 'basket', act: 'wave' }, mill: { a: [0.3, 2.4], b: [2.2, 2.5], carry: 'sack', act: 'pickup' }, light: { a: [1.3, 2.5], b: [-1.5, 2.6], carry: 'spyglass', act: 'surprised' },
-    wheel: { a: [-1.2, 2.3], b: [1.6, 2.9], carry: 'star', act: 'dance' }, castle: { a: [-1.4, 2.8], b: [1.4, 2.8], carry: 'flag', act: 'proud' }, rocket: { a: [1.6, 2.6], b: [-1.8, 2.5], carry: 'hammer', act: 'jump' } };
 
   // ---------- made once for the session: the materials (every one bends the far world down: uBend = [where the bend starts, how strong]) ----------
   var M = null, uBend = { value: new THREE.Vector2(24, 0.01) }, uTime = { value: 0 }, PICS = {}, MODELS = {};
@@ -168,7 +242,8 @@ var TrollVillage3D = (function () {
   // a model of the maps (a house, a landmark) as shapes that can be stamped into any tile
   function kindOf(p, d) { return Toy.BUILD[p] ? p : Toy.MODEL[p] || d; }
   function model(kind, PAL) { var m = MODELS[kind]; if (m) return m; var a = new Toy.Acc(), f = Toy.BUILD[kind] || Toy.BUILD.house, h = 2; try { h = f(a, PAL) || 2; } catch (e) { a = new Toy.Acc(); h = Toy.BUILD.house(a); } m = MODELS[kind] = { a: a, h: h }; return m; }
-  var sv = new V3();
+  var sv = new V3(), LINE = null;
+  function lineModel() { if (LINE) return LINE; var a = new Toy.Acc(); [-0.8, 0.8].forEach(function (x) { a.add(Toy.rod(0.04, 1.25, 6), TR(x, 0.62, 0), '#a8694b'); }); a.add(Toy.rbox(1.6, 0.025, 0.025, 0.01), TR(0, 1.2, 0), '#ffffff', NA); [['#ff5a8a', -0.45, 0.4], ['#4aa8ff', 0, 0.3], ['#ffd23f', 0.42, 0.36]].forEach(function (q) { a.add(Toy.rbox(0.3, q[2], 0.03, 0.012), TR(q[1], 1.2 - q[2] / 2, 0), q[0], NA); }); LINE = a; return a; }
   function stamp(dst, src, x, y, z, ry, s, misty) { var n = src.p.length / 3, base = dst.p.length / 3, cs = Math.cos(ry), sn = Math.sin(ry), i, col = misty ? src.c2 : src.c;
     for (i = 0; i < n; i++) { var px = src.p[i * 3] * s, py = src.p[i * 3 + 1] * s, pz = src.p[i * 3 + 2] * s, nx = src.n[i * 3], nz = src.n[i * 3 + 2];
       dst.p.push(x + px * cs + pz * sn, y + py, z - px * sn + pz * cs); dst.n.push(nx * cs + nz * sn, src.n[i * 3 + 1], -nx * sn + nz * cs); dst.c.push(col[i * 3], col[i * 3 + 1], col[i * 3 + 2]); dst.c2.push(src.c2[i * 3], src.c2[i * 3 + 1], src.c2[i * 3 + 2]); dst.s.push(src.s[i * 2] * s, src.s[i * 2 + 1] + x); }
@@ -180,14 +255,14 @@ var TrollVillage3D = (function () {
     var sh = TrollMap3D.shared(false, o.q != null || !!o.soft); if (!sh || !window.Troll3D) return null;
     var R = sh.R, canvas = sh.canvas, PAL = sh.PAL, SKY = sh.SKY, X = PALX[SKY], RM = !!o.rm, dead = false, shown = false, ready0 = false, raf = 0, running = false, dirty = true, lastT = 0, lastDraw = 0, lastInput = performance.now(), time = 0, curPR = 0;
     var svq = savedQ(), TIER = o.q != null ? Math.min(4, +o.q) : svq ? Math.max(0, Math.min(4, Date.now() - svq.t > 2592e5 ? svq.q - 1 : svq.q)) : 0, AUTO = !!o.auto && o.q == null && !RM, probe = null, probeLog = [];
-    var st = { t0: o.t0 || performance.now(), frames: 0, cpu: 0, cpuN: 0, raf: [], tiles: 0, t: {} };
+    var st = { t0: o.t0 || performance.now(), rigs: 0, frames: 0, cpu: 0, cpuN: 0, raf: [], tiles: 0, t: {} };
     var plan = o.plan || { open: 0, next: null, extras: 0 }, NOPEN = plan.open, hamlets = o.hamlets || [], houses = o.houses || [], nextH = o.nextHouse || null;
     var OVER = !!o.over, W = 1, H = 1, LANDSCAPE = false, D = 24, PITCH = 0.56, FOV = 40, CX = 0, CZ = 0, VX = 0, VZ = 0, CY = 0.6, glideTo = null, cam = new THREE.PerspectiveCamera(40, 1, 1, 700), upV = new V3(), pv = new V3(), rv = new V3();
     // The zoom: ZM = 0 is the close window, 1 is the whole land in one picture. Between them the distance grows evenly to the eye (a ratio), the camera tilts
     // towards a map and the bend of the far world fades. VB is the ground that the window shows when ZM > 0 (the close window keeps its own rules).
     var ZM = 0, zoomTo = null, D0 = 24, P0 = 0.56, F0 = 40, B0 = 0.011, D1 = 300, VB = null, FARA = false, HIDEA = false;
     var scene = new THREE.Scene(), hemi, sun, fireL, world = new THREE.Group(), tiles = {}, tileQ = [], works = [], actors = [], mistS = [], spins = [], avoid = [], keep = {}, sky = null, sea = null, pathSegs = [], yards = [];
-    props();
+    props(); acts();
     try { mats(sh, PAL, X); } catch (e) { if (window.console) console.warn('village3d', e); return null; }
     scene.fog = new THREE.Fog(X.skyH, 30, 92); scene.add(world);
     hemi = new THREE.HemisphereLight(PAL.hemiS, PAL.hemiG, X.hemi); scene.add(hemi);
@@ -306,7 +381,7 @@ var TrollVillage3D = (function () {
       if (G.i.length) { var dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.Float32BufferAttribute(G.p, 3)); dg.setAttribute('color', new THREE.Float32BufferAttribute(G.c, 3)); dg.setAttribute('normal', new THREE.Float32BufferAttribute(G.n, 3)); dg.setIndex(G.i); var dm = new THREE.Mesh(dg, M.ground); dm.receiveShadow = true; dm.frustumCulled = false; T.g.add(dm); }
       // everything that stands on the tile, in one mesh: the houses that were won, the landmarks of their topics and subjects, trees, bushes, rocks, flowers, fields, balloons
       var a = new Toy.Acc(), rr = rng(Math.imul(tx + 1000, 7919) + tz), wins = [];
-      houses.forEach(function (hs) { if (!inTile(tx, tz, hs.x, hs.z)) return; var m = model(kindOf(hs.pic, 'house'), PAL), y = Math.min(hgt(hs.x, hs.z), hgt(hs.x - 0.9, hs.z - 0.9), hgt(hs.x + 0.9, hs.z - 0.9), hgt(hs.x - 0.9, hs.z + 0.9), hgt(hs.x + 0.9, hs.z + 0.9)) - 0.04; stamp(a, m.a, hs.x, y, hs.z, hs.ry, 1.12, false); T.far.push(['h', hs.x, y, hs.z, hs.ry]); hs.top = m.h * 1.12; var f = front(hs, 1.0, 0.4); wins.push(f[0], y + 0.8, f[1]); });
+      houses.forEach(function (hs) { if (!inTile(tx, tz, hs.x, hs.z)) return; var m = model(kindOf(hs.pic, 'house'), PAL), y = Math.min(hgt(hs.x, hs.z), hgt(hs.x - 0.9, hs.z - 0.9), hgt(hs.x + 0.9, hs.z - 0.9), hgt(hs.x - 0.9, hs.z + 0.9), hgt(hs.x + 0.9, hs.z + 0.9)) - 0.04; stamp(a, m.a, hs.x, y, hs.z, hs.ry, 1.12, false); T.far.push(['h', hs.x, y, hs.z, hs.ry]); hs.top = m.h * 1.12; if (hs.ln) stamp(a, lineModel(), hs.ln[0], hgt(hs.ln[0], hs.ln[1]) - 0.03, hs.ln[1], 0, 1, false); var f = front(hs, 1.0, 0.4); wins.push(f[0], y + 0.8, f[1]); });
       hamlets.forEach(function (h) { if (inTile(tx, tz, h.x, h.z)) { var m = model(kindOf(h.mark, 'temple'), PAL); stamp(a, m.a, h.x, hgt(h.x, h.z) - 0.03, h.z, 0.3, 1.25, false); T.far.push(['m', h.x, hgt(h.x, h.z) - 0.03, h.z, m.a]); wins.push(h.x, hgt(h.x, h.z) + 1.4, h.z + 1.2); }
         h.topics.forEach(function (t) { if (t.on && inTile(tx, tz, t.x, t.z)) { var m2 = model(kindOf(t.mark, 'fountain'), PAL); stamp(a, m2.a, t.x, hgt(t.x, t.z) - 0.03, t.z, (hash(t.x * 10, t.z * 10) - 0.5) * 0.8, 0.95, false); T.far.push(['d', t.x, hgt(t.x, t.z), t.z, h.col || '#ffffff']); } }); });
       FIELDS.forEach(function (f) { if (!inTile(tx, tz, f[0], f[1])) return; var cs = Math.cos(f[4]), sn = Math.sin(f[4]), y = hgt(f[0], f[1]), q, nq = Math.round(f[3] / 0.5);
@@ -354,7 +429,9 @@ var TrollVillage3D = (function () {
     // -- the workplaces: awake, asleep in mist (the next one), or only mist on the plot --
     function workMake(w) { var a = new Toy.Acc(), info = MAKE[w.k](a), s = SCALE[w.k], y = hgt(w.x, w.z) - 0.04, g = new THREE.Group(), m = new THREE.Mesh(a.geom(!w.open), M.toy), i;
       g.position.set(w.x, y, w.z); g.rotation.y = w.ry; g.scale.setScalar(s); m.castShadow = w.open; m.receiveShadow = true; m.frustumCulled = false; g.add(m); w.top = info.h * s; w.y = y; w.g = g;
-      (info.spin || []).forEach(function (sp) { var sa = new Toy.Acc(); sa.y0 = -9; sp.f(sa); var sm = new THREE.Mesh(sa.geom(!w.open), M.toy); sm.position.set(sp.p[0], sp.p[1], sp.p[2]); sm.castShadow = w.open; sm.frustumCulled = false; g.add(sm); if (w.open) spins.push({ m: sm, w: sp.w }); });
+      (info.spin || []).forEach(function (sp) { var sa = new Toy.Acc(); sa.y0 = -9; sp.f(sa); var sm = new THREE.Mesh(sa.geom(!w.open), M.toy); sm.position.set(sp.p[0], sp.p[1], sp.p[2]); sm.castShadow = w.open; sm.frustumCulled = false; g.add(sm); if (sp.n) w[sp.n] = sm; else if (w.open) spins.push({ m: sm, w: sp.w }); });
+      if (w.lift && w.open) { var fa = new Toy.Acc(); fa.y0 = -9; fa.add(new THREE.ConeGeometry(0.34, 1.3, 12), TR(0, -0.1, 0, 0, 1, 1, 1, PI), '#ffb02e', NA); fa.add(new THREE.ConeGeometry(0.2, 0.8, 10), TR(0, 0.12, 0, 0, 1, 1, 1, PI), '#fff3b0', NA); var fl = new THREE.Mesh(fa.geom(false), M.toy); fl.position.set(0, 0.5, 0); fl.visible = false; fl.frustumCulled = false; w.lift.add(fl); w.flame = fl; }
+      if (w.k === 'light' && w.open) boatMake(w);
       if (w.open && X.glow > 0) (info.lit || []).forEach(function (l) { var sp2 = new THREE.Sprite(M.glow); sp2.position.set(l[0], l[1], l[2]); sp2.scale.set(l[3] / s, l[3] / s, 1); g.add(sp2); });
       if (w.open && X.glow > 0) { var pl = new THREE.Mesh(M.plane, M.pool); pl.position.set(w.f[0], hgt(w.f[0], w.f[1]) + 0.09, w.f[1]); pl.scale.set(7.5, 1, 6); pl.frustumCulled = false; g.userData.pool = pl; world.add(pl);
         var lp = front(w, 3.3, 2.7), la = new Toy.Acc(); la.add(Toy.rod(0.05, 1.5, 6), TR(0, 0.8, 0), '#5b4a6e'); la.add(Toy.rbox(0.3, 0.07, 0.3, 0.02), TR(0, 1.52, 0), '#5b4a6e', NA); la.add(Toy.sph(0.2, 10, 8), TR(0, 1.72, 0), '#fff3b0', NA); var lm = new THREE.Mesh(la.geom(false), M.toy), ls = new THREE.Sprite(M.glow); lm.position.set(lp[0], hgt(lp[0], lp[1]), lp[1]); lm.frustumCulled = false; ls.position.set(0, 1.72, 0); ls.scale.set(2.4, 2.4, 1); lm.add(ls); g.userData.lamp = lm; world.add(lm); }
@@ -365,48 +442,270 @@ var TrollVillage3D = (function () {
       if (zz) for (i = 0; i < 3; i++) { var q = new THREE.Sprite(M.zz.clone()); bendify(q.material, 'zz'); q.userData = { zz: 1, x: x + 0.6, y: y + top, z: z, ph: i / 3 }; world.add(q); mistS.push(q); } }
     function nextHouseMake() { if (!nextH) return; var m = model(kindOf(nextH.pic, 'house'), PAL), a = new Toy.Acc(), y = hgt(nextH.x, nextH.z) - 0.04; stamp(a, m.a, 0, 0, 0, 0, 1.12, true); var ms = new THREE.Mesh(a.geom(false), M.toy); ms.position.set(nextH.x, y, nextH.z); ms.rotation.y = nextH.ry; ms.frustumCulled = false; ms.receiveShadow = true; world.add(ms); nextH.top = m.h * 1.12; nextH.y = y; mistMake(nextH.x, y, nextH.z + 0.5, 1.9, nextH.top, true); }
 
-    // -- the trolls: who is out on this visit, and what each one does --
-    function castPick() { var cap = RM ? Math.min(CAST[TIER], 18) : CAST[TIER], all = o.cast || [], out = [], used = {}, byJob = {}, v = (o.visit || 0), i, k, bud = null;
-      all.forEach(function (c) { if (c.bud) bud = c; (byJob[c.job] || (byJob[c.job] = [])).push(c); });
-      function take(c, role, w) { if (!c || used[c.id] || out.length >= cap) return false; used[c.id] = 1; out.push({ c: c, role: role, w: w }); return true; }
-      if (bud) take(bud, 'bud', WORK[0]);
-      for (k = 0; k < NOPEN; k++) { var l = byJob[k] || []; for (i = 0; i < l.length; i++) if (take(l[(v + i) % l.length], 'work', WORK[k])) break; }
-      var rest = all.filter(function (c) { return !used[c.id]; }), n = 0, hs = hamlets.filter(function (h) { return h.topics.some(function (t) { return t.on; }); });
-      for (i = 0; i < rest.length && out.length < cap; i++) { var c = rest[(v * 3 + i) % rest.length], wj = WORK[c.job], second = out.filter(function (x) { return x.role === 'work' && x.w === wj; }).length < 2;
-        if (n % 3 === 0 && second && wj && wj.open) take(c, 'work2', wj); else if (n % 3 === 1 && hs.length) take(c, 'ham', hs[(n + v) % hs.length]); else take(c, 'stroll', null); n++; }
-      return out; }
-    var LV = [0.36, 0.4, 0.44, 0.48, 0.53], cast = [], castI = 0;
-    function actorMake(e) { var c = e.c, sc = LV[Math.max(0, Math.min(4, (c.lv || 1) - 1))] * (c.bud ? 1.12 : 1), T = Troll3D.create(o.specOf(c.id), { look: M.look, scale: sc }), a = { id: c.id, T: T, role: e.role, w: e.w, sc: sc, wait: 0, busy: false, step: 0, seed: hash(c.id, 3), home: null, on: true };
-      T.cam = cam; T.mesh.castShadow = true; T.mesh.frustumCulled = false; if (T.blob) { bendify(T.blob.material, 'blob'); T.blob.material.color.set('rgb(' + PAL.blob + ')'); } if (T.cards) bendify(T.cards.mat, 'card'); T.avoid = avoid; T.onDirty = function () { dirty = true; };
-      var p, hd = 0;
-      if (e.role === 'bud') { p = front(WORK[0], 4.6, -1.7); hd = 0.2; a.nodes = [p, front(WORK[0], 5.2, 1.2), front(WORK[0], 3.6, -3.2)]; }
-      else if (e.role === 'work' || e.role === 'work2') { var jb = JOBS[e.w.k], s2 = e.role === 'work2'; a.A = front(e.w, jb.a[1] * 1.12 + (s2 ? 0.9 : 0), jb.a[0] * 1.12 + (s2 ? -1.3 : 0)); a.B = front(e.w, jb.b[1] * 1.12 + (s2 ? 0.8 : 0), jb.b[0] * 1.12 + (s2 ? 1.0 : 0)); a.jb = jb; p = s2 ? a.B : a.A; hd = e.w.ry; }
-      else if (e.role === 'ham') { var h = e.w, ts = h.topics.filter(function (t) { return t.on; }); a.nodes = [[h.x + 2.6, h.z + 2.2]].concat(ts.map(function (t, i) { return [t.x + (i % 2 ? 1.9 : -1.9), t.z + 2.0]; })); p = a.nodes[Math.floor(a.seed * a.nodes.length)]; hd = a.seed * 6; }
-      else { var ms = MEADOW.filter(function (m) { return inLand(m[0], m[1]); }), i0 = Math.floor(a.seed * ms.length); a.nodes = [ms[i0], ms[(i0 + 1 + Math.floor(a.seed * 7)) % ms.length], ms[(i0 + 3) % ms.length]]; p = a.nodes[0]; hd = a.seed * 6; }
-      p = [p[0] + (hash(c.id, 8) - 0.5) * 0.8, p[1] + (hash(c.id, 9) - 0.5) * 0.8]; T.place(p[0], p[1], hd); T.root.position.y = hgt(p[0], p[1]); a.wait = 0.4 + a.seed * 3;
-      if (RM) { var q = { mood: 'happy', heading: hd }; if (a.jb) q.carry = a.jb.carry; if (e.role === 'bud') { q.mood = 'wave'; q.act = 'wave'; q.u = 0.5; } T.pose(q); }
-      world.add(T.root); actors.push(a); return a; }
-    // what a troll does next, when it stands free: a worker goes between the two spots of its workplace with the thing of its job; the others stroll
-    function routine(a) { var T = a.T, jb = a.jb, s = a.step++, done = function () { a.busy = false; a.wait = time + 0.5 + hash(a.id, s) * 1.5; };
-      a.busy = true;
-      if (jb) { var k = s % 6;
-        if (k === 0) { T.carry(jb.carry); T.goTo(a.A[0], a.A[1], { face: a.w.ry, done: done }); }
-        else if (k === 1 || k === 4) { if (jb.act === 'sit') { T.carry(null); T.sit({ warm: true }); a.busy = false; a.wait = time + 7 + a.seed * 4; } else T.play(jb.act, done); }
-        else if (k === 2) { if (jb.act !== 'sit' && jb.act !== 'dance') T.play(jb.act === 'nod' ? 'nod' : 'pickup', done); else done(); }
-        else if (k === 3) { T.stand(); T.carry(jb.carry2 || jb.carry); T.goTo(a.B[0], a.B[1], { face: a.w.ry + (a.seed - 0.5), done: done }); }
-        else { T.lookAt(cam.position.x, 2, cam.position.z); T.play(s % 12 === 5 ? 'wave' : 'nod', function () { T.lookAt(null); done(); }); }
-        return; }
-      var r = hash(a.id, s * 7 + 1), nd = a.nodes[(s + Math.floor(r * 3)) % a.nodes.length];
-      if (r < 0.62) { T.stand(); T.goTo(nd[0] + (hash(a.id, s) - 0.5) * 1.6, nd[1] + (hash(a.id, s + 5) - 0.5) * 1.6, { done: done }); }
-      else if (r < 0.74) { T.sit(); a.busy = false; a.wait = time + 5 + r * 5; }
-      else if (r < 0.9) { T.stand(); T.lookAt(cam.position.x, 2, cam.position.z); T.play(a.role === 'bud' || r < 0.8 ? 'wave' : 'hop', function () { T.lookAt(null); done(); }); }
-      else { T.stand(); T.play('dance', done); } }
+    // -- the trolls (task "village life") --
+    // The land is full of SEATS: a place where one troll does one thing (a role at a workplace, the yard of a house that was won, a game in a meadow, a walk on a
+    // footpath). Only the seats that the window shows are filled, the nearest first, up to the number of living trolls this device carries (CAP): so a close window
+    // is busy wherever it looks, and nothing is paid for what is not seen. A job seat takes a troll whose job it is (the card of the troll says the same); the
+    // other seats take whoever is free. A troll that the window left is put away (its model is kept for a while) and its seat is free again.
+    // What a troll does is a SCRIPT: a list of small steps (go, act, carry, sit, say a picture ...) that its seat writes anew for every round, a little different
+    // by the troll, the round and the day. Reduced motion: every troll stands still in a pose from the middle of its script.
+    var LV = [0.42, 0.46, 0.5, 0.54, 0.58], PS = 1.4, NIGHT = SKY === 'night', HOUR = o.hour != null ? +o.hour : new Date().getHours(), DAYN = Math.floor(Date.now() / 864e5) * 7 + (o.visit || 0);
+    var seats = [], byJob = {}, castAll = o.cast || [], castOf = {}, jobPtr = {}, restPtr = (o.visit || 0) * 3, bench = {}, benchL = [], CAP = 0, castT = 0, budSeat = null, budId = null, mark = null, markG = null, bubs = [], toys = [], castI = 0, boat = null, evT = 14, evN = 0, greetT = 0, frameN = 0, bal = null, launches = [], petsOn = [];
+    castAll.forEach(function (c) { castOf[c.id] = c; if (c.bud) budId = c.id; (byJob[c.job] || (byJob[c.job] = [])).push(c); });
+    if (!M.bub) { M.bub = sh.canvasTex(512, bubSheet); M.bubM = {}; }
+    function capNow() { return RM ? Math.min(CAST[Math.min(4, TIER)], 18) : CAST[Math.min(4, TIER)]; }
+    function Lw(w, lx, lz) { var s = SCALE[w.k]; return front(w, lz * s, lx * s); }
+    function rnd(a, n, k) { return hash(a.id + n * 31, (k || 0) * 13 + DAYN); }
+    function pick1(a, n, k, list) { return list[Math.floor(rnd(a, n, k) * list.length) % list.length]; }
+    function seat(x, z, s) { s.x = x; s.z = z; s.who = null; s.cool = 0; if (s.k == null) s.k = -1; seats.push(s); return s; }
+    function landLine(x0, z0, x1, z1) { for (var i = 1; i < 8; i++) if (landR(x0 + (x1 - x0) * i / 8, z0 + (z1 - z0) * i / 8) > 0.9) return false; return true; }
+    function homeOf(a, x, z) { var b = null, bd = 26, i; for (i = 0; i < houses.length; i += 1) { var hs = houses[(i + a.id) % houses.length], d = Math.hypot(hs.x - x, hs.z - z); if (d < bd && d > 5 && landLine(x, z, hs.x, hs.z)) { bd = d; b = hs; if (d < 14) break; } } return b; }
+    // the footpaths between the workplaces: a far walk goes along them (on its own side of the path)
+    var linkOf = {}; LINKS.forEach(function (l, n) { linkOf[l[0] + '|' + l[1]] = n; });
+    function nearW(x, z) { var b = -1, bd = 8.5, i; for (i = 0; i < WORK.length; i++) { var d = Math.hypot(WORK[i].f[0] - x, WORK[i].f[1] - z); if (d < bd) { bd = d; b = i; } } return b; }
+    function route(x0, z0, p) { if (Math.hypot(p[0] - x0, p[1] - z0) < 10) return [p]; var i = nearW(x0, z0), j = nearW(p[0], p[1]); if (i < 0 || j < 0 || i === j) return [p];
+      var prev = {}, q = [i], k, out = [], chain = []; prev[i] = -1;
+      while (q.length) { k = q.shift(); if (k === j) break; LINKS.forEach(function (l) { var m = l[0] === k ? l[1] : l[1] === k ? l[0] : -1; if (m >= 0 && prev[m] === undefined) { prev[m] = k; q.push(m); } }); }
+      if (prev[j] === undefined) return [p]; for (k = j; k !== i; k = prev[k]) chain.unshift([prev[k], k]);
+      chain.forEach(function (c) { var n = linkOf[c[0] + '|' + c[1]], fw = n != null, pts = pathSegs[fw ? n : linkOf[c[1] + '|' + c[0]]].pts, m, e;
+        for (m = 2; m < pts.length - 1; m += 3) { e = fw ? m : pts.length - 1 - m; var t = pts[Math.min(pts.length - 1, e + 1)], u = pts[Math.max(0, e - 1)], dx = t[0] - u[0], dz = t[1] - u[1], dl = Math.hypot(dx, dz) || 1, sd = fw ? 0.38 : -0.38; out.push([pts[e][0] - dz / dl * sd, pts[e][1] + dx / dl * sd]); } });
+      out.push(p); return out; }
+
+    // -- the scripts --
+    function carry(T, k) { T.carry(k); if (T.prop) T.prop.scale.setScalar(PS); }
+    function fin(a, tok) { if (a.tok === tok) a.ready = true; }
+    function say(a, k) { var i = BUB.indexOf(k); if (i < 0 || RM || !a.on) return; var m = M.bubM[k]; if (!m) { var t = M.bub.clone(); t.repeat.set(0.25, 0.25); t.offset.set((i % 4) * 0.25, 0.75 - Math.floor(i / 4) * 0.25); t.needsUpdate = true; m = M.bubM[k] = bendify(new THREE.SpriteMaterial({ map: t, depthWrite: false, depthTest: false }), 'bub'); }
+      var b = null; bubs.forEach(function (q) { if (q.a === a) b = q; }); if (!b) { if (bubs.length >= 10) return; b = { s: new THREE.Sprite(m), a: a }; b.s.renderOrder = 5; world.add(b.s); bubs.push(b); } b.s.material = m; b.t = time; }
+    function goStep(a, st, tok) { var T = a.T, p = st[1], o2 = st[2] || {}, pts, len = 0, i, px = T.x, pz = T.z; T.stand(); if (o2.carry !== undefined) carry(T, o2.carry);
+      pts = route(T.x, T.z, p); for (i = 0; i < pts.length; i++) { len += Math.hypot(pts[i][0] - px, pts[i][1] - pz); px = pts[i][0]; pz = pts[i][1]; }
+      a.cur = st; a.skip = !!o2.skip; a.goEnd = p; a.goFace = o2.face; a.until = time + len / ((o2.run ? 2.4 : 1.2) * a.sc) * 1.6 + 4;
+      T.path(pts, false, !!o2.run, function () { if (a.tok !== tok) return; a.skip = false; if (o2.face != null) T.turnTo(o2.face, function () { fin(a, tok); }); else fin(a, tok); }); }
+    function run(a) { var T = a.T, st, n = 0;
+      while (n++ < 14) {
+        if (a.intr && a.intr.length) st = a.intr.shift(); else { if (!a.sp || a.pc >= a.sp.length) { a.sp = a.seat.gen(a, a.n++) || [['wait', 3]]; a.pc = 0; } st = a.sp[a.pc++]; }
+        if (!st) continue; var op = st[0], x = st[1], tok = ++a.tok; a.cur = null; a.op = op;
+        if (op === 'go') { goStep(a, st, tok); return; }
+        if (op === 'act') { T.play(x, function () { fin(a, tok); }); a.until = time + (Troll3D.DUR[x] || 1) + 0.6; return; }
+        if (op === 'wait') { a.until = time + x; return; }
+        if (op === 'sit') { T.sit({ warm: !!st[2] }); a.until = time + x; return; }
+        if (op === 'lie') { T.lie(); a.until = time + x; return; }
+        if (op === 'sleep') { T.sleep(); a.until = time + x; return; }
+        if (op === 'face') { T.turnTo(typeof x === 'number' ? x : Math.atan2(x[0] - T.x, x[1] - T.z), function () { fin(a, tok); }); a.until = time + 1.6; return; }
+        if (op === 'hide') { a.hid = true; T.root.visible = false; a.until = time + x; return; }
+        if (op === 'ride') { a.ride = { w: x, g: st[3] || 0 }; T.stop(); T.sit(); a.until = time + st[2]; return; }
+        if (op === 'sync') { a.until = Math.ceil((time - st[2] + 0.25) / x) * x + st[2]; return; }
+        if (op === 'follow') { var b = x.who; if (b && b.on) { T.stand(); T.follow(b.T); a.until = time + st[2]; return; } continue; }
+        if (op === 'end') { a.done = true; a.until = time + 99; return; }
+        if (op === 'stand') T.stand(); else if (op === 'stop') T.stop(); else if (op === 'carry') carry(T, x); else if (op === 'say') say(a, x); else if (op === 'at') { T.stop(); T.place(x[0], x[1], st[2]); }
+        else if (op === 'y') a.yOff = x; else if (op === 'show') { a.hid = false; T.root.visible = a.on; } else if (op === 'off') { a.ride = null; T.stand(); }
+        else if (op === 'look') T.lookAt(x === 'cam' ? { x: cam.position.x, y: 2, z: cam.position.z } : null); else if (op === 'fx') x(a);
+      } a.until = time + 0.5; }
+    // something happens to a troll in the middle of its script (a greeting, a tap, "show me"): these steps first; then the step it was in again, or the script anew
+    function hard(a) { return a.hid || a.yOff > 0 || !!a.ride; }
+    function interrupt(a, steps, redo) { var T = a.T, cur = a.cur; if (hard(a)) { a.ride = null; a.yOff = 0; a.hid = false; var p = a.seat.p0 || [a.seat.x, a.seat.z]; T.place(p[0], p[1]); redo = false; }
+      T.stop(); T.stand(); a.tok++; a.skip = false; a.intr = steps.slice(); if (redo && cur) a.intr.push(cur); else { a.sp = null; } a.until = 0; a.ready = true; }
+    function rmPose(a) { var sp = a.seat.gen(a, a.n) || [], i, q = { mood: 'happy' }, T = a.T, st, pl = false;
+      for (i = 0; i < sp.length; i++) { st = sp[i]; if ((st[0] === 'go' || st[0] === 'at') && !pl) { pl = true; T.place(st[1][0], st[1][1], st[0] === 'at' ? st[2] : st[2] && st[2].face != null ? st[2].face : undefined); } else if (st[0] === 'carry' && st[1] && !q.carry) q.carry = st[1]; else if (st[0] === 'act') { q.act = st[1]; q.u = 0.5; break; } else if (st[0] === 'sit') { q.sit = 1; break; } else if (st[0] === 'lie' || st[0] === 'sleep') { q.lie = 1; break; } }
+      q.heading = T.heading; T.root.position.y = hgt(T.x, T.z); T.pose(q); }
+
+    // -- the seats of a workplace: every role is a cycle of several steps with the things of the work --
+    function workSeats(w) { var k = w.k, tb = w.ry + PI, out = w.ry, R = [];
+      function p(lx, lz) { return Lw(w, lx, lz); }
+      // a troll at work is seen from its side, never from its back: it stands beside the thing (on the side that is away from the building, a little behind it)
+      function by(tx, tz, d, side, o2) { var P = p(tx, tz), c1, c2, s; d = d || 0.95; c1 = [P[0] + d, P[1] - 0.3 * d]; c2 = [P[0] - d, P[1] - 0.3 * d]; s = side ? (side > 0 ? c1 : c2) : Math.hypot(c1[0] - w.x, c1[1] - w.z) > Math.hypot(c2[0] - w.x, c2[1] - w.z) ? c1 : c2; o2 = o2 || {}; o2.face = Math.atan2(P[0] - s[0], P[1] - s[1]); return ['go', s, o2]; }
+      function to(lx, lz, tx, tz, o2) { var a = p(lx, lz), q = p(tx, tz); o2 = o2 || {}; o2.face = Math.atan2(q[0] - a[0], q[1] - a[1]); return ['go', a, o2]; }
+      function stand(lx, lz, h) { return ['go', p(lx, lz), { face: h == null ? out * 0.5 : h }]; }
+      function act(n) { return ['act', n]; } function car(n) { return ['carry', n]; } function sy(n) { return ['say', n]; } function wt(s) { return ['wait', s]; }
+      var hi = [['look', 'cam'], act('wave'), ['look', null]];
+      function role(first, gen, o2) { o2 = o2 || {}; o2.gen = gen; o2.kind = 'work'; o2.k = w.i; o2.pri = o2.v ? 2 : 1; o2.p0 = first[1]; o2.h0 = first[2] && first[2].face != null ? first[2].face : out; R.push(o2); }
+      // a delivery to another workplace (only when it is open): the thing in the hands, the walk along the footpaths, the handing over, a picture, a wave
+      function bring(k2, tx, tz, prop, icon, d) { var w2 = WORK[k2]; if (!w2 || !w2.open) return null; var P = Lw(w2, tx, tz), s; d = d || 1.0; s = [P[0] + (P[0] > w2.x ? d : -d), P[1] - 0.3 * d]; return [car(prop), ['go', s, { face: Math.atan2(P[0] - s[0], P[1] - s[1]) }], act('give'), car(null), sy(icon)].concat(hi); }
+      function bed(a, n, j) { return [-0.8, 0.8][Math.floor(rnd(a, n, j) * 2) % 2]; }
+      function ring(i0) { return function (a, n) { var st = [], i; for (i = 0; i <= 8; i++) { var an = (i0 + i) * PI / 4; st.push(['go', p(Math.sin(an) * 3.0, Math.cos(an) * 3.0), { run: true }]); } st.push(['face', 0], act('cheer'), wt(1.5)); return st; }; }
+      if (k === 'camp') { var F = p(1.45, 0.9), fs = function (dx, dz) { return ['go', [F[0] + dx, F[1] + dz], { face: Math.atan2(-dx, -dz) }]; };
+        role(by(-1.6, 1.3), function () { return [by(-1.6, 1.3), car('axe'), act('chop'), act('chop'), act('wipe'), car('stick'), fs(-1.15, 0.35), act('give'), car(null), sy('fire'), wt(1.5)]; });
+        role(fs(1.3, -0.3), function (a, n) { return NIGHT && n % 2 ? [fs(1.5, 0.3), ['sleep', 16], ['stand'], act('yawn')] : [fs(1.3, -0.3), car('stick'), ['sit', 6, true], sy(n % 2 ? 'note' : 'loaf'), ['sit', 3, true], ['stand'], car(null), act('stretch'), wt(1)]; });
+        role(fs(0.45, -1.25), function () { return [fs(0.45, -1.25), ['sit', 3, true], sy('note'), ['sit', 3, true], sy('note'), ['stand'], act('sway'), act('clap')]; }, { v: 1 });
+        role(fs(-0.6, 1.25), function () { return [fs(-0.6, 1.25), ['sleep', 20], ['stand'], act('yawn')]; }, { v: 1, when: 'night' });
+      } else if (k === 'garden') {
+        role(by(-1.9, 0.6), function (a, n) { var b1 = bed(a, n, 1); return [by(-1.9, 0.6), act('pickup'), car('can'), by(-0.8, 0.75, 1.0, -1), act('water'), act('water'), by(0, 1.15, 0.9), act('water'), car(null), act('wipe')]; });
+        role(by(0.8, 0.8), function (a, n) { var b1 = bed(a, n, 3), d = bring(6, 1.9, 1.0, 'basket', 'apple') || bring(0, 1.45, 0.9, 'basket', 'carrot', 1.4); return [by(0.8, 0.8, 1.0, 1), act('pull'), car('carrot'), sy('carrot'), act('proud'), by(1.95, -0.7, 1.0), car('basket')].concat(n % 2 && d ? d : [act('nod'), car(null)]); });
+      } else if (k === 'bakery') {
+        role(by(1.9, 1.5), function () { return [by(1.9, 1.5), act('knead'), act('knead'), car('dough'), by(-2.1, 1.6), act('give'), car(null), wt(1.2), act('wipe'), act('pickup'), car('loaf'), sy('loaf'), by(1.9, 1.5), act('give'), car(null)]; });
+        role(by(1.9, 1.5, 1.6), function (a, n) { var d = (n % 2 ? bring(6, -0.75, 1.3, 'loaf', 'loaf') : null) || bring(0, 1.45, 0.9, 'loaf', 'heart', 1.4); return [by(1.9, 1.5, 0.95, -1), act('pickup')].concat(d || [car('loaf'), ['face', 0], act('proud'), car(null)]); });
+      } else if (k === 'fountain') {
+        role(by(0, 0, 2.8, -1), function () { return [by(0, 0, 2.8, -1), act('splash'), sy('drop'), act('jump'), act('splash'), wt(1)]; });
+        role(by(0, 0, 2.8, 1), function () { var d = bring(1, -1.9, 0.6, 'bucket', 'drop'); return [by(0, 0, 2.8, 1), act('pickup')].concat(d || [car('bucket'), ['face', 0], act('nod'), car(null)]); });
+        role(['go', p(0, 3.0)], ring(0), { v: 1, when: 'day' }); role(['go', p(-3.0, 0)], ring(6), { v: 1, when: 'day' });
+        role(stand(-1.5, 1.85), function () { return [stand(-1.5, 1.85, out), ['at', p(-1.5, 1.25), out], ['y', 0.3], ['sit', 8], sy('sun'), ['sit', 3], ['y', 0], ['stand'], ['at', p(-1.5, 1.85), out], act('stretch')]; }, { v: 1 });
+        if (HOUR >= 16 || SKY !== 'day') [-1.3, 0, 1.3].forEach(function (dx, i) { role(stand(dx, 3.6 + (i % 2) * 0.5), function (a, n) { return [stand(dx, 3.6 + (i % 2) * 0.5, (i - 1) * -0.4), act('dance'), sy('note'), n % 2 ? act('clap') : act('sway')]; }, { v: 1 }); });   // a dance in the square, towards evening
+      } else if (k === 'workshop') {
+        role(by(-0.3, 1.85), function (a, n) { var hb = nextH && n % 3 === 2 && Math.hypot(nextH.x - w.x, nextH.z - w.z) < 40 && landLine(w.f[0], w.f[1], nextH.x, nextH.z), f = hb ? [nextH.x + 2.1, nextH.z + 0.6] : null;
+          return [by(-0.3, 1.85), car('saw'), act('saw'), act('saw'), act('wipe'), car('plank')].concat(hb ? [['go', f, { face: -PI / 2 - 0.3 }], act('give'), car('hammer'), act('hammer'), act('hammer'), car(null), sy('star')] : [by(2.9, 1.9, 1.15), act('give'), car('hammer'), act('hammer'), act('hammer'), car(null), sy('star')]); });
+        role(by(1.7, 1.0), function () { return [by(1.7, 1.0), car('hammer'), act('hammer'), act('hammer'), act('nod'), car(null), by(-1.75, 1.2), act('pickup'), car('plank'), by(-0.3, 1.85, 0.95, -1), act('give'), car(null), act('wipe')]; });
+      } else if (k === 'school') {
+        role(by(-1.9, 1.6), function (a, n) { return [by(-1.9, 1.6), act('write'), act('write'), ['face', out * 0.5], sy(pick1(a, n, 1, ['star', 'n3', 'sun', 'flower'])), act('talk'), wt(1)]; });
+        role(to(0, 1.8, 0, 0), function () { return [to(0, 1.8, 0, 0), act('door'), car('books'), by(-1.9, 1.6, 1.7), act('give'), car(null)].concat(hi); });
+        role(stand(0.6, 3.0), function (a) { return [stand(0.6 + (a.seed - 0.5), 3.0, -0.5), car('book'), act('read'), act('nod'), sy('star'), car(null), act('clap'), ['sit', 4], ['stand']]; }, { v: 1 });
+      } else if (k === 'market') {
+        role(['go', p(0, -0.62), { face: out }], function (a, n) { return [['at', p(0, -0.62), out], act('weigh'), act('give'), sy(pick1(a, n, 1, ['apple', 'carrot', 'loaf']))].concat(hi, [wt(1.5)]); });
+        role(by(1.9, 1.0), function () { return [by(1.9, 1.0), act('pickup'), car('basket'), by(-1.9, 0.9), act('give'), car(null), act('nod'), wt(1)]; });
+        role(to(0.7, 1.6, 0.7, 0.2), function (a, n) { var hm = homeOf(a, w.x, w.z); return [to(0.7, 1.6, 0.7, 0.2), sy(pick1(a, n, 2, ['apple', 'carrot', 'loaf'])), act('give'), act('pickup'), car('basket'), ['face', 0], act('wave')].concat(hm ? [['go', front(hm, 1.5), { skip: a.c.lv < 3, face: hm.ry + PI }], act('door'), ['hide', 1], ['end']] : [['go', p(0.7 + (a.seed - 0.5) * 3, 3.4), {}], car(null), wt(2)]); }, { v: 1 });
+      } else if (k === 'mill') {
+        role(by(1.7, 1.05), function (a, n) { var d = n % 2 ? bring(2, 1.9, 1.5, 'flour', 'loaf') : null; return [by(1.7, 1.05), act('pickup'), car('sack'), to(0, 1.9, 0, 0), act('door'), ['hide', 1.6], car('flour'), ['show'], ['face', out]].concat(d || [by(-1.7, 1.0), act('give'), car(null), act('wipe')]); });
+        role(by(-1.7, 1.0), function () { return [by(-1.7, 1.0), act('pickup'), car('flour'), ['face', 0], act('proud'), by(1.7, 1.05), act('give'), car(null), act('wipe'), wt(1)]; });
+      } else if (k === 'light') {
+        role(to(0, 1.7, 0, 0), function () { var top = p(0, 0.62), dn = p(0, 1.7); return [to(0, 1.7, 0, 0), act('door'), ['hide', 1.2], ['at', top, out * 0.5], ['y', 3.42 * SCALE.light], ['show'], car('spyglass'), act('spy'), sy('fish'), act('wave'), act('spy'), car(null), ['hide', 1], ['at', dn, out], ['y', 0], ['show'], act('stretch'), wt(2)]; });
+        role(stand(1.5, 2.3), function () { return [stand(1.5, 2.3)].concat(hi, [car(NIGHT ? 'lantern' : 'bucket'), stand(-1.5, 2.3), act('nod'), car(null), wt(1.5)]); }, { v: 1 });
+      } else if (k === 'wheel') {
+        [0, 4].forEach(function (g) { role(stand(g ? 0.5 : -0.2, 1.45), function () { return [to(g ? 0.5 : -0.2, 1.45, 0, 0), act('hop'), ['ride', w, 11, g], ['off'], ['at', p(g ? 0.5 : -0.2, 1.45), out], act('cheer'), sy('star'), wt(1)]; }, { v: 1 }); });
+        role(stand(-1.6, 2.4), function () { return [stand(-1.6, 2.4, 0.5), act('clap'), act('cheer')].concat(hi, [wt(1.5)]); });
+        role(stand(1.5, 1.9), function () { return [stand(1.5, 1.9, out * 0.5), car('ticket'), act('give'), car(null), act('wave'), wt(2)]; });
+      } else if (k === 'castle') {
+        role(stand(-2.3, 2.4), function () { return [car('flag'), stand(-2.3, 2.4, 0), act('salute'), stand(2.3, 2.4, 0), act('salute'), act('march')]; });
+        role(stand(0.95, 1.6), function () { return [stand(0.95, 1.6, 0), act('salute'), wt(2.5), act('march'), ['look', 'cam'], wt(2), ['look', null]]; });
+      } else if (k === 'rocket') {
+        role(by(0, 0, 1.55, 1), function (a, n) { var st = [by(0, 0, 1.55, 1), car('wrench'), act('twist'), act('twist'), act('wipe'), car(null)]; return n % 2 === 1 ? st.concat([by(0, 0, 2.7, 1), sy('n3'), wt(1), sy('n2'), wt(1), sy('n1'), wt(1), ['fx', function () { launch(w); }], act('cheer'), act('clap'), wt(5)]) : st.concat([act('nod')]); });
+        role(by(1.35, 0.5), function () { return [by(1.35, 0.5), act('pickup'), car('bucket'), by(0, 0, 1.55, -1), act('give'), car(null), act('nod'), wt(1)]; });
+      }
+      R.forEach(function (r) { seat(r.p0[0], r.p0[1], r); }); }
+    // the yard of a house that was won: somebody lives there
+    function homeSeat(hs, i) { var f = front(hs, 1.75), out = hs.ry;
+      seat(f[0], f[1], { kind: 'home', pri: 2, p0: f, h0: out, gen: function (a, n) { var r = Math.floor(rnd(a, n, i) * 7), side = front(hs, 1.9, 1.3);
+        if (NIGHT) return n % 2 ? [['go', front(hs, 1.3), { face: out }], ['carry', 'lantern'], ['sit', 9], ['say', 'star'], ['sit', 4], ['stand']] : [['go', side, {}], ['lie', 10], ['say', 'star'], ['lie', 3], ['stand']];
+        if (r === 0) return [['go', f, { face: out + 0.6 }], ['carry', 'broom'], ['act', 'sweep'], ['go', front(hs, 1.9, -0.9), { face: out - 0.5 }], ['act', 'sweep'], ['carry', null], ['act', 'wipe']];
+        if (r === 1) return [['carry', 'can'], ['go', side, { face: out + PI }], ['act', 'water'], ['say', 'flower'], ['carry', null], ['wait', 1]];
+        if (r === 2 && hs.ln) return [['carry', 'cloth'], ['go', [hs.ln[0], hs.ln[1] - 0.55], { face: 0 }], ['act', 'hang'], ['act', 'hang'], ['carry', null], ['act', 'nod']];
+        if (r === 3) return [['go', front(hs, 1.3), { face: out }], ['sit', 7], ['say', pick1(a, n, 2, ['sun', 'note', 'flower'])], ['sit', 3], ['stand']];
+        if (r === 4) return [['at', front(hs, 1.2), out], ['hide', 1.4], ['show'], ['act', 'door'], ['go', f, { face: out }], ['act', 'stretch'], ['look', 'cam'], ['act', 'wave'], ['look', null]];
+        if (r === 5 && hs.nb) return [['go', front(hs.nb, 2.4, 0.5), { face: hs.nb.ry + PI, skip: a.c.lv < 3 }], ['act', 'wave'], ['act', 'talk'], ['say', 'heart'], ['go', f, {}]];
+        return [['go', f, { face: out }], ['look', 'cam'], ['act', pick1(a, n, 3, ['wave', 'hop', 'dance'])], ['look', null], ['wait', 2]]; } }); }
+    // games and rest in the meadows and at the ponds
+    function ballMake() { var ac = new Toy.Acc(); ac.add(Toy.sph(0.2, 12, 10), null, '#ff5a8a', NA); ac.add(new THREE.TorusGeometry(0.202, 0.025, 5, 16), TR(0, 0, 0, 0, 1, 1, 1, PI / 2), '#ffffff', NA); var m = new THREE.Mesh(ac.geom(false), M.toy); m.castShadow = true; m.frustumCulled = false; m.visible = false; world.add(m); return m; }
+    function playSeats() { var ms = MEADOW.filter(function (m) { return inLand(m[0], m[1]); });
+      ms.forEach(function (m, i) { var kind = Math.floor(hash(i, DAYN * 3 + 1) * 4) % 4, x = m[0], z = m[1], A = [x - 1.6, z], B = [x + 1.6, z], sA, sB;
+        if (kind === 0 || NIGHT) seat(x, z, { kind: 'play', pri: 3, gen: function (a, n) { return [['go', [x + (rnd(a, n, 1) - 0.5) * 2.4, z + (rnd(a, n, 2) - 0.5) * 2.4], { skip: !NIGHT }], ['lie', 9], ['say', NIGHT ? 'star' : 'sun'], ['lie', 4], ['stand'], ['act', 'stretch']]; } });
+        else if (kind === 1) { var per = 2.2, toy = { m: null, a: A, b: B, per: per };   // a ball goes between two
+          sA = seat(A[0], A[1], { kind: 'play', pri: 3, p0: A, h0: PI / 2, gen: function () { return [['go', A, { face: PI / 2 }], ['sync', per * 2, -0.45], ['act', 'throw'], ['sync', per * 2, per - 0.35], ['act', 'catch']]; } });
+          sB = seat(B[0], B[1], { kind: 'play', pri: 3, p0: B, h0: -PI / 2, gen: function () { return [['go', B, { face: -PI / 2 }], ['sync', per * 2, per - 0.45], ['act', 'throw'], ['sync', per * 2, -0.35], ['act', 'catch']]; } }); toy.sa = sA; toy.sb = sB; toys.push(toy); }
+        else if (kind === 2) {   // tag: one runs, one runs after it
+          sA = seat(x, z, { kind: 'play', pri: 3, gen: function (a, n) { var st = [], j; for (j = 0; j < 4; j++) { var an = rnd(a, n, j) * 6.3, px = x + Math.cos(an) * 3, pz = z + Math.sin(an) * 3; if (inLand(px, pz)) st.push(['go', [px, pz], { run: true }]); } st.push(['act', 'cheer'], ['wait', 1.5]); return st; } });
+          seat(x + 1.5, z + 1, { kind: 'play', pri: 3, gen: function (a, n) { return sA.who ? [['follow', sA, 9], ['stop'], ['act', 'hop'], ['say', 'hi'], ['wait', 1]] : [['go', [x + 1.5, z + 1], {}], ['look', 'cam'], ['act', 'wave'], ['look', null], ['wait', 3]]; } }); }
+        else {   // two talk, with pictures
+          seat(A[0] + 0.85, z, { kind: 'play', pri: 3, p0: [x - 0.75, z], h0: PI / 2, gen: function (a, n) { return [['go', [x - 0.75, z], { face: PI / 2 }], ['act', 'talk'], ['say', pick1(a, n, 1, ['sun', 'fish', 'flower', 'apple', 'ball'])], ['wait', 2.4], n % 3 === 2 ? ['act', 'five'] : ['act', 'nod']]; } });
+          seat(B[0] - 0.85, z, { kind: 'play', pri: 3, p0: [x + 0.75, z], h0: -PI / 2, gen: function (a, n) { return [['go', [x + 0.75, z], { face: -PI / 2 }], ['wait', 2.4], ['act', 'talk'], ['say', pick1(a, n, 2, ['heart', 'star', 'note', 'loaf', 'carrot'])], n % 3 === 2 ? ['act', 'five'] : ['act', 'nod']]; } }); } });
+      ponds.forEach(function (pd, i) { var AN = [-1.2, -1.9, 0.1, 3.0, -0.5, -2.6, 0.6, 2.5], j, px, pz; for (j = 0; j < 8; j++) { px = pd.x + Math.cos(AN[j]) * (pd.r * 1.25 + 0.5); pz = pd.z + Math.sin(AN[j]) * (pd.r * 1.25 + 0.5); if (inLand(px, pz) && free(px, pz, 0.3)) break; } if (j === 8) return;
+        seat(px, pz, { kind: 'play', pri: 3, p0: [px, pz], gen: function (a, n) { var got = rnd(a, n, 4) < 0.45; return [['go', [px, pz], { face: Math.atan2(pd.x - px, pd.z - pz) }], ['carry', 'fishrod'], ['wait', 5], ['act', 'tug']].concat(got ? [['carry', 'fish'], ['say', 'fish'], ['act', 'cheer'], ['carry', null]] : [['wait', 2], ['act', 'tug'], ['carry', null], ['act', 'oops']]); } }); }); }
+    var LPROP = [['basket', 'carrot'], ['loaf', 'stick'], ['bucket', 'loaf'], ['carrot', 'bucket'], ['plank', 'bucket'], ['books', 'book'], ['basket', 'basket'], ['flour', 'sack'], ['fish', 'bucket'], ['ticket', 'sack'], ['flag', 'basket'], ['wrench', 'flag'], ['book', 'flour']];
+    function seatsMake() { var i, j;
+      WORK.forEach(function (w) { if (w.open) workSeats(w); });
+      houses.forEach(function (hs, n) { if (hash(n, 41) < 0.62) { if (hash(n, 43) < 0.5) { var ln = front(hs, 0.5, 2.15); if (inLand(ln[0], ln[1])) hs.ln = ln; } homeSeat(hs, n); } });
+      playSeats();
+      // somebody on every footpath between two open workplaces, bringing something (by night: with a lantern)
+      LINKS.forEach(function (l, n) { var wa = WORK[l[0]], wb = WORK[l[1]]; if (!wa.open || !wb.open) return; var pts = pathSegs[n].pts, mid = pts[pts.length >> 1], pr = LPROP[n] || ['basket', 'basket'];
+        seat(mid[0], mid[1], { kind: 'walk', pri: 2, p0: mid, gen: function (a, n2) { var fw = (n2 + n) % 2 === 0, w2 = fw ? wb : wa; return [['carry', NIGHT ? 'lantern' : pr[fw ? 0 : 1]], ['go', [w2.f[0] + (a.seed - 0.5) * 2.4, w2.f[1] + 0.9], { skip: !NIGHT && a.c.lv < 2, face: w2.ry + PI }], ['act', 'give'], ['carry', null], ['say', n2 % 2 ? 'heart' : 'star'], ['look', 'cam'], ['act', 'wave'], ['look', null], ['wait', 1.5]]; } }); });
+      // the companion lives at the camp
+      var c0 = WORK[0], bn = [front(c0, 4.6, -1.7), front(c0, 5.2, 1.2), front(c0, 3.7, -3.2)];
+      budSeat = seat(bn[0][0], bn[0][1], { kind: 'bud', pri: 0, pin: 1, id: function () { return budId; }, p0: bn[0], h0: 0.2, gen: function (a, n) { var nd = bn[(n + Math.floor(rnd(a, n, 1) * 3)) % 3], r = rnd(a, n, 2);
+        return [['go', nd, { skip: r > 0.6 }]].concat(r < 0.3 ? [['look', 'cam'], ['act', 'wave'], ['look', null]] : r < 0.5 ? [['sit', 5], ['say', 'heart'], ['stand']] : r < 0.7 ? [['act', 'dance']] : r < 0.85 ? [['look', 'cam'], ['act', 'hop'], ['say', 'hi'], ['look', null]] : [['act', 'stretch'], ['wait', 2]]); } });
+      // the newest troll is welcomed at the camp, in the first half minute of a visit
+      var nw = o.newest != null && o.newest !== budId && castAll.length >= 3 && castOf[o.newest] ? o.newest : null;
+      if (nw != null && !RM) { var wc = Lw(c0, -0.4, 4.4), stroll = function (a, n) { return [['go', [wc[0] + (rnd(a, n, 1) - 0.5) * 5, wc[1] + (rnd(a, n, 2) - 0.2) * 3], {}], ['look', 'cam'], ['act', pick1(a, n, 3, ['wave', 'hop', 'nod'])], ['look', null], ['wait', 2]]; };
+        seat(wc[0], wc[1], { kind: 'guest', pri: 0, pin: 1, until: 30, id: nw, p0: wc, h0: c0.ry, gen: function (a, n) { return time > 34 ? stroll(a, n) : [['go', wc, { face: c0.ry }], ['act', 'proud'], ['look', 'cam'], ['act', 'wave'], ['look', null], ['act', 'cheer'], ['wait', 1]]; } });
+        [-1.5, 1.5].forEach(function (dx, q) { var gp = [wc[0] + dx, wc[1] + 0.9]; seat(gp[0], gp[1], { kind: 'guest', pri: 0, pin: 1, until: 26, p0: gp, gen: function (a, n) { return time > 34 ? stroll(a, n) : [['go', gp, { face: Math.atan2(wc[0] - gp[0], wc[1] - gp[1]) }], ['act', 'clap'], ['say', q ? 'heart' : 'star'], ['act', 'cheer'], ['act', n % 2 ? 'five' : 'wave'], ['wait', 0.6]]; } }); }); }
+      // a parade to a workplace that opened since the last visit of this device
+      if (o.parade && NOPEN >= 2 && !RM) { var wn = WORK[NOPEN - 1], ln = -1; LINKS.forEach(function (l, n) { if ((l[0] === wn.i && WORK[l[1]].open) || (l[1] === wn.i && WORK[l[0]].open)) ln = ln < 0 ? n : ln; });
+        if (ln >= 0) { var pp = pathSegs[ln].pts, rev = LINKS[ln][0] === wn.i; for (i = 0; i < 4; i++) (function (q) { var e = Math.min(pp.length - 1, 4 + q * 3), st0 = pp[rev ? pp.length - 1 - e : e], spot = [wn.f[0] + (q - 1.5) * 1.3, wn.f[1] + 1.2];
+          seat(st0[0], st0[1], { kind: 'guest', pri: 0, pin: 1, until: 20, p0: st0, gen: function (a, n) { return n > a.n0 ? [['go', [spot[0] + (rnd(a, n, 1) - 0.5) * 2, spot[1] + rnd(a, n, 2) * 1.5], {}], ['act', pick1(a, n, 3, ['cheer', 'clap', 'dance'])], ['say', 'star'], ['wait', 1.5]] : [['carry', 'flag'], ['go', spot, { face: wn.ry + PI }], ['act', 'cheer'], ['say', 'star'], ['act', 'clap'], ['carry', null]]; } }); })(i); } }
+      // the neighbour of every house (for a visit), and a washing line beside some houses
+      for (i = 0; i < houses.length; i++) { var h1 = houses[i], bd = 7.5; for (j = 0; j < houses.length; j++) if (j !== i) { var d = Math.hypot(houses[j].x - h1.x, houses[j].z - h1.z); if (d < bd && d > 2.5) { bd = d; h1.nb = houses[j]; } } }
+    }
+
+    // -- who is out: the seats the window shows are filled, the trolls it left are put away --
+    function actorOf(id) { for (var i = 0; i < actors.length; i++) if (actors[i].id === id) return actors[i]; return null; }
+    function rigOf(c, sc) { var T = bench[c.id]; if (T) { delete bench[c.id]; benchL.splice(benchL.indexOf(c.id), 1); return T; }
+      T = Troll3D.create(o.specOf(c.id), { look: M.look, scale: sc }); T.cam = cam; T.mesh.castShadow = true; T.mesh.frustumCulled = false; if (T.blob) { bendify(T.blob.material, 'blob'); T.blob.material.color.set('rgb(' + PAL.blob + ')'); } if (T.cards) bendify(T.cards.mat, 'card'); T.avoid = avoid; T.onDirty = function () { dirty = true; }; st.rigs++; return T; }
+    function actorNew(s, c) { var sc = LV[Math.max(0, Math.min(4, (c.lv || 1) - 1))] * (c.id === budId ? 1.08 : 1), T = rigOf(c, sc), n0 = Math.floor(hash(c.id, DAYN) * 5), p = s.p0 || [s.x, s.z];
+      var a = { id: c.id, c: c, T: T, seat: s, role: s.kind === 'bud' ? 'bud' : s.kind, sc: sc, on: true, n: n0, n0: n0, pc: 0, sp: null, ready: true, until: 0, intr: null, seed: hash(c.id, 3), yOff: 0, hid: false, farT: 0, greetT: time + 4, lookT: time + 3 + hash(c.id, 5) * 6, tok: 0, op: '' };
+      s.who = a; T.stop(); T.stand(); carry(T, null); T.lookAt(null); T.root.visible = true; T.place(p[0] + (hash(c.id, 8) - 0.5) * 0.5, p[1] + (hash(c.id, 9) - 0.5) * 0.5, s.h0 == null ? a.seed * 6 : s.h0); T.root.position.y = hgt(T.x, T.z); world.add(T.root); actors.push(a); if (RM || TIER >= 4) rmPose(a); dirty = true; return a; }
+    function retire(a) { var i = actors.indexOf(a); if (i >= 0) actors.splice(i, 1); if (a.seat.who === a) { a.seat.who = null; a.seat.cool = RM ? 0 : time + 1.5; } a.T.stop(); a.T.carry(null); a.T.lookAt(null); a.T.root.visible = false; if (a.T.root.parent) a.T.root.parent.remove(a.T.root); if (mark && mark.a === a) markOff(); bubs.forEach(function (b) { if (b.a === a) b.t = -9; }); petsOn = petsOn.filter(function (q) { if (q.a !== a) return true; if (q.p.root.parent) q.p.root.parent.remove(q.p.root); try { q.p.dispose(); } catch (e) {} return false; });
+      bench[a.id] = a.T; benchL.push(a.id); while (benchL.length > 8) { var old = benchL.shift(), T = bench[old]; delete bench[old]; try { T.onDirty = null; T.dispose(); } catch (e) {} } dirty = true; }
+    function whoFor(s) { var i, c, l;
+      if (s.id != null) { c = castOf[typeof s.id === 'function' ? s.id() : s.id]; return c && !actorOf(c.id) ? c : null; }
+      if (s.kind === 'work' && !s.v) { l = byJob[s.k] || []; for (i = 0; i < l.length; i++) { c = l[((jobPtr[s.k] || 0) + i) % l.length]; if (c.id !== budId && !actorOf(c.id)) { jobPtr[s.k] = (jobPtr[s.k] || 0) + i + 1; return c; } } return null; }
+      for (i = 0; i < castAll.length; i++) { c = castAll[(restPtr + i) % castAll.length]; if (c.id !== budId && !actorOf(c.id)) { restPtr += i + 1; return c; } } return null; }
+    function active(s) { return (!s.when || s.when === (NIGHT ? 'night' : 'day')) && (s.until == null || time < s.until) && time >= s.cool && !s.tmp; }
+    function fill(nMax) { if (HIDEA) return false; var fx = CX, fz = CZ - 5 * D / D0, c = [], i, made = 0;
+      for (i = 0; i < seats.length; i++) { var s = seats[i]; if (!s.who && active(s) && (s.pin || near(s.x, s.z, 1))) { s.sc = s.pri * 5 + Math.hypot(s.x - fx, s.z - fz) + (NIGHT && s.kind === 'work' && s.k > 0 ? 6 : 0); c.push(s); } }
+      c.sort(function (p, q) { return p.sc - q.sc; });
+      for (i = 0; i < c.length && made < nMax && actors.length < CAP; i++) { var w = whoFor(c[i]); if (w) { actorNew(c[i], w); made++; } }
+      return made >= nMax && actors.length < CAP; }
+    function casting() { CAP = capNow(); while (actors.length > CAP) { var fa = null, fd = -1; actors.forEach(function (b) { if (b.role === 'bud') return; var d = Math.hypot(b.T.x - CX, b.T.z - CZ + 4); if (d > fd) { fd = d; fa = b; } }); if (!fa) break; retire(fa); }
+      actors.slice().forEach(function (a) { if (a.role === 'bud' || (a.pin && time < a.pin) || (a.seat.pin && a.seat.until != null && time < a.seat.until + 8)) return; var far = !near(a.T.x, a.T.z, 9); if (a.done || (far && (a.farT += 1) > 5)) retire(a); else if (!far) a.farT = 0; });
+      fill(1); petsCast(); }
+    // -- the pets walk with their trolls: the animals of the companion, and of the nearest other trolls that have one (three animals at most) --
+    function petsCast() { if (!window.Pets || !o.petsOf || RM || TIER >= 3 || HIDEA) return; if (petsOn.length >= 3) return; var best = null, bd = 1e9;
+      actors.forEach(function (a) { if (a.petT || !a.on || hard(a)) return; var d = a.role === 'bud' ? -1 : Math.hypot(a.T.x - CX, a.T.z - (CZ - 4)); if (d < bd) { bd = d; best = a; } });
+      if (!best || bd > 14) return; best.petT = 1; var l = o.petsOf(best.id) || []; if (!l.length) return;
+      try { if (!M.petLook) { M.petLook = Pets.Look(); ['mat', 'still', 'out'].forEach(function (k) { if (M.petLook[k]) bendify(M.petLook[k], 'pet' + k); }); M.petLook.set(PAL); }
+        var d0 = l[0], p = Pets.create(d0.kind, { variant: d0.variant || 0, scale: 0.4, look: M.petLook, avoid: avoid }); if (p.blob) { bendify(p.blob.material, 'blob'); p.blob.material.color.set('rgb(' + PAL.blob + ')'); } if (p.mesh) { p.mesh.frustumCulled = false; p.mesh.castShadow = true; }
+        p.place(best.T.x + 0.9, best.T.z + 0.4, 0); p.follow(best.T); world.add(p.root); petsOn.push({ p: p, a: best }); } catch (e) {} }
+
+    // -- "show me": a troll is found, brought out if it was inside, and marked for a few seconds --
+    function markOff() { mark = null; if (markG) markG.visible = false; }
+    function markOn(a) { if (!markG) { var ac = new Toy.Acc(), ac2 = new Toy.Acc(); ac.add(new THREE.TorusGeometry(1.0, 0.1, 6, 30), TR(0, 0.1, 0, 0, 1, 1, 1, PI / 2), '#ffd23f', NA); ac2.add(new THREE.ConeGeometry(0.36, 0.6, 12), TR(0, 0, 0, 0, 1, 1, 1, PI), '#ff4f7a', NA); ac2.add(Toy.rbox(0.22, 0.42, 0.22, 0.06), TR(0, 0.48, 0), '#ff4f7a', NA);
+        if (!M.over) M.over = bendify(new THREE.MeshBasicMaterial({ vertexColors: true, depthTest: false, depthWrite: false, transparent: true }), 'over');
+        var m1 = new THREE.Mesh(ac.geom(false), M.toy), m2 = new THREE.Mesh(ac2.geom(false), M.over); m2.renderOrder = 6; m1.frustumCulled = m2.frustumCulled = false; markG = new THREE.Group(); markG.add(m1); markG.add(m2); markG.userData = { ring: m1, arr: m2 }; world.add(markG); }
+      mark = { a: a, until: time + 7, follow: true }; markG.visible = true; dirty = true; }
+    function find(id) { var a = actorOf(id), c = castOf[id], s = null, i; if (!c) return false;
+      if (!a) { if (id === budId) s = budSeat; else for (i = 0; i < seats.length && !s; i++) { var q = seats[i]; if (!q.who && q.kind === 'work' && !q.v && q.k === c.job && active(q)) s = q; }
+        if (!s) { var w = WORK[c.job] && WORK[c.job].open ? WORK[c.job] : WORK[0], f = [w.f[0] + (hash(id, 4) - 0.5) * 3, w.f[1] + 1.4]; s = seat(f[0], f[1], { kind: 'guest', pri: 9, tmp: 1, p0: f, h0: 0, gen: function (a2, n) { return [['go', [f[0] + (rnd(a2, n, 1) - 0.5) * 3, f[1] + (rnd(a2, n, 2) - 0.5) * 2], {}], ['look', 'cam'], ['act', pick1(a2, n, 3, ['wave', 'hop', 'nod', 'dance'])], ['look', null], ['wait', 2]]; } }); }
+        if (actors.length >= CAP) { var far = null, fd = -1; actors.forEach(function (b) { if (b.role === 'bud' || (b.pin && time < b.pin)) return; var d = Math.hypot(b.T.x - s.x, b.T.z - s.z); if (d > fd) { fd = d; far = b; } }); if (far) retire(far); }
+        a = actorNew(s, c); }
+      var wk = a.seat.k >= 0 ? WORK[a.seat.k] : null; if (hard(a) || (wk && Math.hypot(a.T.x - wk.x, a.T.z - wk.z) < 2.3 * SCALE[wk.k] / 1.3)) { a.ride = null; a.yOff = 0; a.hid = false; a.T.stop(); a.T.stand(); a.T.place((wk || a.seat).f ? wk.f[0] + (hash(id, 6) - 0.5) * 2 : a.seat.x, wk ? wk.f[1] + 0.6 : a.seat.z, 0); a.T.root.visible = true; }   // (a troll that was inside or behind its workplace steps out before it)
+      a.pin = time + 45; closeUp(); glide(a.T.x, a.T.z + 2); markOn(a); if (!RM) interrupt(a, [['face', 0], ['look', 'cam'], ['act', 'wave'], ['wait', 1], ['act', 'jump'], ['wait', 4.5], ['look', null]], false); return true; }
+
+    // -- small things that happen: a balloon flies off, the rocket goes up and comes back --
+    function launch(w) { if (!w.lift || w.launch != null) return; w.launch = time; }
+    function events(dt) { var i;
+      for (i = 0; i < WORK.length; i++) { var w = WORK[i]; if (w.launch == null || !w.lift) continue; var t = time - w.launch, y = t < 2.6 ? 3.6 * (t / 2.6) * (t / 2.6) : t < 4.2 ? 3.6 + 0.12 * Math.sin(t * 5) : t < 8 ? 3.6 * (1 - (t - 4.2) / 3.8) * (1 - (t - 4.2) / 3.8) : 0; w.lift.position.y = y; if (w.flame) { w.flame.visible = t < 8; w.flame.scale.setScalar(0.8 + 0.25 * Math.sin(t * 31) + (t < 2.6 ? 0.5 : 0)); } if (t >= 8) { w.launch = null; w.lift.position.y = 0; } dirty = true; }
+      if (bal && bal.t0 != null) { var bt = time - bal.t0; bal.m.position.set(bal.x + Math.sin(bt * 0.9) * 0.6, bal.y + 1.2 + bt * bt * 0.1 + bt * 0.5, bal.z); if (bt > 9) { bal.t0 = null; bal.m.visible = false; } }
+      if (time > evT && !NIGHT) { evT = time + 26 + 22 * hash(evN++, DAYN); var ws = works.filter(function (q) { return q.open && seen(q.x, q.z); }); if (ws.length) { var w2 = ws[evN % ws.length], bp = front(w2, 3.4, 2.4), near1 = null, nd = 5;
+          if (!bal) { var ac = new Toy.Acc(); ac.add(Toy.sph(0.42, 12, 10), TR(0, 0, 0, 0, 1, 1.18, 1), '#ff5a5f', { noAO: 1, g: 0.5 }); ac.add(Toy.rod(0.014, 1.2, 4), TR(0, -1.0, 0), '#ffffff', NA); bal = { m: new THREE.Mesh(ac.geom(false), M.toy) }; bal.m.frustumCulled = false; world.add(bal.m); }
+          bal.x = bp[0]; bal.z = bp[1]; bal.y = hgt(bp[0], bp[1]); bal.t0 = time; bal.m.visible = true;
+          actors.forEach(function (a) { var d = Math.hypot(a.T.x - bp[0], a.T.z - bp[1]); if (d < nd && a.on && !hard(a) && a.op !== 'ride') { nd = d; near1 = a; } }); if (near1) interrupt(near1, [['face', bp], ['act', 'surprised'], ['act', 'wave']], true); } } }
+    // two that meet on their way stop to greet each other
+    function greet() { var i, j; for (i = 0; i < actors.length; i++) { var a = actors[i]; if (!a.on || a.op !== 'go' || time < a.greetT || hard(a) || a.T.goal.run) continue;
+        for (j = i + 1; j < actors.length; j++) { var b = actors[j]; if (!b.on || b.op !== 'go' || time < b.greetT || hard(b) || b.T.goal.run) continue; var d = Math.hypot(a.T.x - b.T.x, a.T.z - b.T.z); if (d > 1.7 || d < 0.3) continue;
+          var k = Math.floor(hash(a.id + b.id, evN + Math.floor(time)) * 3), nm = k === 0 ? 'wave' : k === 1 ? 'five' : 'talk'; a.greetT = b.greetT = time + 22;
+          interrupt(a, [['face', [b.T.x, b.T.z]], ['act', nm], ['say', k === 2 ? 'sun' : 'hi']], true); interrupt(b, [['face', [a.T.x, a.T.z]], ['act', nm]].concat(k === 2 ? [['say', 'heart']] : []), true); return; } } }
+
     function near(x, z, pad) { if (OVER) return true; if (VB) return x > VB[0] - 3 - pad && x < VB[2] + 3 + pad && z > VB[1] - 3 - pad && z < VB[3] + 7 + pad; var dz = z - CZ, hw = Math.tan(FOV * PI / 360) * W / H; return dz < 13 + pad && dz > -50 - pad && Math.abs(x - CX) < (D + Math.max(0, 13 - dz)) * hw * 1.1 + 3 + pad; }
     function seen(x, z) { return OVER || (VB ? near(x, z, -2) : near(x, z, -2) && z - CZ > -34); }   // not behind the horizon: a mark of the page may point at it
-    function actorsStep(dt) { var mov = false; actors.forEach(function (a) { var T = a.T, on = !HIDEA && near(T.x, T.z, 3);
-        if (on !== a.on) { a.on = on; T.root.visible = on; } if (!on || RM || FARA) return;
-        if (!a.busy && time > a.wait && !T.S.act && T.mode !== 'goto') routine(a);
-        T.update(dt); T.root.position.y = hgt(T.x, T.z); if (T.moving || T.S.act) mov = true; }); return mov; }
+    function actorsStep(dt) { var mov = false, i, fx = CX, fz = CZ - 3; frameN++;
+      for (i = 0; i < actors.length; i++) { var a = actors[i], T = a.T, on = !HIDEA && near(T.x, T.z, 3), vis = on && !a.hid;
+        if (on !== a.on) a.on = on; if (T.root.visible !== vis) T.root.visible = vis; if (!on || RM || FARA || dt <= 0) continue;
+        var d2 = dt; if (T.z < CZ - 15 * D / D0) { a.acc = (a.acc || 0) + dt; if ((frameN + i) & 1) continue; d2 = Math.min(0.1, a.acc); a.acc = 0; }   // the far ones move at half the rate
+        if (a.ride) { var w = a.ride.w, s = SCALE[w.k], an = (TIER < 4 ? time * 0.28 : 0) + a.ride.g * PI / 4, rp = front(w, 0.3 * s, Math.cos(an) * 1.1 * s); T.place(rp[0], rp[1], w.ry); a.yAbs = w.y + (1.5 + Math.sin(an) * 1.1 + 0.12) * s; }
+        if (a.ready || (a.until && time >= a.until)) { if (!a.ready && a.op === 'go' && a.goEnd) { T.stop(); T.place(a.goEnd[0], a.goEnd[1], a.goFace == null ? undefined : a.goFace); } a.ready = false; a.until = 0; run(a); }
+        if (a.skip && T.moving && !T.S.act) T.play('hop');
+        if (time > a.lookT) { if (a.lookOn) { a.lookOn = false; if (a.op !== 'act') T.lookAt(null); a.lookT = time + 5 + 8 * hash(a.id, frameN); } else if (!T.lookPt && (a.op === 'wait' || a.op === 'sit') && Math.hypot(T.x - fx, T.z - fz) < 7) { T.lookAt({ x: cam.position.x, y: 2, z: cam.position.z }); a.lookOn = true; a.lookT = time + 1.8; } else a.lookT = time + 2; }
+        T.update(d2); T.root.position.y = a.ride ? a.yAbs : hgt(T.x, T.z) + a.yOff; if (T.moving || T.S.act) mov = true; }
+      for (i = 0; i < petsOn.length; i++) { var q = petsOn[i], pv = q.a.on && !hard(q.a); if (q.p.root.visible !== pv) q.p.root.visible = pv; if (pv && dt > 0 && !RM && !FARA) { q.p.update(dt); q.p.root.position.y = hgt(q.p.root.position.x, q.p.root.position.z); } }
+      return mov; }
+    // the things that live beside the trolls: the bubbles, the balls, the mark of "show me"
+    function lifeStep(dt) { var i;
+      for (i = bubs.length - 1; i >= 0; i--) { var b = bubs[i], age = time - b.t; if (age > 2.1 || !b.a.on || b.a.hid) { world.remove(b.s); bubs.splice(i, 1); continue; } var k = Math.min(1, age * 6) * (age > 1.8 ? Math.max(0, (2.1 - age) / 0.3) : 1), s = 1.25 * k * Math.max(1, Math.min(2.2, upx() / 0.03)); b.s.scale.set(s, s, 1); b.s.position.set(b.a.T.x, b.a.T.root.position.y + 3.5 * b.a.sc + 0.3 + s * 0.5, b.a.T.z); }
+      for (i = 0; i < toys.length; i++) { var t = toys[i], onB = t.sa.who && t.sb.who && t.sa.who.on && t.sb.who.on && !FARA; if (!onB) { if (t.m) t.m.visible = false; continue; } if (!t.m) t.m = ballMake(); var ph = (time / t.per) % 2, f = ph < 1 ? ph : 2 - ph, bx = t.a[0] + (t.b[0] - t.a[0]) * f, bz = t.a[1] + (t.b[1] - t.a[1]) * f, f1 = ph % 1; t.m.visible = true; t.m.position.set(bx, hgt(bx, bz) + 1.05 + Math.sin(f1 * PI) * 1.5, bz); t.m.rotation.z = time * 4; }
+      if (mark) { var a = mark.a, u = markG.userData; if (time > mark.until || actors.indexOf(a) < 0) markOff(); else { markG.position.set(a.T.x, a.T.root.position.y, a.T.z); var pu = RM ? 1 : 1 + 0.12 * Math.sin(time * 6); u.ring.scale.set(pu * a.sc * 2.6, 1, pu * a.sc * 2.6); u.arr.position.y = 3.6 * a.sc + 0.95 + (RM ? 0 : 0.4 * Math.abs(Math.sin(time * 4.5))); u.arr.scale.setScalar(1.9 * Math.max(1, Math.min(2.5, upx() / 0.03))); if (mark.follow && !drag && !pinch && Math.hypot(a.T.x - CX, a.T.z + 2 - CZ) > 0.4) glideTo = [a.T.x, a.T.z + 2]; } }
+      if (!RM && !FARA) { events(dt); if (time > greetT) { greetT = time + 0.3; greet(); } }
+      if (boat) { boat.m.position.set(boat.x + Math.sin(time * 0.11) * 2.2, WATER + 0.1 + Math.sin(time * 1.3) * 0.05, boat.z); boat.m.rotation.z = Math.sin(time * 1.1) * 0.06; }
+      if (ready0 && (RM || TIER >= 4 ? frameN % 8 === 0 : time > castT)) { castT = time + (actors.length < CAP * 0.7 ? 0.2 : 0.5); casting(); } }
+    // a little boat on the sea before the lighthouse (its keeper waves to it)
+    function boatMake(w) { var d, k, bx = null, bz; for (d = 5; d <= 20 && bx == null; d += 1.5) for (k = 0; k < 16; k++) { var an = w.ry + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * PI / 8, x = w.x + Math.sin(an) * d, z = w.z + Math.cos(an) * d; if (landR(x, z) > 1.22 && landR(x + 2, z) > 1.15 && landR(x - 2, z) > 1.15) { bx = x + Math.sin(an) * 2; bz = z + Math.cos(an) * 2; break; } }
+      if (bx == null) return; var a = new Toy.Acc(); a.y0 = -9; a.add(Toy.rbox(1.5, 0.34, 0.62, 0.14), TR(0, 0.12, 0), '#ff5a4f', NA); a.add(Toy.rbox(1.1, 0.1, 0.5, 0.04), TR(0, 0.3, 0), '#ffe9c4', NA); a.add(Toy.rod(0.04, 1.5, 6), TR(0, 1.0, 0), '#a8694b'); a.add(Toy.tri([[0.06, 0], [0.75, 0.1], [0.06, 1.2]], 0.04), TR(0, 0.5, 0), '#ffffff', NA); a.add(Toy.tri([[-0.06, 0], [-0.5, 0.08], [-0.06, 0.85]], 0.04), TR(0, 0.55, 0), '#ffd23f', NA);
+      var m = new THREE.Mesh(a.geom(false), M.toy); m.frustumCulled = false; m.position.set(bx, WATER + 0.1, bz); world.add(m); boat = { m: m, x: bx, z: bz }; }
+
 
     // -- quality (the steps and the measuring of the maps) --
     function restPR() { var dpr = Math.min(window.devicePixelRatio || 1, 3), cap = Math.min(dpr, TIER >= 1 ? 2 : 3), pr = TIER === 3 ? Math.max(0.6, cap * 0.66) : cap; return Math.max(0.5, Math.round(Math.min(pr, Math.sqrt(5.2e6 / (W * H))) * 100) / 100); }
@@ -441,6 +740,7 @@ var TrollVillage3D = (function () {
         for (i = 0; i < mistS.length; i++) { var s = mistS[i], u = s.userData; if (u.zz) { var q = (time * 0.22 + u.ph) % 1; s.position.set(u.x + q * 0.9 + Math.sin(q * 6) * 0.15, u.y + 0.2 + q * 1.7, u.z); var zs = 0.35 + q * 0.55; s.scale.set(zs, zs, 1); s.material.opacity = Math.sin(q * PI) * 0.95; } else s.position.set(u.x + Math.sin(time * 0.25 + u.ph) * 0.5, u.y + Math.sin(time * 0.4 + u.ph * 2) * 0.12, u.z); }
         fireL.intensity = X.fire * (0.86 + 0.2 * Math.sin(time * 9.1) + 0.1 * Math.sin(time * 23.7)); if (actorsStep(dt)) mov = true; if (!FARA) mov = true; }
       else actorsStep(0);
+      lifeStep(dt);
       if (R.shadowMap.enabled && sun.castShadow && (mov || dirty)) R.shadowMap.needsUpdate = true;
       return mov; }
     function frameInfo() { var p, nx = plan.next ? WORK[plan.next.i] : null;
@@ -481,7 +781,7 @@ var TrollVillage3D = (function () {
     function two() { var k = Object.keys(ptrs), a = ptrs[k[0]], b = ptrs[k[1]]; return [Math.max(24, Math.hypot(a[0] - b[0], a[1] - b[1])), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }
     function zOf(d) { return Math.log(d / D0) / Math.log(D1 / D0); }
     // Two fingers: the land comes closer and moves away, and the ground between the fingers stays between them. Two fingers never open a card.
-    function pDown(e) { if (e.button > 0 || dead || !shown) return; var p = pxy(e); if (!ptrs[e.pointerId]) nP++; ptrs[e.pointerId] = p; VX = VZ = 0; glideTo = null; zoomTo = null; try { view.setPointerCapture(e.pointerId); } catch (er) {}
+    function pDown(e) { if (e.button > 0 || dead || !shown) return; if (mark) mark.follow = false; var p = pxy(e); if (!ptrs[e.pointerId]) nP++; ptrs[e.pointerId] = p; VX = VZ = 0; glideTo = null; zoomTo = null; try { view.setPointerCapture(e.pointerId); } catch (er) {}
       if (nP === 1) drag = { id: e.pointerId, x: p[0], y: p[1], x0: p[0], y0: p[1], t0: performance.now(), far: false, v: [] };
       else { drag = null; if (nP === 2) { var t = two(); pinch = { d: t[0], D: D, g: ground(t[1], t[2]) }; } } wake(); }
     function pWheel(e) { if (dead || !shown) return; e.preventDefault(); var p = pxy(e), dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1); glideTo = null; zoomTo = null; VX = VZ = 0; zoomAt(ZM + Math.max(-0.12, Math.min(0.12, dy * 0.0012)), p[0], p[1]); wake(); }
@@ -492,7 +792,7 @@ var TrollVillage3D = (function () {
       drag.v.push([now, -dx, -dz]); if (drag.v.length > 5) drag.v.shift(); dirty = true; wake(); }
     function pUp(e) { if (ptrs[e.pointerId]) { delete ptrs[e.pointerId]; nP--; try { view.releasePointerCapture(e.pointerId); } catch (er0) {} } if (pinch) { pinch = null; drag = null; limit(false); dirty = true; wake(); return; }
       if (!drag || e.pointerId !== drag.id) return; var dg = drag, now = performance.now(); drag = null; try { view.releasePointerCapture(e.pointerId); } catch (er) {}
-      if (!dg.far) { if (now - dg.t0 < 700 && e.type === 'pointerup') { var hit = pick(dg.x0, dg.y0); if (hit) { if (hit.troll != null) actors.forEach(function (a) { if (a.id === hit.troll && !RM) { a.T.stand(); a.T.lookAt(cam.position.x, 2, cam.position.z); a.T.play('wave'); a.busy = false; a.wait = time + 2.5; } }); if (o.onTap) o.onTap(hit); } } wake(); return; }
+      if (!dg.far) { if (now - dg.t0 < 700 && e.type === 'pointerup') { var hit = pick(dg.x0, dg.y0); if (hit) { var ta = hit.troll != null && !RM ? actorOf(hit.troll) : null; if (ta) { interrupt(ta, [['face', [cam.position.x, cam.position.z]], ['look', 'cam'], ['act', ['wave', 'jump', 'hop'][Math.floor(hash(ta.id, time) * 3) % 3]], ['wait', 2.5], ['look', null]], false); kick(); setTimeout(function () { if (!dead && o.onTap) o.onTap(hit); }, 420); } else if (o.onTap) o.onTap(hit); } } wake(); return; }
       var sx = 0, sz = 0, t0 = now; dg.v.forEach(function (q) { if (now - q[0] < 120) { sx += q[1]; sz += q[2]; t0 = Math.min(t0, q[0]); } }); var dtv = Math.max(0.03, (now - t0) / 1000 + 0.016); if (!RM) { VX = Math.max(-60, Math.min(60, sx / dtv)); VZ = Math.max(-60, Math.min(60, sz / dtv)); } wake(); }
     function hamAt(h) { var n = 0, x = 0, z = 0; houses.forEach(function (hs) { if (hs.h === h.key && n < 1e9) { var t = null; h.topics.forEach(function (q) { if (q.id === hs.t) t = q; }); if (t && (!n || t.id === h.at)) { if (!n) h.at = t.id; x = t.x; z = t.z; n = 1; } } }); return n ? [x, z + 2.5] : [h.x, h.z + 3]; }   // the window on a hamlet: on its first topic that has houses
     function glide(x, z) { var i; for (i = 0; i < 30 && landR(x, z) > 0.9; i++) { x *= 0.97; z *= 0.97; } if (Math.hypot(x - CX, z - CZ) > 70) { CX = x + (CX - x) * 0.2; CZ = z + (CZ - z) * 0.2; } glideTo = [x, z]; VX = VZ = 0; wake(); }
@@ -528,29 +828,31 @@ var TrollVillage3D = (function () {
       document.removeEventListener('visibilitychange', onVis); view.removeEventListener('pointerdown', pDown); view.removeEventListener('pointermove', pMove); view.removeEventListener('pointerup', pUp); view.removeEventListener('pointercancel', pUp); view.removeEventListener('wheel', pWheel);
       if (keepPic && shown && !sh.lost() && canvas.parentNode === view) { try { R.render(scene, cam); var c = document.createElement('canvas'); c.className = 'm3c'; c.width = canvas.width; c.height = canvas.height; c.style.cssText = canvas.style.cssText; c.getContext('2d').drawImage(canvas, 0, 0); view.replaceChild(c, canvas); } catch (e) { hide(); } }
       else { hide(); if (canvas.parentNode === view) view.removeChild(canvas); }
-      actors.forEach(function (a) { try { a.T.onDirty = null; a.T.dispose(); } catch (e) {} }); actors = [];
+      actors.forEach(function (a) { try { a.T.onDirty = null; a.T.dispose(); } catch (e) {} }); actors = []; benchL.forEach(function (id) { try { bench[id].onDirty = null; bench[id].dispose(); } catch (e) {} }); bench = {}; benchL = []; petsOn.forEach(function (q) { try { q.p.dispose(); } catch (e) {} }); petsOn = []; seats = []; toys.forEach(function (q) { if (q.m) q.m.geometry.dispose(); }); toys = []; if (markG) markG.children.forEach(function (m) { m.geometry.dispose(); }); if (boat) boat.m.geometry.dispose(); if (bal) bal.m.geometry.dispose(); works.forEach(function (w) { if (w.flame) w.flame.geometry.dispose(); }); bubs = []; mark = null;
       scene.traverse(function (x) { if ((x.isMesh || x.isPoints) && x.geometry !== M.plane) x.geometry.dispose(); if (x.isSprite && x.material !== M.mist && x.material !== M.mist2 && x.material !== M.glow && x.material !== M.zz) x.material.dispose(); });
       if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } R.renderLists.dispose(); R.setSize(1, 1, false);
     }
     var self = { view: view, box: view, hide: hide, fail: fail, dispose: dispose, glide: glide, picture: picture, drawMini: drawMini, miniGo: miniGo, project: project, wake: wake,
       layout: function () { if (dead) return; size(); dirty = true; if (shown) { step(0, performance.now()); draw(); } kick(); },
       goWork: function (k) { var w = WORK[k]; if (w) { closeUp(); glide(w.f[0], w.f[1] + 2); } }, goHamlet: function (key) { hamlets.forEach(function (h) { if (h.key === key) { var p = hamAt(h); closeUp(); glide(p[0], p[1]); } }); }, goHouse: function (t, l) { houses.concat(nextH ? [nextH] : []).forEach(function (hs) { if (hs.t === t && hs.l === l) { closeUp(); glide(hs.x, hs.z + 3); } }); },
-      goTroll: function (id) { var ok = false; actors.forEach(function (a) { if (a.id === id) { closeUp(); glide(a.T.x, a.T.z + 2); ok = true; } }); return ok; },
+      goTroll: function (id) { return find(id); }, find: function (id) { var ok = find(id); kick(); return ok; },
+      launch: function () { works.forEach(function (w) { launch(w); }); kick(); },
+      life: function () { return { cap: CAP, seats: seats.length, out: actors.length, bench: benchL.length, pets: petsOn.length, mark: mark ? mark.a.id : null, bubs: bubs.length, list: actors.map(function (a) { var p = project(a.T.x, a.T.root.position.y + 1.5 * a.sc, a.T.z); return { id: a.id, kind: a.seat.kind, k: a.seat.k, op: a.op, act: a.T.S.act || '', carry: a.T.carried || '', on: a.on, x: +a.T.x.toFixed(1), z: +a.T.z.toFixed(1), px: Math.round(p[0]), py: Math.round(p[1]), in: a.on && !a.hid && p[2] > 1 && p[0] > 0 && p[0] < W && p[1] > 0 && p[1] < H }; }) }; },
       zoom: function (dir) { if (dead || OVER) return; glideTo = null; VX = VZ = 0; zoomTo = Math.max(0, Math.min(1, (zoomTo != null ? zoomTo : ZM) + dir * 0.34)); if (zoomTo > 0.97) zoomTo = 1; if (zoomTo < 0.03) zoomTo = 0; wake(); },
       zoomNow: function (z) { if (dead || OVER) return; zoomTo = null; zoomAt(z, W / 2, H / 2); wake(); },
-      setBuddy: function (id) { actors.forEach(function (a) { if (a.role === 'bud' && a.id !== id) a.role = 'stroll'; else if (a.id === id) { a.role = 'bud'; a.jb = null; a.nodes = a.nodes || [[a.T.x, a.T.z], [a.T.x + 2, a.T.z + 1]]; } }); dirty = true; kick(); },
+      setBuddy: function (id) { if (id === budId || !castOf[id]) return; var a = actorOf(budId), b = actorOf(id), p = b ? [b.T.x, b.T.z, b.T.heading] : null; if (a) retire(a); if (b) retire(b); budId = id; budSeat.who = null; budSeat.cool = 0; b = actorNew(budSeat, castOf[id]); if (p) b.T.place(p[0], p[1], p[2]); dirty = true; kick(); },
       out: function (id) { return actors.some(function (a) { return a.id === id; }); }, view2: function () { return { zoom: ZM, zoomTo: zoomTo, pinch: !!pinch, far: FARA, hid: HIDEA, D: D, cx: CX, cz: CZ, vx: VX, vz: VZ, r: landR(CX, CZ), drag: !!drag, glide: !!glideTo }; }, where: function (what) { var w = what.work != null ? WORK[what.work] : null; if (w) return project(w.x, w.y + w.top * 0.45, w.z); var a = null; actors.forEach(function (q) { if (q.id === what.troll) a = q; }); return a ? project(a.T.x, a.T.root.position.y + 1.7 * a.sc, a.T.z) : null; },
       sim: function (sec) { var n = Math.round(sec * 60), i; for (i = 0; i < n && !dead; i++) { time += 1 / 60; step(1 / 60, performance.now()); } if (!dead && ready0) draw(); },   // the check of the page: so many seconds of the village pass at once
       restored: function () { curPR = 0; R.shadowMap.needsUpdate = true; dirty = true; if (ready0) { draw(); kick(); } },
-      stats: function () { var m = R.info.memory, d = st.raf.slice().sort(function (x, y) { return x - y; }); return { village: 1, at: [+CX.toFixed(1), +CZ.toFixed(1)], q: TIER, pr: curPR, calls: st.calls || 0, tris: st.tris || 0, tiles: st.tiles, trolls: actors.length, live: actors.filter(function (a) { return a.on; }).length, houses: houses.length, hamlets: hamlets.length, open: NOPEN, geometries: m.geometries || 0, textures: m.textures || 0, programs: R.info.programs ? R.info.programs.length : 0, readyMs: st.readyMs, t: st.t, frames: st.frames, cpuMs: st.cpuN ? +(st.cpu / st.cpuN).toFixed(2) : 0, rafMs: d.length ? +d[d.length >> 1].toFixed(1) : 0, shadow: !!sun.castShadow, shown: shown, probe: probeLog, sky: SKY, w: W, h: H, lost: sh.counts()[0] }; } };
+      stats: function () { var m = R.info.memory, d = st.raf.slice().sort(function (x, y) { return x - y; }); return { village: 1, at: [+CX.toFixed(1), +CZ.toFixed(1)], q: TIER, pr: curPR, calls: st.calls || 0, tris: st.tris || 0, tiles: st.tiles, trolls: actors.length, live: actors.filter(function (a) { return a.on; }).length, cap: CAP, seats: seats.length, rigs: st.rigs, pets: petsOn.length, houses: houses.length, hamlets: hamlets.length, open: NOPEN, geometries: m.geometries || 0, textures: m.textures || 0, programs: R.info.programs ? R.info.programs.length : 0, readyMs: st.readyMs, t: st.t, frames: st.frames, cpuMs: st.cpuN ? +(st.cpu / st.cpuN).toFixed(2) : 0, rafMs: d.length ? +d[d.length >> 1].toFixed(1) : 0, shadow: !!sun.castShadow, shown: shown, probe: probeLog, sky: SKY, w: W, h: H, lost: sh.counts()[0] }; } };
     Object.defineProperty(self, 'dead', { get: function () { return dead; } });
     sh.own(self);
     // The build, in tasks of their own so that the page goes on between them: the window and the workplaces; the trolls, a few at a time; the first picture.
     function soon(f) { try { var c = new MessageChannel(); c.port1.onmessage = function () { c.port1.close(); f(); }; c.port2.postMessage(0); } catch (e) { setTimeout(f, 0); } }
     function stage(i) { if (dead) return; var again = false, t1 = performance.now();
       try {
-        if (i === 0) { size(); var s0 = o.start && o.start.length ? o.start : front(WORK[0], -0.6, 1.2), sw = o.start && o.start.work != null ? WORK[o.start.work] : null; if (sw) s0 = [sw.f[0], sw.f[1] + 2]; if (o.start && o.start.ham) hamlets.forEach(function (h) { if (h.key === o.start.ham) s0 = hamAt(h); }); if (!OVER) { CX = s0[0]; CZ = s0[1]; } limit(false); CY = Math.max(0, hgt(CX, CZ)); setCam(); skyMake(); seaMake(); WORK.forEach(function (w) { if (w.open || w.next) workMake(w); else if (inLand(w.x, w.z)) mistMake(w.x, hgt(w.x, w.z), w.z, 2.4, 0, false); }); nextHouseMake(); cast = castPick(); st.t.land = Math.round(performance.now() - t1); }
-        else if (i === 1) { var n = 0; while (castI < cast.length && n < 4) { actorMake(cast[castI++]); n++; } again = castI < cast.length; st.t.trolls = (st.t.trolls || 0) + Math.round(performance.now() - t1); }
+        if (i === 0) { size(); var s0 = o.start && o.start.length ? o.start : front(WORK[0], -0.6, 1.2), sw = o.start && o.start.work != null ? WORK[o.start.work] : null; if (sw) s0 = [sw.f[0], sw.f[1] + 2]; if (o.start && o.start.ham) hamlets.forEach(function (h) { if (h.key === o.start.ham) s0 = hamAt(h); }); if (!OVER) { CX = s0[0]; CZ = s0[1]; } limit(false); CY = Math.max(0, hgt(CX, CZ)); setCam(); skyMake(); seaMake(); WORK.forEach(function (w) { if (w.open || w.next) workMake(w); else if (inLand(w.x, w.z)) mistMake(w.x, hgt(w.x, w.z), w.z, 2.4, 0, false); }); nextHouseMake(); CAP = capNow(); seatsMake(); st.t.land = Math.round(performance.now() - t1); }
+        else if (i === 1) { again = fill(4) && ++castI < 8; st.t.trolls = (st.t.trolls || 0) + Math.round(performance.now() - t1); }
         else { canvas.className = 'm3c'; if (canvas.parentNode !== view) view.insertBefore(canvas, sky.nextSibling); curPR = 0; applyTier(); step(0, performance.now()); ready0 = true; st.t.tiles = Math.round(performance.now() - t1); t1 = performance.now(); R.shadowMap.needsUpdate = true; draw(); st.t.first = Math.round(performance.now() - t1);
           if (o.q == null && !o.soft && st.t.land + st.t.trolls + st.t.tiles + st.t.first > 6000) saveQ(5);
           view.addEventListener('pointerdown', pDown); view.addEventListener('pointermove', pMove); view.addEventListener('pointerup', pUp); view.addEventListener('pointercancel', pUp); view.addEventListener('wheel', pWheel, { passive: false }); document.addEventListener('visibilitychange', onVis); kick(); return; }

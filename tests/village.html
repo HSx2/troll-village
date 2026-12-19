@@ -186,8 +186,47 @@ async function zoom() {
   check(o.work && o.work.card && o.troll && o.troll.card && o.drag && o.drag.moved && !o.drag.card, 'a tap still opens a card and a drag still moves the window');
   x.f.remove();
 }
+// task "village life": every troll in one list, and a tap on one shows it in the village (the 3D land, and the flat island)
+async function list() {
+  var x = await frame('demo&s=village&vn=60&vh=mid&m3soft=1&hour=10'), i, d = x.d, w = x.f.contentWindow;
+  for (i = 0; i < 160 && !d.querySelector('.v3w.v3on') && (i < 40 || d.querySelector('.v3w')); i++) await wait(250);
+  if (d.querySelector('.v3w.v3on')) {
+    var b = d.querySelector('.v3w .v3all'), r = b && b.getBoundingClientRect(), v = w.__v3;
+    check(!!b && r.width >= 47.5 && r.height >= 47.5 && /60/.test(b.textContent) && !!b.getAttribute('aria-label') && b.querySelectorAll('.troll').length >= 1, 'a button on the 3D village: trolls, their number, touch size, a name');
+    var l0 = v.life(); check(l0.out >= 8 && l0.out <= l0.cap, 'the land is alive: ' + l0.out + ' trolls are out (at most ' + l0.cap + ')');
+    b.click(); await wait(100);
+    var c = d.querySelector('.ovl .vallc'), g = c && c.querySelector('.vallg');
+    check(!!c && !!g, 'the button opens the list');
+    if (g) {
+      for (i = 0; i < 40 && +g.getAttribute('data-drawn') < 60; i++) await wait(100);
+      var cells = [].slice.call(g.querySelectorAll('.valc')), ids = {}; cells.forEach(function (q) { ids[q.getAttribute('data-id')] = 1; });
+      check(cells.length === 60 && Object.keys(ids).length === 60, 'the list shows every troll once (' + cells.length + ')');
+      check(cells[0].classList.contains('me') && cells.every(function (q) { return q.querySelector('.troll') && q.querySelector('.valn').textContent.length > 0 && q.querySelectorAll('.gstars .ic').length >= 1 && q.querySelector('.valj'); }), 'the companion is first; every troll has its picture, its name, its stars and the picture of its work');
+      check(cells.every(function (q) { var rr = q.getBoundingClientRect(); return rr.width >= 47.5 && rr.height >= 47.5; }) && g.scrollHeight > g.clientHeight, 'the trolls of the list are in touch size, and the list scrolls');
+      var fb = [].slice.call(c.querySelectorAll('.vallf button'));
+      if (fb.length > 2) { fb[1].click(); await wait(400); var n1 = g.querySelectorAll('.valc').length; check(n1 > 0 && n1 < 60 && n1 === +g.getAttribute('data-n'), 'a picture of a workplace leaves only its workers (' + n1 + ')'); fb[0].click(); for (i = 0; i < 40 && +g.getAttribute('data-drawn') < 60; i++) await wait(100); }
+      cells = [].slice.call(g.querySelectorAll('.valc')); var out = {}; v.life().list.forEach(function (a) { out[a.id] = 1; });
+      var pickC = cells.filter(function (q) { return !out[q.getAttribute('data-id')]; }).pop() || cells[cells.length - 1], id = +pickC.getAttribute('data-id');
+      pickC.click(); await wait(100); v.sim(2.5);
+      var l1 = v.life(), me = l1.list.filter(function (a) { return a.id === id; })[0], vw = d.querySelector('.v3w').getBoundingClientRect();
+      check(!d.querySelector('.ovl'), 'a tap on a troll closes the list');
+      check(!!me && l1.mark === id, 'the troll is out in the village and marked (it rested inside before: ' + !out[id] + ')');
+      check(!!me && me.in && Math.abs(me.px - vw.width / 2) < vw.width * 0.3 && me.py > vw.height * 0.15 && me.py < vw.height * 0.85, 'the window went to it: it stands in the middle (' + (me ? me.px + ',' + me.py : '-') + ' of ' + Math.round(vw.width) + 'x' + Math.round(vw.height) + ')');
+      var p = v.where({ troll: id }); if (p) { var ev = function (t) { d.querySelector('.v3w').dispatchEvent(new w.PointerEvent(t, { bubbles: true, pointerId: 7, isPrimary: true, button: 0, clientX: vw.left + p[0], clientY: vw.top + p[1] })); }; ev('pointerdown'); ev('pointerup'); await wait(900); var tc = d.querySelector('.ovl .vlcard'); check(!!tc && +tc.getAttribute('data-id') === id, 'a tap on the marked troll opens its card'); var jb = tc && tc.querySelector('.v3job'); check(!!jb && /search/.test(jb.innerHTML), 'the card has "show me in the village"'); if (jb) { jb.click(); await wait(100); v.sim(1); check(!d.querySelector('.ovl') && v.life().mark === id, '"show me in the village" closes the card and marks the troll'); } }
+      v.sim(9); check(v.life().mark == null, 'the mark goes away after a few seconds');
+    }
+  } else notes.push('no WebGL: the list of the 3D village was not checked');
+  x.f.remove();
+  x = await frame('demo&s=village&vn=60&vh=mid&flat=1'); d = x.d; for (i = 0; i < 60 && !d.querySelector('.vall'); i++) await wait(250);
+  var fbn = d.querySelector('.vall'); check(!!fbn && !d.querySelector('.v3w') && fbn.offsetHeight >= 48 && /60/.test(fbn.textContent), 'the flat village has the same button');
+  if (fbn) { fbn.click(); await wait(100); var g2 = d.querySelector('.ovl .vallg'); for (i = 0; g2 && i < 40 && +g2.getAttribute('data-drawn') < 60; i++) await wait(100);
+    var c2 = g2 ? [].slice.call(g2.querySelectorAll('.valc')) : []; check(c2.length === 60, 'and the same list of every troll (' + c2.length + ')');
+    if (c2.length) { var id2 = c2[c2.length - 1].getAttribute('data-id'); c2[c2.length - 1].click(); await wait(1200); var fo = d.querySelector('.vtr.vfound'), sc = d.querySelector('.mscroll').getBoundingClientRect(), fr = fo && fo.getBoundingClientRect();
+      check(!d.querySelector('.ovl') && !!fo && fo.getAttribute('data-id') === id2 && fr.top >= sc.top - 2 && fr.bottom <= sc.bottom + 2, 'a tap closes the list, the island moves to the troll and it is marked'); } }
+  x.f.remove();
+}
 (async function () {
-  try { await door(); await scroll(); await grow(); await zoom(); } catch (e) { fails.push('threw: ' + e.message); }
+  try { if (/only=list/.test(location.hash)) await list(); else { await door(); await scroll(); await grow(); await zoom(); await list(); } } catch (e) { fails.push('threw: ' + e.message); }
   document.title = (fails.length ? 'VILLAGE FAIL ' + fails.join(' | ') : 'VILLAGE OK ' + checks) + (notes.length ? ' [' + notes.join('; ') + ']' : '');
 })();
 </script>
