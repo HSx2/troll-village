@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>running</title>
+<!-- Naming a troll, driven through its real buttons: the name in the dressing room opens the card, a typed name is saved and shown,
+     the surprise button gives a vocalised name from the lists, cancel changes nothing, an empty line gives the old name back,
+     and what a child types can never become markup. Also: the chip of the new troll after a successful test and after a new rank.
+     Result in document.title: NAMES OK n / NAMES FAIL ...
+     Run: msedge --headless --disable-gpu --allow-file-access-from-files --virtual-time-budget=60000 --dump-dom tests/names.html -->
+<style>body{margin:8px;font:13px sans-serif;background:#333;color:#fff}iframe{border:2px solid #000;margin:4px;background:#fff}</style>
+<div id="frames"></div><pre id="out"></pre>
+<script>
+var fails = [], checks = 0;
+function check(ok, what) { checks++; if (!ok) fails.push(what); document.getElementById('out').textContent += (ok ? 'ok   ' : 'FAIL ') + what + '\n'; }
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function frame(hash, sel, w, h) {
+  return new Promise(function (res) {
+    var f = document.createElement('iframe'); f.width = w || 390; f.height = h || 800; f.src = '../index.html#' + hash;
+    f.onload = function () { var n = 0, t = setInterval(function () { var doc = f.contentDocument; if ((sel && doc.querySelector(sel)) || ++n > 60) { clearInterval(t); setTimeout(function () { res(doc); }, 400); } }, 200); };
+    document.getElementById('frames').appendChild(f);
+  });
+}
+function shown(d) { return (d.querySelector('.cname') || {}).textContent || ''; }
+(async function () {
+  try {
+    var d = await frame('demo&s=dress', 'button.cname', 900, 700);
+    var nameB = d.querySelector('button.cname'), old = shown(d);
+    check(!!nameB && old.length > 2, 'the dressing room shows the name as a button: ' + old);
+    nameB.click(); await wait(300);
+    var card = d.querySelector('.tncard'), inp = card && card.querySelector('input');
+    check(!!card && inp.value === old, 'the card opens with the name of the troll');
+    // cancel changes nothing
+    inp.value = 'אחר'; card.querySelector('.tnbtns .btn').click(); await wait(300);
+    check(!d.querySelector('.tncard') && shown(d) === old, 'cancel keeps the old name');
+    // a typed name
+    d.querySelector('button.cname').click(); await wait(300); card = d.querySelector('.tncard'); inp = card.querySelector('input');
+    inp.value = '<i>דני</i> הגיבור'; card.querySelectorAll('.tnbtns .btn')[1].click(); await wait(400);
+    check(shown(d) === 'iדניi הגיבור' && !d.querySelector('.cname i'), 'a typed name is saved, cleaned: ' + shown(d));
+    // the surprise name
+    d.querySelector('button.cname').click(); await wait(300); card = d.querySelector('.tncard'); inp = card.querySelector('input');
+    card.querySelector('.tnroll').click(); var r1 = inp.value; card.querySelector('.tnroll').click(); card.querySelector('.tnroll').click();
+    check(/[\u05B0-\u05C7]/.test(r1) && r1.split(' ').length === 2, 'the surprise button gives a vocalised name: ' + r1);
+    card.querySelectorAll('.tnbtns .btn')[1].click(); await wait(400);
+    check(shown(d) === inp.value && /[\u05B0-\u05C7]/.test(shown(d)), 'the surprise name is saved: ' + shown(d));
+    // an empty line: the old name is back
+    d.querySelector('button.cname').click(); await wait(300); card = d.querySelector('.tncard'); inp = card.querySelector('input');
+    inp.value = '   '; card.querySelectorAll('.tnbtns .btn')[1].click(); await wait(400);
+    check(shown(d) === old, 'an empty line gives the old name back: ' + shown(d));
+    // the chip of the new troll
+    var q = await frame('demo&g=4&s=qsum&quiz=mix&qt=2', '.qsum');
+    check(!!q.querySelector('.qsum .ntr svg'), 'a successful test shows the new troll');
+    var q1 = await frame('demo&g=4&s=qsum&quiz=mix&qt=1', '.qsum');
+    check(!q1.querySelector('.ntr') && !!q1.querySelector('.qsum'), 'a test with the small bonus shows no new troll');
+    var rk = await frame('demo&rankup=5&rkfrom=1', '#rankup'); await wait(1500);
+    check(!!rk.querySelector('#rankup .ntr svg'), 'a new rank shows the new troll');
+    var st = await frame('demo&rankup=7&rksub=2&rkstep=1', '#rankup'); await wait(1500);
+    check(!!st.querySelector('#rankup') && !st.querySelector('#rankup .ntr'), 'a step inside a rank shows no new troll');
+  } catch (e) { fails.push('error: ' + e.message); }
+  document.title = fails.length ? 'NAMES FAIL ' + fails.join(' | ') : 'NAMES OK ' + checks;
+})();
+</script>

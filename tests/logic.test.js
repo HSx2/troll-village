@@ -520,7 +520,8 @@ t('world: milestone missions and rescued heroes', () => {
   }
   const ids = new Set(); for (const tp of L.TOPICS.filter(x => x.g <= 4)) ids.add(L.heroId(tp.id, tp.g));
   assert.strictEqual(ids.size, 24); // 24 since grade 2 got the tile g2life (task "curriculum")
-  for (let i = 0; i < 500; i++) assert(L.rollTroll([], Math.random).id < L.HERO_BASE);
+  for (let i = 0; i < 500; i++) { const e = L.rollTroll([], Math.random); assert(e.id >= L.EGG_BASE && e.id < L.EGG_BASE + L.EGG_N && e.id <= 100000 && !e.hero && !e.gold); } // an egg is never a hero; the ranking accepts ids up to 100000
+  for (const tp of L.TOPICS) assert(L.heroId(tp.id, tp.g) < L.EGG_BASE && L.GOLD_ID < L.EGG_BASE);
 });
 t('challenge stage mixes in at most two review questions from open levels', () => {
   const open = {}; L.TOPICS.forEach((tl, i) => { open[tl.id] = 1 + i % 2; }); open.g2add = 3; let withReview = 0;
@@ -1692,9 +1693,17 @@ t('the village: every won house has a plot of its own that never moves; no two p
   const P = all.map(a => G.villagePlot(a[0], a[1])); P.forEach((p, i) => assert(p && isFinite(p.x) && isFinite(p.z) && Math.abs(p.ry) <= 0.6, all[i].join()));
   let mn = 1e9; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) mn = Math.min(mn, Math.hypot(P[i].x - P[j].x, P[i].z - P[j].z)); assert(mn >= 3.4, 'two houses ' + mn.toFixed(2) + ' apart');
   const H = G.villageHamlets().hamlets; assert.strictEqual(H.length, 21);
-  for (let i = 0; i < H.length; i++) { assert(Math.hypot(H[i].x, H[i].z) - H[i].r >= 50, H[i].key + ' and the land of the workplaces');
+  for (let i = 0; i < H.length; i++) { assert(Math.pow(Math.pow(Math.abs(H[i].x) / (21 + H[i].r + 3), 2.4) + Math.pow(Math.abs(H[i].z) / (39 + H[i].r + 3), 2.4), 1 / 2.4) >= 1, H[i].key + ' and the land of the workplaces');
     for (let j = i + 1; j < H.length; j++) assert(Math.hypot(H[i].x - H[j].x, H[i].z - H[j].z) >= H[i].r + H[j].r, H[i].key + ' ' + H[j].key); }
   P.forEach((p, i) => { const h = H.filter(x => x.key === p.h)[0]; assert(Math.hypot(p.x - h.x, p.z - h.z) <= h.r - 2, all[i].join() + ' outside its hamlet'); });
+  // one land: every hamlet has a way home that ends in the middle land, through hamlets that lie nearer to it; the hamlets are not a ring (uneven distances)
+  const byKey = {}; H.forEach(h => { byKey[h.key] = h; }); const K = G.villageHamlets().links, far = H.map(h => Math.hypot(h.x, h.z));
+  H.forEach(h => { let k = h.key, n = 0; while (byKey[k].up) { assert(Math.hypot(byKey[byKey[k].up].x, byKey[byKey[k].up].z) < Math.hypot(byKey[k].x, byKey[k].z)); k = byKey[k].up; assert(++n < 22); }
+    assert.strictEqual(K.filter(l => l.up && l.b === h.key && l.a === h.up).length, 1, h.key + ' has one way home'); });
+  assert(H.filter(h => !h.up).length >= 3 && H.filter(h => h.up).length >= 10, 'some hamlets beside the middle, most behind a neighbour');
+  assert(Math.max(...far) > 1.8 * Math.min(...far) && Math.max(...far) + 32 < 230, 'uneven distances, and the whole land stays in reach');
+  K.forEach(l => { assert(l.w >= 8 && l.r >= 8 && isFinite(l.x) && isFinite(l.z)); });
+  assert.strictEqual(JSON.stringify(G.villageHamlets()), JSON.stringify(G.villageHamlets()));
   // the houses of a player: exactly the won ones; a house keeps its plot when more are won, in another order, and on another page
   let st = G.newState(2); assert.strictEqual(G.villageHouses(st).length, 0);
   const g2 = G.TOPICS.filter(tp => tp.g === 2), win = (s, id, l) => { const pr = Object.assign({}, s.prog), rows = (pr[id] || G.TOPICS.filter(x => x.id === id)[0].levels.map(() => [0, 0, 0])).map(r => r.slice()); rows[l - 1] = [1, 1, 1]; pr[id] = rows; return Object.assign({}, s, { prog: pr }); };
@@ -1704,5 +1713,26 @@ t('the village: every won house has a plot of its own that never moves; no two p
   all.forEach(a => { st = win(st, a[0], a[1]); }); assert.strictEqual(G.villageHouses(st).length, all.length);
   assert.strictEqual(JSON.stringify(G.villagePlot(g2[0].id, 1)), JSON.stringify(L.villagePlot(g2[0].id, 1)), 'the same plot without the packs'); assert.strictEqual(G.villagePlot('nope', 1), null); assert.strictEqual(G.villagePlot(g2[0].id, 99), null);
   assert(!('houses' in G.loadState(JSON.stringify(st))), 'nothing new is saved');
+});
+t('names: the trolls a child already has keep their names; new eggs draw from the long lists; a child may name a troll', () => {
+  const OLD = { 5: L.trollFromId(5).name, 42: L.trollFromId(42).name, 9999: L.trollFromId(9999).name };
+  const A0 = ['בּוֹבִּי', 'פּוֹפִּי', 'גּוֹגוֹ', 'נָנוֹ', 'זִיזִי', 'מִימִי', 'טוֹפִי', 'לוּלִי', 'קִיקִי', 'רוֹמִי', 'שׁוּקִי', 'דּוּדִי'], B0 = ['נוֹצֵץ', 'קַפְצָן', 'חָמוּד', 'צַחְקָן', 'עַלִּיז', 'מָתוֹק', 'פָּרוּעַ', 'רַקְדָן'];
+  for (let id = 0; id < 10000; id += 7) { const [a, b] = L.trollFromId(id).name.split(' '); assert(A0.includes(a) && B0.includes(b), 'an old troll changed its name: ' + id); }
+  const seen = new Set(), wa = new Set(), wb = new Set();
+  for (let id = L.EGG_BASE; id < L.EGG_BASE + L.EGG_N; id += 3) { const nm = L.trollFromId(id).name, p = nm.split(' '); assert.strictEqual(p.length, 2); seen.add(nm); wa.add(p[0]); wb.add(p[1]); assert(/[\u05B0-\u05C7]/.test(p[0]) && /[\u05B0-\u05C7]/.test(p[1]), 'not vocalised: ' + nm); assert.strictEqual(L.nameClean(nm), nm); }
+  assert.strictEqual(wa.size, 62); assert.strictEqual(wb.size, 58); assert(seen.size > 3000); // 12 + 50 first words, 8 + 50 second words
+  for (let i = 0; i < 50; i++) { const r = L.nameRoll(Math.random); assert.strictEqual(L.nameClean(r), r); }
+  // a name of the child's own: cleaned, short, only for a troll that is owned, and an empty one gives the old name back
+  let s = L.newState(2); s.owned = [5, 42]; s.buddy = 5;
+  const s1 = L.nameSet(s, 5, '  <b>דני</b> "הגדול"  '); assert.strictEqual(s1.names[5], 'bדניb הגדול'); assert.strictEqual(s.names, undefined);
+  assert.strictEqual(L.nameSet(s, 5, 'אבגדהוזחטיכלמנסעפצקרשת').names[5].length, 14);
+  assert.strictEqual(L.nameSet(s, 77, 'x'), s); assert.strictEqual(L.nameSet(s1, 5, '').names, undefined); assert.strictEqual(L.nameSet(s, 5, OLD[5]).names, undefined);
+  assert.strictEqual(JSON.stringify(L.loadState(JSON.stringify(s1)).names), JSON.stringify({ 5: 'bדניb הגדול' }));
+  const junk = JSON.parse(JSON.stringify(s1)); junk.names = { 5: '<img onerror=x>', 42: 7, 99: 'זר' }; assert.strictEqual(JSON.stringify(L.loadState(JSON.stringify(junk)).names), JSON.stringify({ 5: 'img onerrorx' }));
+  junk.names = 'x'; assert.strictEqual(L.loadState(JSON.stringify(junk)).names, undefined);
+  // a sync: a copy that does not know the names (an older page) wins, and the names come back; a newer name is not overwritten
+  const older = JSON.parse(JSON.stringify(s1)); delete older.names; older.coins = 77;
+  const kept = JSON.parse(L.keepAll(JSON.stringify(older), JSON.stringify(s1))); assert.strictEqual(kept.names[5], 'bדניb הגדול'); assert.strictEqual(kept.coins, 77);
+  const newer = L.nameSet(s1, 5, 'חדש'); assert.strictEqual(L.keepAll(JSON.stringify(newer), JSON.stringify(s1)), null);
 });
 console.log('all ' + n + ' passed (rounds)');

@@ -197,8 +197,10 @@ var TrollVillage3D = (function () {
     function seg(ax, az, bx, bz, w) { var g = { ax: ax, az: az, bx: bx, bz: bz, w: w, len: Math.hypot(bx - ax, bz - az), x0: Math.min(ax, bx) - w * 1.6, x1: Math.max(ax, bx) + w * 1.6, z0: Math.min(az, bz) - w * 1.6, z1: Math.max(az, bz) + w * 1.6 }; segs.push(g); return g; }
     hamlets.forEach(function (h) { blobs.push([h.x, h.z, 7.5]);
       h.topics.forEach(function (t) { if (t.on) { blobs.push([t.x, t.z, (t.r || 7) * 1.25 + 2.5]); seg(h.x, h.z, t.x, t.z, 5.5); } });
-      var e = coreEnd(h.via ? h.via[0] : h.x, h.via ? h.via[1] : h.z); h.end = e;
-      if (h.via) { seg(h.x, h.z, h.via[0], h.via[1], 7.5); seg(h.via[0], h.via[1], e[0], e[1], 7.5); } else seg(h.x, h.z, e[0], e[1], 7.5); });
+    });
+    var ways = o.ways || [], ponds = PONDS.slice();
+    ways.forEach(function (w) { if (!w.a) w.a = w.e = coreEnd(w.b[0], w.b[1]); seg(w.a[0], w.a[1], w.b[0], w.b[1], w.w); blobs.push([w.x, w.z, w.r]); seg(w.x, w.z, (w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2, w.w * 0.8);
+      if (w.pond && w.r >= 9) { ponds.push({ x: w.x, z: w.z, r: Math.min(3.4, w.r * 0.28) }); w.wet = 1; } });
     function segD(n, x, z) { var vx = n.bx - n.ax, vz = n.bz - n.az, t = Math.max(0, Math.min(1, ((x - n.ax) * vx + (z - n.az) * vz) / (vx * vx + vz * vz || 1))), px = n.ax + vx * t, pz = n.az + vz * t; return Math.hypot(x - px, z - pz) + 0.6 * Math.sin(t * n.len * 0.35 + n.ax); }
     function landR(x, z) { var r = Math.abs(x) < 40 && Math.abs(z) < 60 ? coreR(x, z) : 9, i, q, b, dx, dz;
       for (i = 0; i < blobs.length; i++) { b = blobs[i]; dx = x - b[0]; dz = z - b[1]; if (Math.abs(dx) < b[2] * 1.5 && Math.abs(dz) < b[2] * 1.5) { var a = Math.atan2(dz, dx); q = Math.hypot(dx, dz) / (b[2] * (1 + 0.06 * Math.sin(3 * a + b[0]) + 0.04 * Math.sin(5 * a + b[1]))); if (q < r) r = q; } }
@@ -206,8 +208,9 @@ var TrollVillage3D = (function () {
       return r; }
     var WH = WORK.map(function (w) { return raw(w.x, w.z); });
     function raw(x, z) { var y = 0.15 + 0.22 * (Math.sin(x * 0.11 + 1.3) * Math.cos(z * 0.13 + 0.4) + 1), i, d2;
-      if (Math.abs(x) < 34 && Math.abs(z) < 52) { for (i = 0; i < HILLS.length; i++) { var h = HILLS[i]; d2 = (x - h[0]) * (x - h[0]) + (z - h[1]) * (z - h[1]); y += h[2] * Math.exp(-d2 / (2 * h[3] * h[3])); }
-        for (i = 0; i < PONDS.length; i++) { var p = PONDS[i]; d2 = (x - p.x) * (x - p.x) + (z - p.z) * (z - p.z); y -= 1.05 * Math.exp(-d2 / (2 * p.r * p.r * 0.42)); } }
+      if (Math.abs(x) < 34 && Math.abs(z) < 52) { for (i = 0; i < HILLS.length; i++) { var h = HILLS[i]; d2 = (x - h[0]) * (x - h[0]) + (z - h[1]) * (z - h[1]); y += h[2] * Math.exp(-d2 / (2 * h[3] * h[3])); } }
+      else { var hl = Math.max(0, Math.sin(x * 0.047 + 1.7) * Math.sin(z * 0.041 + 0.6)); y += 1.1 * hl * hl * hl; }   // the countryside rolls: low hills between the hamlets
+      for (i = 0; i < ponds.length; i++) { var p = ponds[i]; if (Math.abs(x - p.x) < 12 && Math.abs(z - p.z) < 12) { d2 = (x - p.x) * (x - p.x) + (z - p.z) * (z - p.z); y -= 1.05 * Math.exp(-d2 / (2 * p.r * p.r * 0.42)); } }
       return y; }
     function hgtR(x, z, r) { var y = raw(x, z), i, t;
       if (Math.abs(x) < 34 && Math.abs(z) < 52) for (i = 0; i < WORK.length; i++) { var w = WORK[i], d = Math.hypot(x - w.x, z - w.z - 0.8); if (d < 6.5) { t = Math.max(0, Math.min(1, (6.5 - d) / 2.6)); t = t * t * (3 - 2 * t); y += (WH[i] - y) * t; } }
@@ -223,14 +226,15 @@ var TrollVillage3D = (function () {
       pathSegs.push({ pts: pts, w: wd || 0.42 }); }
     WORK.forEach(function (w, i) { var f = front(w, 2.5); w.i = i; w.f = f; w.open = i < NOPEN; w.next = !!plan.next && plan.next.i === i; block(w.x, w.z, 3.2); block(f[0], f[1], 2.9); yards.push({ x: f[0], z: f[1], rx: 2.6, rz: 1.8, ry: w.ry }); });
     LINKS.forEach(function (l, n) { var a = WORK[l[0]].f, b = WORK[l[1]].f; pathAdd(a[0], a[1], b[0], b[1], (n % 2 ? 1 : -1) * (0.12 + 0.1 * hash(n, 5))); });
-    PONDS.forEach(function (p) { block(p.x, p.z, p.r * 1.3); }); FIELDS.forEach(function (f) { block(f[0], f[1], f[2] * 0.62); });
-    hamlets.forEach(function (h, n) { var e = h.end, near = null, nd = 1e9; WORK.forEach(function (w) { var d = Math.hypot(w.f[0] - e[0], w.f[1] - e[1]); if (d < nd) { nd = d; near = w; } });
+    ponds.forEach(function (p) { block(p.x, p.z, p.r * 1.3); }); FIELDS.forEach(function (f) { block(f[0], f[1], f[2] * 0.62); });
+    ways.forEach(function (w) { var dx = w.b[0] - w.a[0], dz = w.b[1] - w.a[1], sd = w.wet ? (((w.x - (w.a[0] + w.b[0]) / 2) * -dz + (w.z - (w.a[1] + w.b[1]) / 2) * dx) > 0 ? -0.26 : 0.26) : w.bend;   // a crooked footpath between two neighbours (round the pond when there is one)
+      pathAdd(w.a[0], w.a[1], w.b[0], w.b[1], sd, 0.5);
+      if (w.e) { var near = null, nd = 1e9; WORK.forEach(function (q) { var d = Math.hypot(q.f[0] - w.e[0], q.f[1] - w.e[1]); if (d < nd) { nd = d; near = q; } }); if (!near.neck && nd < 18) { near.neck = 1; pathAdd(w.e[0], w.e[1], near.f[0], near.f[1], 0.1, 0.5); } } });
+    hamlets.forEach(function (h, n) {
       block(h.x, h.z, 3.4); yards.push({ x: h.x, z: h.z, rx: 3.3, rz: 3.3, ry: 0 });
-      if (h.via) { pathAdd(h.x, h.z, h.via[0], h.via[1], 0.03, 0.5); if (!hamlets.some(function (q) { return q.x === h.via[0] && q.z === h.via[1]; })) pathAdd(h.via[0], h.via[1], e[0], e[1], 0.03, 0.5); } else pathAdd(h.x, h.z, e[0], e[1], 0.03, 0.5);
-      if (!near.neck && nd < 16) { near.neck = 1; pathAdd(e[0], e[1], near.f[0], near.f[1], 0.1, 0.5); }
       h.topics.forEach(function (t, k) { if (!t.on) return; block(t.x, t.z, 2.4); yards.push({ x: t.x, z: t.z, rx: 2.1, rz: 2.1, ry: 0 }); pathAdd(h.x, h.z, t.x, t.z, (k % 2 ? 1 : -1) * 0.1); }); });
     houses.concat(nextH ? [nextH] : []).forEach(function (hs) { block(hs.x, hs.z, 2.3); var f = front(hs, 1.7); block(f[0], f[1], 1.2); yards.push({ x: f[0], z: f[1], rx: 1.15, rz: 0.9, ry: hs.ry }); });
-    avoid = WORK.filter(function (w) { return w.open || w.next; }).map(function (w) { return [w.x, w.z, w.k === 'garden' ? 1.9 : 2.0]; }).concat(PONDS.map(function (p) { return [p.x, p.z, p.r * 1.05]; })).concat(houses.map(function (hs) { return [hs.x, hs.z, 1.6]; }));
+    avoid = WORK.filter(function (w) { return w.open || w.next; }).map(function (w) { return [w.x, w.z, w.k === 'garden' ? 1.9 : 2.0]; }).concat(ponds.map(function (p) { return [p.x, p.z, p.r * 1.05]; })).concat(houses.map(function (hs) { return [hs.x, hs.z, 1.6]; }));
 
     // -- the window: the camera, the bend of the far world, a point of the land on the screen --
     function size() { W = Math.max(1, view.clientWidth); H = Math.max(1, view.clientHeight); LANDSCAPE = W > H * 1.15; FOV = LANDSCAPE ? 31 : 40; D = LANDSCAPE ? 29 : 24; PITCH = LANDSCAPE ? 0.52 : 0.56; uBend.value.set(D * 1.05, LANDSCAPE ? 0.0085 : 0.011);
@@ -257,7 +261,7 @@ var TrollVillage3D = (function () {
       var x0 = tx * TS, z0 = tz * TS, n = TS / CELL, P = [], Cc = [], Rr = [], idx = [], i, j, rs = [], T = { tx: tx, tz: tz, g: new THREE.Group(), cx: x0 + TS / 2, cz: z0 + TS / 2, near: [] };
       for (j = 0; j <= n; j++) for (i = 0; i <= n; i++) { var x = x0 + i * CELL, z = z0 + j * CELL, r = landR(x, z), y = hgtR(x, z, r), k; rs.push(r);
         grass(x, z, tc); if (r > 0.82) tc.lerp(cSand, Math.min(1, (r - 0.82) / 0.05)); if (r > 0.93) tc.lerp(cSand2, Math.min(1, (r - 0.93) / 0.05) * 0.5);
-        for (k = 0; k < PONDS.length; k++) { var pd = Math.hypot(x - PONDS[k].x, z - PONDS[k].z) / PONDS[k].r; if (pd < 1.32) tc.lerp(cSand, Math.min(1, (1.32 - pd) / 0.12)); }
+        for (k = 0; k < ponds.length; k++) { if (Math.abs(x - ponds[k].x) > 6 || Math.abs(z - ponds[k].z) > 6) continue; var pd = Math.hypot(x - ponds[k].x, z - ponds[k].z) / ponds[k].r; if (pd < 1.32) tc.lerp(cSand, Math.min(1, (1.32 - pd) / 0.12)); }
         P.push(x, Math.max(y, WATER + 0.015), z); Cc.push(tc.r, tc.g, tc.b); Rr.push(y <= WATER + 0.015 ? Math.max(r, 0.995) : Math.min(r, 0.97)); }
       for (j = 0; j < n; j++) for (i = 0; i < n; i++) { var a0 = j * (n + 1) + i, b0 = a0 + 1, c0 = a0 + n + 1, d0 = c0 + 1; if (Math.min(rs[a0], rs[b0], rs[c0], rs[d0]) > 1.3) continue; idx.push(a0, c0, b0, b0, c0, d0); }
       var gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); gg.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); gg.setAttribute('aR', new THREE.Float32BufferAttribute(Rr, 1)); gg.setIndex(idx); gg.computeVertexNormals();
@@ -269,7 +273,7 @@ var TrollVillage3D = (function () {
       if (G.i.length) { var dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.Float32BufferAttribute(G.p, 3)); dg.setAttribute('color', new THREE.Float32BufferAttribute(G.c, 3)); dg.setAttribute('normal', new THREE.Float32BufferAttribute(G.n, 3)); dg.setIndex(G.i); var dm = new THREE.Mesh(dg, M.ground); dm.receiveShadow = true; dm.frustumCulled = false; T.g.add(dm); }
       // everything that stands on the tile, in one mesh: the houses that were won, the landmarks of their topics and subjects, trees, bushes, rocks, flowers, fields, balloons
       var a = new Toy.Acc(), rr = rng(Math.imul(tx + 1000, 7919) + tz), wins = [];
-      houses.forEach(function (hs) { if (!inTile(tx, tz, hs.x, hs.z)) return; var m = model(kindOf(hs.pic, 'house'), PAL), y = hgt(hs.x, hs.z) - 0.04; stamp(a, m.a, hs.x, y, hs.z, hs.ry, 1.12, false); hs.top = m.h * 1.12; var f = front(hs, 1.0, 0.4); wins.push(f[0], y + 0.8, f[1]); });
+      houses.forEach(function (hs) { if (!inTile(tx, tz, hs.x, hs.z)) return; var m = model(kindOf(hs.pic, 'house'), PAL), y = Math.min(hgt(hs.x, hs.z), hgt(hs.x - 0.9, hs.z - 0.9), hgt(hs.x + 0.9, hs.z - 0.9), hgt(hs.x - 0.9, hs.z + 0.9), hgt(hs.x + 0.9, hs.z + 0.9)) - 0.04; stamp(a, m.a, hs.x, y, hs.z, hs.ry, 1.12, false); hs.top = m.h * 1.12; var f = front(hs, 1.0, 0.4); wins.push(f[0], y + 0.8, f[1]); });
       hamlets.forEach(function (h) { if (inTile(tx, tz, h.x, h.z)) { var m = model(kindOf(h.mark, 'temple'), PAL); stamp(a, m.a, h.x, hgt(h.x, h.z) - 0.03, h.z, 0.3, 1.25, false); wins.push(h.x, hgt(h.x, h.z) + 1.4, h.z + 1.2); }
         h.topics.forEach(function (t) { if (t.on && inTile(tx, tz, t.x, t.z)) { var m2 = model(kindOf(t.mark, 'fountain'), PAL); stamp(a, m2.a, t.x, hgt(t.x, t.z) - 0.03, t.z, (hash(t.x * 10, t.z * 10) - 0.5) * 0.8, 0.95, false); } }); });
       FIELDS.forEach(function (f) { if (!inTile(tx, tz, f[0], f[1])) return; var cs = Math.cos(f[4]), sn = Math.sin(f[4]), y = hgt(f[0], f[1]), q, nq = Math.round(f[3] / 0.5);
@@ -301,7 +305,7 @@ var TrollVillage3D = (function () {
       for (j = 0; j < n; j++) for (i = 0; i < n; i++) { var a0 = j * (n + 1) + i; idx.push(a0, a0 + n + 1, a0 + 1, a0 + 1, a0 + n + 1, a0 + n + 2); }
       var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.setAttribute('aR', new THREE.Float32BufferAttribute(Rr, 1)); g.setIndex(idx); g.computeVertexNormals();
       sea = new THREE.Mesh(g, M.ground); if (OVER) sea.scale.set(5, 1, 5); sea.frustumCulled = false; sea.renderOrder = -2; sea.receiveShadow = false; scene.add(sea);
-      PONDS.forEach(function (p) { var m = new THREE.Mesh(new THREE.CircleGeometry(p.r * 1.08, 40).rotateX(-PI / 2), M.pond); m.position.set(p.x, raw(p.x, p.z) + 0.62, p.z); m.receiveShadow = true; m.frustumCulled = false; world.add(m); keep.ponds = (keep.ponds || []).concat([m]); }); }
+      ponds.forEach(function (p) { var m = new THREE.Mesh(new THREE.CircleGeometry(p.r * 1.08, 40).rotateX(-PI / 2), M.pond); m.position.set(p.x, raw(p.x, p.z) + 0.62, p.z); m.receiveShadow = true; m.frustumCulled = false; world.add(m); keep.ponds = (keep.ponds || []).concat([m]); }); }
     function skyMake() { sky = document.createElement('div'); sky.className = 'v3sky'; sky.setAttribute('aria-hidden', 'true'); var i, e;
       for (i = 0; i < (SKY === 'night' ? 2 : 4); i++) { e = document.createElement('img'); e.className = 'v3cloud'; e.src = 'assets/toy/2601.png'; e.alt = ''; e.draggable = false; e.style.cssText = 'left:' + [4, 58, 30, 82][i] + '%;top:' + [18, 6, 46, 34][i] + '%;width:' + [26, 34, 20, 24][i] + '%'; sky.appendChild(e); }
       view.insertBefore(sky, view.firstChild); }
