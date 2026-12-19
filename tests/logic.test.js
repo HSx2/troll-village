@@ -520,7 +520,8 @@ t('world: milestone missions and rescued heroes', () => {
   }
   const ids = new Set(); for (const tp of L.TOPICS.filter(x => x.g <= 4)) ids.add(L.heroId(tp.id, tp.g));
   assert.strictEqual(ids.size, 24); // 24 since grade 2 got the tile g2life (task "curriculum")
-  for (let i = 0; i < 500; i++) assert(L.rollTroll([], Math.random).id < L.HERO_BASE);
+  for (let i = 0; i < 500; i++) { const e = L.rollTroll([], Math.random); assert(e.id >= L.EGG_BASE && e.id < L.EGG_BASE + L.EGG_N && e.id <= 100000 && !e.hero && !e.gold); } // an egg is never a hero; the ranking accepts ids up to 100000
+  for (const tp of L.TOPICS) assert(L.heroId(tp.id, tp.g) < L.EGG_BASE && L.GOLD_ID < L.EGG_BASE);
 });
 t('challenge stage mixes in at most two review questions from open levels', () => {
   const open = {}; L.TOPICS.forEach((tl, i) => { open[tl.id] = 1 + i % 2; }); open.g2add = 3; let withReview = 0;
@@ -1665,5 +1666,26 @@ t('a sync never loses what was bought: the copy of an older page gets back the i
   const off = L.setFx(L.loadState(J(full)), 'home', ''); assert.strictEqual(L.keepAll(J(off), J(full)), null); assert.strictEqual(L.homeOf(off), 'tent');
   // a newer copy that already has more loses nothing and gets nothing from an older one
   const more = L.loadState(J(full)); more.items = more.items.concat(['kite']); more.owned = more.owned.concat([200]); assert.strictEqual(L.keepAll(J(more), J(full)), null);
+});
+t('names: the trolls a child already has keep their names; new eggs draw from the long lists; a child may name a troll', () => {
+  const OLD = { 5: L.trollFromId(5).name, 42: L.trollFromId(42).name, 9999: L.trollFromId(9999).name };
+  const A0 = ['בּוֹבִּי', 'פּוֹפִּי', 'גּוֹגוֹ', 'נָנוֹ', 'זִיזִי', 'מִימִי', 'טוֹפִי', 'לוּלִי', 'קִיקִי', 'רוֹמִי', 'שׁוּקִי', 'דּוּדִי'], B0 = ['נוֹצֵץ', 'קַפְצָן', 'חָמוּד', 'צַחְקָן', 'עַלִּיז', 'מָתוֹק', 'פָּרוּעַ', 'רַקְדָן'];
+  for (let id = 0; id < 10000; id += 7) { const [a, b] = L.trollFromId(id).name.split(' '); assert(A0.includes(a) && B0.includes(b), 'an old troll changed its name: ' + id); }
+  const seen = new Set(), wa = new Set(), wb = new Set();
+  for (let id = L.EGG_BASE; id < L.EGG_BASE + L.EGG_N; id += 3) { const nm = L.trollFromId(id).name, p = nm.split(' '); assert.strictEqual(p.length, 2); seen.add(nm); wa.add(p[0]); wb.add(p[1]); assert(/[\u05B0-\u05C7]/.test(p[0]) && /[\u05B0-\u05C7]/.test(p[1]), 'not vocalised: ' + nm); assert.strictEqual(L.nameClean(nm), nm); }
+  assert.strictEqual(wa.size, 62); assert.strictEqual(wb.size, 58); assert(seen.size > 3000); // 12 + 50 first words, 8 + 50 second words
+  for (let i = 0; i < 50; i++) { const r = L.nameRoll(Math.random); assert.strictEqual(L.nameClean(r), r); }
+  // a name of the child's own: cleaned, short, only for a troll that is owned, and an empty one gives the old name back
+  let s = L.newState(2); s.owned = [5, 42]; s.buddy = 5;
+  const s1 = L.nameSet(s, 5, '  <b>דני</b> "הגדול"  '); assert.strictEqual(s1.names[5], 'bדניb הגדול'); assert.strictEqual(s.names, undefined);
+  assert.strictEqual(L.nameSet(s, 5, 'אבגדהוזחטיכלמנסעפצקרשת').names[5].length, 14);
+  assert.strictEqual(L.nameSet(s, 77, 'x'), s); assert.strictEqual(L.nameSet(s1, 5, '').names, undefined); assert.strictEqual(L.nameSet(s, 5, OLD[5]).names, undefined);
+  assert.strictEqual(JSON.stringify(L.loadState(JSON.stringify(s1)).names), JSON.stringify({ 5: 'bדניb הגדול' }));
+  const junk = JSON.parse(JSON.stringify(s1)); junk.names = { 5: '<img onerror=x>', 42: 7, 99: 'זר' }; assert.strictEqual(JSON.stringify(L.loadState(JSON.stringify(junk)).names), JSON.stringify({ 5: 'img onerrorx' }));
+  junk.names = 'x'; assert.strictEqual(L.loadState(JSON.stringify(junk)).names, undefined);
+  // a sync: a copy that does not know the names (an older page) wins, and the names come back; a newer name is not overwritten
+  const older = JSON.parse(JSON.stringify(s1)); delete older.names; older.coins = 77;
+  const kept = JSON.parse(L.keepAll(JSON.stringify(older), JSON.stringify(s1))); assert.strictEqual(kept.names[5], 'bדניb הגדול'); assert.strictEqual(kept.coins, 77);
+  const newer = L.nameSet(s1, 5, 'חדש'); assert.strictEqual(L.keepAll(JSON.stringify(newer), JSON.stringify(s1)), null);
 });
 console.log('all ' + n + ' passed (rounds)');

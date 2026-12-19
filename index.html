@@ -6,7 +6,7 @@
 <title>עולם הטרולים</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#7fdcff">
-<meta name="version" content="1.14.0">
+<meta name="version" content="1.15.0">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/app/apple-180.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2622,6 +2622,16 @@ body.toy .ebtns .btn.growb{background:var(--accent);box-shadow:0 2px 0 var(--acc
 body.toy .ebtns .btn.growb:active{box-shadow:0 1px 0 var(--accent-edge)}
 body.toy .ebtns .growb .ic{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.ovl .card.vlcard,.ovl.vovl{animation:none}}
+.ntr{display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;background:#fff;color:#2e2350;border-radius:999px;padding:3px 10px;padding-inline-end:20px;font-weight:800;font-size:var(--t-lead,18px);line-height:1.2;box-shadow:0 4px 0 rgba(46,35,80,.18);animation:pop .5s cubic-bezier(.2,1.4,.4,1) both}
+.ntr .ntp{width:48px;height:48px;display:block;flex:0 0 auto}.ntr .ntp svg{width:100%;height:100%;display:block}
+@media (max-height:520px){.ntr{font-size:15px}.ntr .ntp{width:34px;height:34px}}
+.cnameb{display:inline-flex;align-items:center;gap:6px;min-height:32px;cursor:pointer;font-family:inherit;color:inherit;border:0}.cnameb .ic{width:1em;height:1em;color:var(--primary,#c2185b);flex:0 0 auto}
+.ovl .card.tncard{width:min(100%,360px);max-width:none;align-items:center;gap:10px;padding:16px;background:var(--surface,#fff);color:var(--ink,#2e2350)}
+.tnart{width:clamp(84px,24vmin,132px);height:clamp(84px,24vmin,132px);flex:0 0 auto}.tnart svg{width:100%;height:100%;display:block}
+.tnh{font-size:var(--t-lead,18px);line-height:1.3}
+.tnrow{display:flex;gap:8px;width:100%;align-items:stretch}.tnrow .pname{flex:1 1 auto;min-width:0;width:auto}.tnrow .tnroll{flex:0 0 56px;min-width:56px;min-height:50px;padding:0;display:grid;place-items:center}
+.tnbtns{width:100%;display:flex;gap:8px}.tnbtns .btn{flex:1 1 0;min-height:50px}
+@media (max-height:420px){.ovl .card.tncard{gap:6px;padding:10px}.tnart{width:60px;height:60px}}
 /* VILLAGE-END */
 /* task "cloudfix": the line in the place of the "new player" form when the cloud is full */
 .pcard.nonew{display:flex;align-items:center;justify-content:center;text-align:center;font-size:clamp(11px,1.8vmin,14px);font-weight:700;line-height:1.35;padding:10px;color:var(--ink,#3a2a5c)}
@@ -6010,6 +6020,35 @@ var TrollLogic = (function () {
   }
 
   var NAMES_A = ['בּוֹבִּי', 'פּוֹפִּי', 'גּוֹגוֹ', 'נָנוֹ', 'זִיזִי', 'מִימִי', 'טוֹפִי', 'לוּלִי', 'קִיקִי', 'רוֹמִי', 'שׁוּקִי', 'דּוּדִי'];
+  // task "names": a hundred more words. Only the trolls of the new eggs (ids from EGG_BASE) are named from the long lists, so no troll that a child
+  // already has changes its name. A child may also give a troll a name of their own (state.names, see nameSet).
+  var NAMES_A2 = NAMES_A.concat(['טִיטִי', 'נוּנִי', 'גִּיגִי', 'דּוֹדוֹ', 'זוּזוּ', 'טוֹטוֹ', 'יוֹיוֹ', 'לִילִי', 'מוֹמוֹ', 'נִינִי', 'פּוּפִּי', 'קוֹקוֹ', 'רִיקִי', 'שׁוּשׁוּ', 'תּוּתִי', 'בּוּלִי', 'גּוּלִי', 'דּוּבִּי', 'זוּמִי', 'טוּלִי', 'יוּלִי', 'לוֹלוֹ', 'נוֹנוֹ', 'סוּמִי', 'פִּיקוֹ', 'צוּפִי', 'קוּקִי', 'רוֹנִי', 'שׁוֹקוֹ', 'תּוֹמִי', 'בּוֹנִי', 'גִּילִי', 'דִּידִי', 'טִיקוֹ', 'מוּקִי', 'נִיקוֹ', 'פּוֹנִי', 'רוּבִּי', 'תִּיקִי', 'בִּינְגוֹ', 'גּוּפִי', 'דּוֹלִי', 'לוּפִּי', 'מַנְגוֹ', 'פִּינְקִי', 'רִינְגוֹ', 'טוֹפוֹ', 'פִּיצִי', 'זִיקוֹ', 'טִילִי']);
+  var NAMES_B2 = ['נוֹצֵץ', 'קַפְצָן', 'חָמוּד', 'צַחְקָן', 'עַלִּיז', 'מָתוֹק', 'פָּרוּעַ', 'רַקְדָן'].concat(['שָׂמֵחַ', 'אַמִּיץ', 'סַקְרָן', 'חַיְכָן', 'זָרִיז', 'נֶחְמָד', 'חָכָם', 'שׁוֹבָב', 'פִּקֵּחַ', 'נִלְהָב', 'קָסוּם', 'זוֹהֵר', 'מַצְחִיק', 'רַךְ', 'פַּטְפְּטָן', 'חוֹלְמָנִי', 'מְנֻמָּס', 'נָדִיב', 'אָדִיב', 'עָדִין', 'גִּבּוֹר', 'מָהִיר', 'חַבְרוּתִי', 'מְתֻלְתָּל', 'צִבְעוֹנִי', 'מַבְרִיק', 'קָטָן', 'עֲנָק', 'שָׁלֵו', 'רָגוּעַ', 'נָבוֹן', 'מְיֻחָד', 'נִפְלָא', 'מַקְסִים', 'חָרוּץ', 'זַמָּר', 'צַיָּר', 'שַׂחְיָן', 'טַיָּל', 'חוֹקֵר', 'בַּנַּאי', 'גַּנָּן', 'קוֹסֵם', 'מַמְצִיא', 'לֵיצָן', 'נַגָּן', 'רַעֲנָן', 'עֵרָנִי', 'קַלִּיל', 'מְאֻשָּׁר']);
+  var EGG_BASE = 60000, EGG_N = 40000; // the ids of the new eggs: 60000 to 99999 (the ranking accepts ids up to 100000)
+  var NAME_MAX = 30;
+  function nameClean(x) { // a name a child typed: letters (Hebrew with its points, English), digits, a space, a hyphen; at most 14 letters
+    if (typeof x !== 'string') return '';
+    x = x.replace(/[^\u05B0-\u05C7\u05D0-\u05EAA-Za-z0-9 \-]/g, '').replace(/\s+/g, ' ').replace(/^ | $/g, '');
+    var out = '', n = 0, i, c;
+    for (i = 0; i < x.length && out.length < NAME_MAX; i++) { c = x.charAt(i); if (!/[\u05B0-\u05C7]/.test(c)) { if (n >= 14) break; n++; } out += c; }
+    return out.replace(/ $/, '');
+  }
+  function namesClean(raw, owned) { // { id: name } of owned trolls only, or null
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !Array.isArray(owned)) return null;
+    var out = {}, any = false;
+    owned.forEach(function (id) { var v = nameClean(raw[id]); if (v) { out[id] = v; any = true; } });
+    return any ? out : null;
+  }
+  // the child names a troll (an empty name: back to the name it was born with). Returns a new state, never mutates.
+  function nameSet(state, id, name) {
+    if (!state || !Array.isArray(state.owned) || state.owned.indexOf(id) < 0) return state;
+    var s = {}, k, nm = {}, v = nameClean(name); for (k in state) s[k] = state[k];
+    for (k in (state.names || {})) nm[k] = state.names[k];
+    if (v && v !== trollFromId(id).name) nm[id] = v; else delete nm[id];
+    nm = namesClean(nm, s.owned); if (nm) s.names = nm; else delete s.names;
+    return s;
+  }
+  function nameRoll(rng) { rng = rng || Math.random; return NAMES_A2[Math.floor(rng() * NAMES_A2.length)] + ' ' + NAMES_B2[Math.floor(rng() * NAMES_B2.length)]; } // a surprise name from the lists
   var NAMES_B = ['נוֹצֵץ', 'קַפְצָן', 'חָמוּד', 'צַחְקָן', 'עַלִּיז', 'מָתוֹק', 'פָּרוּעַ', 'רַקְדָן'];
   // task "looks": five more colours of each kind, for the dressing room only. A troll is BORN with one of the first COLOR_BORN colours and one of
   // the first HAIR_BORN hairstyles, exactly as before (trollFromId): nobody's troll changed.
@@ -6275,6 +6314,7 @@ var TrollLogic = (function () {
     ['ss', 'rk'].forEach(function (f) { if ((+l[f] || 0) > (+w[f] || 0)) w[f] = l[f]; });
     gone.forEach(function (id) { if (l.dress && l.dress[id] && !(w.dress && w.dress[id])) { w.dress = Object.assign({}, w.dress); w.dress[id] = l.dress[id]; } });
     gone.forEach(function (id) { if (l.grow && l.grow[id]) { w.grow = Object.assign({}, w.grow); w.grow[id] = l.grow[id]; } });
+    if (l.names) Object.keys(l.names).forEach(function (id) { if (!(w.names && w.names[id])) { w.names = Object.assign({}, w.names); w.names[id] = l.names[id]; } }); // a name the child gave is never lost to a copy that does not know it
     var out = JSON.stringify(loadState(JSON.stringify(w)));
     return out === had ? null : out;
   }
@@ -6283,7 +6323,7 @@ var TrollLogic = (function () {
     var r = seeded(id * 2654435761 + 12345);
     var spec = {
       id: id,
-      name: NAMES_A[Math.floor(r() * NAMES_A.length)] + ' ' + NAMES_B[Math.floor(r() * NAMES_B.length)],
+      name: id >= EGG_BASE && id < EGG_BASE + EGG_N ? NAMES_A2[Math.floor(r() * NAMES_A2.length)] + ' ' + NAMES_B2[Math.floor(r() * NAMES_B2.length)] : NAMES_A[Math.floor(r() * NAMES_A.length)] + ' ' + NAMES_B[Math.floor(r() * NAMES_B.length)],
       body: BODIES[Math.floor(r() * COLOR_BORN)],
       hairColor: HAIR_COLORS[Math.floor(r() * COLOR_BORN)],
       hair: Math.floor(r() * HAIR_BORN),
@@ -6299,7 +6339,7 @@ var TrollLogic = (function () {
     rng = rng || Math.random;
     var own = {}; (ownedIds || []).forEach(function (x) { own[x] = true; });
     var id, g = 0;
-    do { id = Math.floor(rng() * 10000); } while (own[id] && g++ < 1000);
+    do { id = EGG_BASE + Math.floor(rng() * EGG_N); } while (own[id] && g++ < 1000); // (until v1.14 the eggs were 0 to 9999; those trolls stay as they are)
     while (own[id]) id++;
     return trollFromId(id);
   }
@@ -6485,6 +6525,7 @@ var TrollLogic = (function () {
     // The gold troll of grade 4 came, until 2026-12-05, from the test that the summary test replaced ("הַמִּבְחָן הַגָּדוֹל"), which kept no record of the pass.
     // A player of grade 4 who holds that troll and has no record passed that test: it counts as the pass of the school year 2026, so the gold topics open.
     if (!s.exam && s.grade === 4 && s.owned.indexOf(GOLD_ID) >= 0 && schoolYear() === 2026) s.exam = { y: 2026, g: 4 };
+    var nms = namesClean(o.names, s.owned); if (nms) s.names = nms; // optional (task "names"): the names the child gave
     var gw = growClean(o.grow, s.owned); if (gw) s.grow = gw; // optional (task "village", see growAdd): the points of the trolls
     var enl = enClean(o.en); if (enl) s.en = enl; // optional (task "enlearn"): the English pages that were practised and the record of every word
     var dr = obj(o.dress);
@@ -6836,7 +6877,7 @@ var TrollLogic = (function () {
     topicStars: topicStars, bossLevels: bossLevels, bossDone: bossDone, bossReady: bossReady, createBoss: createBoss, heroId: heroId, HEROES: HEROES, HERO_BASE: HERO_BASE,
     TOPICS: TOPICS, maxLevel: maxLevel, clampLevel: clampLevel, fmt: fmt,
     makeQuestion: makeQuestion, nextLevel: nextLevel, createRound: createRound,
-    updateStreak: updateStreak, todayStr: todayStr, rollItem: rollItem, rollTroll: rollTroll, trollFromId: trollFromId,
+    updateStreak: updateStreak, todayStr: todayStr, rollItem: rollItem, rollTroll: rollTroll, trollFromId: trollFromId, nameClean: nameClean, nameSet: nameSet, nameRoll: nameRoll, EGG_BASE: EGG_BASE, EGG_N: EGG_N,
     loadState: loadState, newState: newState, shuffle: shuffle, seeded: seeded, dayNum: dayNum,
     MEM_MAX: MEM_MAX, memEv: memEv, memAdd: memAdd, memFacts: memFacts, memTriggers: memTriggers, memLines: memLines, stageMemo: stageMemo, MEMO: MEMO,
     houseDone: houseDone, journey: journey, FRIEND: FRIEND, friend: friend, friendLines: friendLines, journal: journal,
@@ -8239,7 +8280,7 @@ var TrollModels = (function () {
   function later(f, ms) { var t = setTimeout(f, ms); timers.push(t); return t; }
   function restart(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
   function center(el) { var r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
-  function specOf(id, st) { st = st || state; var s = L.trollFromId(id), d = st.dress[id] || {}, k; for (k in d) s[k] = d[k]; L.lookApply(s, d); return resolve(s); }
+  function specOf(id, st) { st = st || state; var s = L.trollFromId(id), d = st.dress[id] || {}, k; for (k in d) s[k] = d[k]; L.lookApply(s, d); if (st.names && st.names[id]) s.name = st.names[id]; return resolve(s); }
   function fit(el) { var fs = parseFloat(getComputedStyle(el).fontSize) || 40; while (el.scrollWidth > el.clientWidth + 1 && fs > 14) { fs -= 2; el.style.fontSize = fs + 'px'; } }
   // The companion: the troll the player picked (or the newest one), or the guide before any troll is won.
   function buddyId() { return buddyOf(state); }
@@ -12079,7 +12120,7 @@ var TrollModels = (function () {
     show(function (el) {
       el.classList.add('rmap', 'cart');
       el.appendChild(topBar(true, dressBack()));
-      var prev = h('div', { class: 'cprev' }), nameEl = h('span', { class: 'cname' }), ths = h('div', { class: 'cths' });
+      var prev = h('div', { class: 'cprev' }), nameEl = h('button', { class: 'cname cnameb', on: { click: function () { sfx.tap(); nameEdit(id, function () { drawPrev(); drawThumbs(); }); } } }), ths = h('div', { class: 'cths' });
       var tabs = h('div', { class: 'ctabs' }), subs = h('div', { class: 'csubr' }), top0 = true, gridw = h('div', { class: 'cgridw' }), grid = h('div', { class: 'cgridc' }), msg = h('div', { class: 'kmsg' }), pgEl = h('span', { class: 'cpg' }), act = h('div', { class: 'cact' });
       gridw.appendChild(grid);
       function arrow(t, label, fn) { return h('button', { class: 'parr', 'aria-label': label, on: { click: function () { sfx.tap(); fn(); } } }, icon(t)); }
@@ -12097,7 +12138,7 @@ var TrollModels = (function () {
       function say(text, ic) { msg.textContent = ''; if (ic) msg.appendChild(icon(ic, 't')); msg.appendChild(document.createTextNode((ic ? ' ' : '') + (text || ''))); } // ic: an icon before the line
       var prevT = 0;
       function drawPrev(celebrate, move) {
-        var s = cur1(); nameEl.textContent = s.name; clearTimeout(prevT);
+        var s = cur1(); nameEl.textContent = s.name; nameEl.appendChild(icon('brush', 's')); nameEl.setAttribute('aria-label', 'לְשַׁנּוֹת אֶת הַשֵּׁם: ' + s.name); clearTimeout(prevT);
         tabs.style.setProperty('--swh', s.hairColor); tabs.style.setProperty('--swb', s.body); // the two colour tabs follow the troll
         prev.className = 'cprev' + (move ? ' mv-' + move : '');
         prevSet(A.trollSVG(s, { mood: celebrate || move ? 'cheer' : 'happy' }));
@@ -12297,6 +12338,26 @@ var TrollModels = (function () {
   // Layout checks (sandbox): s=village · &vn=N (N trolls at mixed levels) · &vlv=5.3.1 (the levels of the first trolls) ·
   // &vcard=1 | main | N (the card of a troll that is not the companion / of the companion / of the troll at place N) ·
   // &grow=N on an end screen (s=end, mixend, bossend): this round raises the companion to level N (2 to 5).
+  // a troll that comes as a gift (a successful test, a new rank): it joins the collection. Returns its id; the caller saves.
+  function giftTroll() { var t = L.rollTroll(state.owned, Math.random); state.owned.push(t.id); if (state.owned.indexOf(state.buddy) < 0) state.buddy = state.owned[0]; return t.id; }
+  // task "names": the child gives a troll a name. One small card: the troll, a line to type in, a surprise name from the lists, save.
+  // An empty line gives back the name the troll was born with. The name stays in the player's own state (state.names); the ranking never shows it.
+  function nameEdit(id, done) {
+    closeExplain();
+    var s = specOf(id), inp = h('input', { class: 'pname tnin', type: 'text', maxlength: '14', dir: 'rtl', autocomplete: 'off', 'aria-label': 'הַשֵּׁם שֶׁל הַטְּרוֹל' });
+    inp.value = s.name;
+    function close() { closeExplain(); }
+    function ok() { sfx.pop(); state = L.nameSet(state, id, inp.value); save(); close(); if (done) done(); }
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') ok(); });
+    var card = h('div', { class: 'card tncard', role: 'dialog', 'aria-label': 'שֵׁם לַטְּרוֹל', 'data-id': id },
+      h('div', { class: 'tnart', 'aria-hidden': 'true', html: A.trollSVG(noPet(s), { mood: 'happy' }) }),
+      h('b', { class: 'tnh', text: 'אֵיךְ קוֹרְאִים לִי?' }),
+      h('div', { class: 'tnrow' }, inp, h('button', { class: 'btn b2 tnroll', 'aria-label': 'שֵׁם בְּהַפְתָּעָה', on: { click: function () { sfx.tap(); inp.value = L.nameRoll(Math.random); } } }, icon('shuffle'))),
+      h('div', { class: 'row tnbtns' }, btn('בִּטּוּל', 'b2', close), btn('שְׁמִירָה', '', ok)));
+    ovl = h('div', { class: 'ovl tnovl', on: { click: function (e) { if (e.target === ovl) close(); } } }, card);
+    document.body.appendChild(ovl);
+  }
+  function newTrollChip(id) { var s = specOf(id); return h('div', { class: 'ntr', 'data-id': id, role: 'img', 'aria-label': 'טְרוֹל חָדָשׁ: ' + s.name }, h('span', { class: 'ntp', 'aria-hidden': 'true', html: A.trollSVG(noPet(s), { size: 48 }) }), h('span', { class: 'ntl', text: 'טְרוֹל חָדָשׁ!' })); }
   function makeBuddy(id) { state.buddy = id; save(); sfx.giggle(); } // the one way a troll becomes the companion
   // A round has just ended on an end screen: the companion gets its point. Returns { id, level } when its level rose, otherwise null.
   function growBuddy() {
@@ -13456,7 +13517,7 @@ var TrollModels = (function () {
   }
   // A new rank is celebrated once, on the camp or on a map (never over an exercise, an end screen or a race). state.rk is the
   // rank that was already celebrated; a player from before the ranks sees one celebration, of the rank they already have.
-  function rankUp(n, from, sub, step) { // step: only a new step inside the rank: the same screen, with a smaller celebration
+  function rankUp(n, from, sub, step, gift) { // gift: the id of the troll that came with the new rank // step: only a new step inside the rank: the same screen, with a smaller celebration
     sub = sub || (L.RANKS[n - 1].subs ? 1 : 0);
     var old = document.getElementById('rankup'); if (old) old.remove();
     var o = from && from < n && !reduced ? from : 0, r0 = o || n, dots = [], i;
@@ -13464,7 +13525,7 @@ var TrollModels = (function () {
     for (i = 1; i <= L.RANKS.length; i++) { dots.push(rankBadge(i)); if (i === r0) dots[i - 1].classList.add('at'); strip.appendChild(dots[i - 1]); } // the whole ladder in one line: where I am, and what comes next
     var burst = h('i', { class: 'rkburst' });
     var ov = h('div', { class: 'rov rk' + n, id: 'rankup', 'data-fit': '1', 'data-rk': n },
-      h('div', { class: 'rkbg' }, h('i', { class: 'rkrays' })), h('h2', { class: 'h2', text: step ? 'עוֹד צַעַד בַּדַּרְגָּה!' : 'דַּרְגָּה חֲדָשָׁה!' }), h('div', { class: 'rkstage' }, burst, fr), name, strip);
+      h('div', { class: 'rkbg' }, h('i', { class: 'rkrays' })), h('h2', { class: 'h2', text: step ? 'עוֹד צַעַד בַּדַּרְגָּה!' : 'דַּרְגָּה חֲדָשָׁה!' }), h('div', { class: 'rkstage' }, burst, fr), name, gift != null ? newTrollChip(gift) : null, strip);
     function close() { ov.remove(); }
     function boom() { // the new rank is here: light, sound, paper, and the companion jumps
       fr.className = 'rkf rk' + n; fr.setAttribute('data-rk', n);
@@ -13515,8 +13576,9 @@ var TrollModels = (function () {
     if (sandbox || !profiles.cur || !state || !state.owned.length || tv.round || race || document.getElementById('rankup') || document.getElementById('podium')) return;
     var now = rankNow(), n = now.n, was = state.rk || 0, ws = state.rks || 0;
     if (n < was || (n === was && now.sub <= ws)) return;
+    var gift = n > was && n > 1 ? giftTroll() : null; // a new troll with every new rank (not with a step inside a rank)
     state.rk = n; if (now.sub) state.rks = now.sub; else delete state.rks; save();
-    if (n > was) { if (n > 1) rankUp(n, was, now.sub); } else if (now.sub > 1) rankUp(n, 0, now.sub, true);
+    if (n > was) { if (n > 1) rankUp(n, was, now.sub, false, gift); } else if (now.sub > 1) rankUp(n, 0, now.sub, true);
   }
   // ---- ranking: every public player, by the score (experience points + success stars: L.rankSum), the same number the ranks use ----
   var boardT = 0;
@@ -14494,6 +14556,7 @@ var TrollModels = (function () {
     state.coins += res.coins; state.xp += L.quizPay(res.right, res.all).xp; state.ss = L.succStars(state) + res.stars; // energy for the questions done, a star for each one right; the bonus is the coins
     state = L.updateStreak(state, L.todayStr());
     if (res.tier) growBuddy();
+    if (res.tier === 2) res.troll = giftTroll(); // a new troll for a successful test (the big bonus)
     save(); QZT = null; QZL = res; tv.qres = res;
     quizSummary(res); if (res.tier) sfx.star(res.tier === 2 ? 6 : 2);
   }
@@ -14522,6 +14585,7 @@ var TrollModels = (function () {
       });
       el.appendChild(tab);
       if (res.tier) el.appendChild(h('div', { class: 'banner qwon t' + res.tier, text: (res.tier === 2 ? 'בּוֹנוּס גָּדוֹל' : 'בּוֹנוּס') + (res.stars ? ' +' + res.stars + ' ⭐' : '') + ' +' + res.coins + ' 🪙' }));
+      if (res.troll != null && state.owned.indexOf(res.troll) >= 0) el.appendChild(newTrollChip(res.troll));
       el.appendChild(h('div', { class: 'row gnav' },
         wrong.length ? h('button', { class: 'btn gnext grevb', on: { click: function () { sfx.tap(); examReview(res, 0); } } }, 'לִרְאוֹת אֶת הַטָּעֻיּוֹת', icon('next', 'm')) : null,
         h('button', { class: 'btn ' + (wrong.length ? 'b2' : 'nxt gnext') + ' gdone', on: { click: function () { sfx.tap(); quizMap(); } } }, 'סִיּוּם')));
@@ -14539,6 +14603,7 @@ var TrollModels = (function () {
     var n = QZT.items.length, want = scr === 'qrev' || tier === 0 ? 2 : tier === 1 ? Math.ceil(n / 2) : /qall=1/.test(hash) ? n : n - 1;
     QZT.ans = QZT.items.map(function (q, k) { var r = q.options.indexOf(q.answer); return k < want ? r : k % 3 ? (r + 1) % q.options.length : null; });
     var res = quizScore(QZT); res.coins = L.QUIZ.COINS[res.tier]; res.stars = L.quizStars(res.right, res.all); res.late = /late=1/.test(hash); QZT = null; QZL = res;
+    if (res.tier === 2 && state.owned.length) res.troll = state.owned[state.owned.length - 1]; // (the layout check shows the chip of the new troll)
     if (scr === 'qrev') examReview(res, gq); else quizSummary(res);
   }
   // self-play of a whole test through its real buttons: #auto&g=4&quiz=mix&qok=90 (the share of right answers, in %), &qmode=done&qdone=1, &qlate=1 (the time runs out)
@@ -14763,7 +14828,8 @@ var TrollModels = (function () {
   } else if (scr === 'who' || !profiles.cur) who();
   else { home(); syncNow(); presence.start(); }
   raceDebug();
-  if (/[#&]rankup=(\d+)/.test(hash)) rankUp(Math.max(1, Math.min(L.RANKS.length, +/[#&]rankup=(\d+)/.exec(hash)[1])), /[#&]rkfrom=1/.test(hash) ? +/[#&]rankup=(\d+)/.exec(hash)[1] - 1 : 0, +(/[#&]rksub=(\d)/.exec(hash) || [])[1] || 0, /[#&]rkstep=1/.test(hash)); // layout check of the celebration of a rank
+  if (sandbox && /[#&]tname=1/.test(hash) && state.owned.length) later(function () { nameEdit(buddyId()); }, 300); // layout check: the card that names a troll
+  if (/[#&]rankup=(\d+)/.test(hash)) rankUp(Math.max(1, Math.min(L.RANKS.length, +/[#&]rankup=(\d+)/.exec(hash)[1])), /[#&]rkfrom=1/.test(hash) ? +/[#&]rankup=(\d+)/.exec(hash)[1] - 1 : 0, +(/[#&]rksub=(\d)/.exec(hash) || [])[1] || 0, /[#&]rkstep=1/.test(hash), /[#&]rkstep=1/.test(hash) || !state.owned.length ? null : state.owned[state.owned.length - 1]); // layout check of the celebration of a rank
   if (/pad=1/.test(hash) && tv.round) padDebug(); // layout check of the calculation sheet
   var jc = (/join=([A-Za-z0-9]{8})/.exec(hash) || [])[1]; // a link from another device
   if (jc && cloudOn()) {
