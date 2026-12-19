@@ -2628,6 +2628,7 @@ body.toy .ebtns .growb .ic{color:var(--ink)}
 .v3w:active{cursor:grabbing}
 .v3w>.m3c{z-index:-1}
 .v3w.v3on>.m3c{display:block}
+.v3w.v3far>.m3c{-webkit-mask-image:linear-gradient(transparent,#000 40px);mask-image:linear-gradient(transparent,#000 40px)}
 .v3w>.m3mist{border-radius:0;inset:0}
 .v3sky{position:absolute;left:0;right:0;top:0;z-index:-2;overflow:hidden;pointer-events:none}
 .v3sky .v3cloud{position:absolute;height:auto;opacity:.92}
@@ -2644,11 +2645,15 @@ body.night .v3sky .v3cloud{opacity:.35}
 .v3heart{position:absolute;left:0;top:0;z-index:1;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--surface);color:#ff4f7a;box-shadow:var(--e1);pointer-events:none}
 .v3mini{position:absolute;left:8px;bottom:8px;z-index:2;width:72px;height:96px;padding:0;border-radius:16px;background:rgba(255,255,255,.82);box-shadow:var(--e1);overflow:hidden}
 .v3mini canvas{display:block;width:100%;height:100%}
+.v3zoom{position:absolute;left:8px;bottom:112px;z-index:2;display:flex;flex-direction:column;gap:8px}
+.v3zb{width:48px;height:48px;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--surface);color:var(--ink);box-shadow:var(--e1)}
+.v3zb .ic{width:24px;height:24px}.v3zb:active{transform:scale(.94)}.v3zb.off{opacity:.45}.v3zb.off:active{transform:none}
+@media (max-height:520px){.v3zoom{left:88px;bottom:8px;flex-direction:row}.v3subs{max-width:calc(100% - 216px)}}
 .v3subs{position:absolute;right:8px;bottom:8px;z-index:2;display:flex;flex-wrap:wrap-reverse;justify-content:flex-start;gap:6px;max-width:calc(100% - 104px);direction:rtl}
 .v3sub{width:48px;height:48px;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--surface);box-shadow:var(--e1),inset 0 0 0 3px var(--c,#fff)}
 .v3sub:active{transform:scale(.94)}
 .v3sub img{width:30px;height:30px;object-fit:contain;display:block}
-@media (min-width:900px){.v3mini{width:96px;height:128px;left:16px;bottom:16px}.v3subs{right:16px;bottom:16px}.v3sub{width:56px;height:56px}.v3sub img{width:36px;height:36px}.vil.v3>.h2{z-index:3}}
+@media (min-width:900px){.v3mini{width:96px;height:128px;left:16px;bottom:16px}.v3zoom{left:16px;bottom:152px}.v3subs{right:16px;bottom:16px}.v3sub{width:56px;height:56px}.v3sub img{width:36px;height:36px}.vil.v3>.h2{z-index:3}}
 /* the cards: a workplace with its workers, a house with "play again", and the job on the card of a troll */
 .ovl .card.vlcard.v3card{grid-template-columns:minmax(0,1fr);width:min(100%,380px)}
 .v3card .v3pic{display:block;width:min(46vw,170px);height:auto;aspect-ratio:1;object-fit:contain;margin-top:var(--sp4)}
@@ -2667,6 +2672,7 @@ body.night .v3sky .v3cloud{opacity:.35}
 .ntr{display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;background:#fff;color:#2e2350;border-radius:999px;padding:3px 10px;padding-inline-end:20px;font-weight:800;font-size:var(--t-lead,18px);line-height:1.2;box-shadow:0 4px 0 rgba(46,35,80,.18);animation:pop .5s cubic-bezier(.2,1.4,.4,1) both}
 .ntr .ntp{width:48px;height:48px;display:block;flex:0 0 auto}.ntr .ntp svg{width:100%;height:100%;display:block}
 @media (max-height:520px){.ntr{font-size:15px}.ntr .ntp{width:34px;height:34px}}
+.vinfo .vname.cnameb{min-height:48px;min-width:48px;margin-top:0;justify-content:center}
 .cnameb{display:inline-flex;align-items:center;gap:6px;min-height:32px;cursor:pointer;font-family:inherit;color:inherit;border:0}.cnameb .ic{width:1em;height:1em;color:var(--primary,#c2185b);flex:0 0 auto}
 .ovl .card.tncard{width:min(100%,360px);max-width:none;align-items:center;gap:10px;padding:16px;background:var(--surface,#fff);color:var(--ink,#2e2350)}
 .tnart{width:clamp(84px,24vmin,132px);height:clamp(84px,24vmin,132px);flex:0 0 auto}.tnart svg{width:100%;height:100%;display:block}
@@ -12590,21 +12596,27 @@ var TrollModels = (function () {
     var chip = h('button', { class: 'v3chip v3o', on: { click: function () { sfx.tap(); if (inst && plan.next) inst.goWork(plan.next.i); } } }, ghost(30), h('span', { class: 'v3plus', 'aria-hidden': 'true', text: '+' }), chipN, chipA);
     var heart = h('span', { class: 'v3heart v3o', 'aria-hidden': 'true' }, icon('heart', 's'));
     var mini = h('canvas', { width: 168, height: 224 }), miniB = h('button', { class: 'v3mini v3o', 'aria-label': 'מַפַּת הַכְּפָר' }, mini), subs = h('div', { class: 'v3subs v3o' });
+    // closer and further without a gesture: two buttons over the little map (two fingers and the wheel of a mouse do the same in the picture)
+    function zb(ic, label, dir) { return h('button', { class: 'v3zb', 'aria-label': label, on: { click: function () { if (this.classList.contains('off')) return; sfx.tap(); if (inst) inst.zoom(dir); } } }, icon(ic)); }
+    var zIn = zb('plus', 'לְהִתְקָרֵב', -1), zOut = zb('minus', 'לְהִתְרַחֵק', 1), zooms = h('div', { class: 'v3zoom v3o' }, zIn, zOut), lastZ = -1;
+    zIn.classList.add('off'); zIn.setAttribute('aria-disabled', 'true');
     miniB.addEventListener('click', function (e) { var r = mini.getBoundingClientRect(); sfx.tap(); if (inst && r.width) inst.miniGo((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, mini); });
     function sub(label, pic, col, go) { subs.appendChild(h('button', { class: 'v3sub', style: '--c:' + col, 'aria-label': label, on: { click: function () { sfx.tap(); if (inst) go(); } } }, h('img', { src: ART.dir + pic + '.png', alt: '', draggable: 'false' }))); }
     sub('לַמַּחֲנֶה', ART.tent, '#fff', function () { inst.goWork(0); });
     L.SUBS.forEach(function (s) { var l = hams.filter(function (x) { return x.sub === s; }).sort(function (a, b) { return Math.abs(a.g - state.grade) - Math.abs(b.g - state.grade); }), k = 0;
       if (l.length) sub(SUBJ[s][1], ART.land[s], VIL_COL[s], function () { inst.goHamlet(l[k++ % l.length].key); }); });
     if (plan.next) { chipN.textContent = String(plan.next.more); chip.setAttribute('aria-label', VIL_WORK[plan.next.i][0] + ': ' + need(plan.next.more)); } else chip.style.display = 'none';
-    [chip, heart, miniB, subs].forEach(function (x) { view.appendChild(x); });
-    [chip, miniB, subs].forEach(function (x) { ['pointerdown', 'pointerup', 'pointermove'].forEach(function (n) { x.addEventListener(n, function (e) { e.stopPropagation(); }); }); }); // a button over the picture is not a drag of the land
+    [chip, heart, miniB, zooms, subs].forEach(function (x) { view.appendChild(x); });
+    [chip, miniB, zooms, subs].forEach(function (x) { ['pointerdown', 'pointerup', 'pointermove'].forEach(function (n) { x.addEventListener(n, function (e) { e.stopPropagation(); }); }); }); // a button over the picture is not a drag of the land
     el.classList.add('v3'); el.appendChild(view);
     function put(x, px, py, up) { var w = view.clientWidth, hw = x.offsetWidth / 2 + 4; x.style.transform = 'translate3d(' + Math.max(hw, Math.min(w - hw, px)).toFixed(1) + 'px,' + py.toFixed(1) + 'px,0) translate(-50%,' + (up ? '-100%' : '-50%') + ')'; }
     var lastM = null;
     function frame(F) {
-      if (F.next) { chip.classList.toggle('edge', !F.next.on); put(chip, F.next.x, Math.max(F.next.on ? 56 : 30, F.next.y), F.next.on); if (!F.next.on) chipA.style.transform = 'rotate(' + F.next.ang.toFixed(2) + 'rad)'; }
+      if (F.next) { var cxp = F.next.x, cyp = Math.max(F.next.on ? 56 : 30, F.next.y), zr = zooms.offsetHeight ? F.H - zooms.offsetTop + 30 : 0; if (cyp > F.H - zr && cxp < 76 + chip.offsetWidth / 2) cxp = 76 + chip.offsetWidth / 2; // (never over the buttons of the corner)
+        chip.classList.toggle('edge', !F.next.on); put(chip, cxp, cyp, F.next.on); if (!F.next.on) chipA.style.transform = 'rotate(' + F.next.ang.toFixed(2) + 'rad)'; }
       heart.style.visibility = F.bud && F.bud.on ? '' : 'hidden'; if (F.bud && F.bud.on) put(heart, F.bud.x, F.bud.y, true);
-      if (inst && (!lastM || Math.abs(F.cx - lastM[0]) + Math.abs(F.cz - lastM[1]) > 0.5)) { lastM = [F.cx, F.cz]; inst.drawMini(mini); }
+      if (inst && (!lastM || Math.abs(F.cx - lastM[0]) + Math.abs(F.cz - lastM[1]) > 0.5 || Math.abs(F.zoom - lastM[2]) > 0.01)) { lastM = [F.cx, F.cz, F.zoom]; inst.drawMini(mini); }
+      if (F.zoom !== lastZ) { lastZ = F.zoom; [[zIn, F.zoom <= 0.001], [zOut, F.zoom >= 0.999]].forEach(function (q) { if (q[0].classList.contains('off') !== q[1]) { q[0].classList.toggle('off', q[1]); q[0].setAttribute('aria-disabled', q[1] ? 'true' : 'false'); } }); }
     }
     function card(cls, label, kids) {
       closeExplain();
@@ -12637,10 +12649,11 @@ var TrollModels = (function () {
         if (window.ResizeObserver) { var ro = new ResizeObserver(function () { if (cur !== el || i.dead) ro.disconnect(); else i.layout(); }); ro.observe(view); }
         if (V.openId != null) { i.goTroll(V.openId); V.open(V.openId); }
         var vc = sandbox ? (/[#&]v3card=(\w+)/.exec(hash) || [])[1] : null;
-        if (vc) later(function () { if (/^w\d+$/.test(vc)) workCard(+vc.slice(1), +vc.slice(1) >= plan.open); else if (vc === 'hz' && nextH) houseCard(nextH.t, nextH.l, true); else if (won.length) houseCard(won[0].t, won[0].l, false); }, 50);
+        if (vc) later(function () { if (/^w\d+$/.test(vc)) workCard(+vc.slice(1), +vc.slice(1) >= plan.open); else if (vc === 'hz' && nextH) houseCard(nextH.t, nextH.l, true); else if (won.length) { var w0 = won.filter(function (x) { return x.g === state.grade; })[0] || won[0]; houseCard(w0.t, w0.l, false); } }, 50);
+        var vz = sandbox ? (/[#&]v3z=([\d.]+)/.exec(hash) || [])[1] : null; if (vz) later(function () { i.zoomNow(+vz); i.sim(3); }, 300); // &v3z=0..1: how far the window is
         if (sandbox && /[#&]v3home=1/.test(hash)) later(home, 1500); // (the check that the camp draws again after the village)
         if (sandbox && /[#&]v3stat=1/.test(hash)) later(function () { document.title = 'V3STAT ' + JSON.stringify(i.stats()); }, +((/[#&]v3wait=(\d+)/.exec(hash) || [])[1] || 4000));
-        if (sandbox && /[#&]v3chk=1/.test(hash)) later(function () { vil3Drive(view, i, { chip: chip, mini: mini, miniB: miniB, first: V.first, next: plan.next }); }, 1200);
+        if (sandbox && /[#&]v3chk=1/.test(hash)) later(function () { vil3Drive(view, i, { chip: chip, mini: mini, miniB: miniB, zIn: zIn, zOut: zOut, first: V.first, next: plan.next }); }, 1200);
       } });
     if (!ok) { el.classList.remove('v3'); view.remove(); }
     return ok;
@@ -12671,6 +12684,24 @@ var TrollModels = (function () {
     steps.push(function () { var p = inst.where({ work: 0 }), q = view.getBoundingClientRect(); ev('pointerdown', q.left + p[0], q.top + p[1]); var k = 0; (function mv() { k++; ev('pointermove', q.left + p[0] + k * 6, q.top + p[1]); if (k < 6) setTimeout(mv, 16); else { ev('pointerup', q.left + p[0] + 36, q.top + p[1]); out.dragOnWork = { card: !!document.querySelector('.ovl') }; pass(1200); } })(); });
     steps.push(function () { inst.goWork(0); pass(1500); });
     steps.push(function () { var p = inst.where({ work: 0 }), q = view.getBoundingClientRect(); tap(q.left + p[0], q.top + p[1]); setTimeout(function () { var c = document.querySelector('.ovl .v3card'); out.work = { card: !!c, name: c ? c.querySelector('.vname').textContent : '', folk: c ? c.querySelectorAll('.v3f').length : 0 }; next(); }, 300); });
+    // the zoom: the wheel (the page must not scroll), two fingers (no card, the ground between them stays), the two buttons to both ends
+    function ev2(type, id, x, y) { view.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: x, clientY: y, bubbles: true, button: 0 })); }
+    function zm() { return +inst.view2().zoom.toFixed(3); }
+    steps.push(function () { closeExplain(); inst.goWork(0); pass(1500); });
+    steps.push(function () { var z0 = zm(), a = at(), kept = true, i, e; for (i = 0; i < 3; i++) { e = new WheelEvent('wheel', { deltaY: 100, clientX: cx, clientY: cy, bubbles: true, cancelable: true }); view.dispatchEvent(e); kept = kept && e.defaultPrevented; }
+      var z1 = zm(), b = at(); e = new WheelEvent('wheel', { deltaY: -900, clientX: cx, clientY: cy, bubbles: true, cancelable: true }); view.dispatchEvent(e); e = new WheelEvent('wheel', { deltaY: -900, clientX: cx, clientY: cy, bubbles: true, cancelable: true }); view.dispatchEvent(e); e = new WheelEvent('wheel', { deltaY: -900, clientX: cx, clientY: cy, bubbles: true, cancelable: true }); view.dispatchEvent(e);
+      out.wheel = { from: z0, out: z1, back: zm(), pageHeld: kept, centreHeld: Math.hypot(a[0] - b[0], a[1] - b[1]) < 1.5 }; pass(300); });
+    steps.push(function () { var z0 = zm(), g0 = inst.where({ work: 0 }), k = 0, n = 8; ev2('pointerdown', 81, cx - 90, cy); ev2('pointerdown', 82, cx + 90, cy);
+      (function mv() { k++; var d = 90 - 66 * k / n; ev2('pointermove', 81, cx - d, cy); ev2('pointermove', 82, cx + d, cy); if (k < n) { setTimeout(mv, 16); return; }
+        var z1 = zm(), mid = inst.view2().pinch; ev2('pointerup', 81, cx - 24, cy); var c1 = !!document.querySelector('.ovl'); ev2('pointermove', 82, cx + 60, cy + 40); ev2('pointerup', 82, cx + 60, cy + 40);
+        out.pinch = { from: z0, to: z1, out: z1 > z0 + 0.2, on: mid, card: c1 || !!document.querySelector('.ovl'), still: !inst.view2().drag && !inst.view2().vx }; pass(300); })(); });
+    steps.push(function () { var z0 = zm(), k = 0, n = 8; ev2('pointerdown', 83, cx - 20, cy); ev2('pointerdown', 84, cx + 20, cy);
+      (function mv() { k++; var d = 20 + 160 * k / n; ev2('pointermove', 83, cx - d, cy); ev2('pointermove', 84, cx + d, cy); if (k < n) { setTimeout(mv, 16); return; } ev2('pointerup', 83, cx - d, cy); ev2('pointerup', 84, cx + d, cy); out.spread = { from: z0, to: zm(), closer: zm() < z0 - 0.2, card: !!document.querySelector('.ovl') }; pass(300); })(); });
+    var zc = 0; function outAll() { if (zc++ < 4) { P.zOut.click(); pass(1500, outAll); } else { var v = inst.view2(), s = inst.stats(); out.far = { zoom: zm(), off: P.zOut.classList.contains('off'), live: s.live, still: v.far, hidden: v.hid, tiles: s.tiles, tris: s.tris, calls: s.calls }; zc = 0; next(); } }
+    steps.push(outAll);
+    steps.push(function () { var q = view.getBoundingClientRect(); tap(q.left + q.width / 2, q.top + q.height * 0.3); tap(q.left + q.width / 2, q.top + q.height * 0.6); setTimeout(function () { out.far.tapOk = true; closeExplain(); next(); }, 200); });
+    function inAll() { if (zc++ < 4) { P.zIn.click(); pass(1500, inAll); } else { var v = inst.view2(); out.near = { zoom: zm(), off: P.zIn.classList.contains('off'), live: inst.stats().live, r: +v.r.toFixed(2) }; next(); } }
+    steps.push(inAll);
     next();
   }
   // the layout check of the 3D village (fitCheck, with &gl=1): the picture is on, every button over it is a whole touch target inside the window that touches no other, and a card is whole
@@ -12683,7 +12714,7 @@ var TrollModels = (function () {
       if (r.left < vr.left - 1 || r.right > vr.right + 1 || r.top < vr.top - 1 || r.bottom > Math.min(vr.bottom, window.innerHeight) + 1) no('v3out');
       rs.slice(i + 1).forEach(function (q) { if (r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1) no('v3touch'); });
     });
-    if (!view.querySelector('.v3mini') || !view.querySelector('.v3sub')) no('v3parts');
+    if (!view.querySelector('.v3mini') || !view.querySelector('.v3sub') || view.querySelectorAll('.v3zb').length !== 2) no('v3parts');
     var card = document.querySelector('.ovl .v3card');
     if (card) { var cr = card.getBoundingClientRect(), nm = card.querySelector('.vname'), pc = card.querySelector('.v3pic').getBoundingClientRect();
       if (cr.left < -1 || cr.right > window.innerWidth + 1 || cr.top < -1 || cr.bottom > window.innerHeight + 1) no('v3card');
@@ -15126,6 +15157,7 @@ var TrollModels = (function () {
   }
   if (/fit/.test(hash)) setTimeout(function fitCheck(again) { // layout self-check: reports overflow to the test harness
     if (!cur) { setTimeout(function () { fitCheck(again); }, 200); return; } // a screen that waits for a file (the pages of English) is not there yet
+    var v3w = cur.querySelector('.v3w'); if (v3w && !fitCheck.v3) { if (v3w.classList.contains('v3on')) { fitCheck.v3 = 1; setTimeout(function () { fitCheck(again); }, 1500); } else setTimeout(function () { fitCheck(again); }, 300); return; } // the 3D village (&gl=1) is measured when its picture is on (a device without 3D has the flat village by then)
     if (!fitCheck.fonts && document.fonts && document.fonts.ready) { fitCheck.fonts = 1; document.fonts.ready.then(function () { fitCheck(again); }); return; } // measure with the real font, not the fallback it replaces
     // measure the settled screen: an entrance animation caught half way (a card sliding in) is not an overflow
     try { document.getAnimations().forEach(function (x) { try { var t = x.effect && x.effect.getTiming && x.effect.getTiming(); if (t && t.iterations !== Infinity) x.cancel(); } catch (e) {} }); cur.getBoundingClientRect(); } catch (e) {}
