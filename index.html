@@ -6,7 +6,7 @@
 <title>עולם הטרולים</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#7fdcff">
-<meta name="version" content="1.15.0">
+<meta name="version" content="1.15.1">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/app/apple-180.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -14445,7 +14445,7 @@ var TrollModels = (function () {
     show(function (el) {
       el.classList.add('gft', 'gmap', 'qmap');
       el.appendChild(topBar(true, home));
-      var msg = h('div', { class: 'cbub gbub', text: 'מִבְחָן קָצָר, עַד 8 דַּקּוֹת. בַּסּוֹף רוֹאִים אֶת הַצִּיּוּן וְאֶת הַבּוֹנוּס.' });
+      var msg = h('div', { class: 'cbub gbub', text: 'מִבְחָן קָצָר, בְּלִי הַגְבָּלַת זְמַן. בַּסּוֹף רוֹאִים אֶת הַצִּיּוּן וְאֶת הַבּוֹנוּס.' });
       el.appendChild(h('div', { class: 'ghead' }, h('span', { class: 'gtroll', 'aria-hidden': 'true', html: A.trollSVG(noPet(buddySpec()), { mood: 'happy' }) }),
         h('div', { class: 'gheadt' }, h('h2', { class: 'h2', text: 'מִבְחָן עַצְמִי' }), msg, quizBonus())));
       var modes = h('div', { class: 'qmodes', role: 'group' }), list = h('div', { class: 'gparts qsubs' }), note = h('div', { class: 'gnote qnote' });
@@ -14491,7 +14491,7 @@ var TrollModels = (function () {
       function cover() {
         var names = [], seen = {};
         T.items.forEach(function (q) { var k = q.topic + ':' + q.level; if (!seen[k]) { seen[k] = 1; names.push(topicOf(q.topic).levels[q.level - 1].name); } });
-        var lines = [n + ' שְׁאֵלוֹת, עַד 8 דַּקּוֹת. הַפַּס הַצָּהֹב מַרְאֶה כַּמָּה זְמַן עָבַר.', 'אֶפְשָׁר לְדַלֵּג עַל שְׁאֵלָה וְלַחֲזֹר אֵלֶיהָ.', 'אֶת הַתְּשׁוּבוֹת הַנְּכוֹנוֹת רוֹאִים רַק בַּסּוֹף.'];
+        var lines = [n + ' שְׁאֵלוֹת, בְּלִי הַגְבָּלַת זְמַן.', 'אֶפְשָׁר לְדַלֵּג עַל שְׁאֵלָה וְלַחֲזֹר אֵלֶיהָ.', 'אֶת הַתְּשׁוּבוֹת הַנְּכוֹנוֹת רוֹאִים רַק בַּסּוֹף.'];
         body.textContent = ''; body.className = 'gtbody gcov';
         var card = h('div', { class: 'gcard gins gcover' }, h('div', { class: 'gch' }, h('span', { class: 'gfpic' }, ximg(Q_ICO[T.sub])), h('b', { text: (T.mode === 'done' ? 'מִבְחָן מְאַתְגֵּר: ' : 'מִבְחָן עַצְמִי: ') + quizName(T.sub) }), sayBtn(function () { return giftSayAll(lines); }, 'icon gsay')));
         lines.forEach(function (s) { card.appendChild(h('p', { class: 'gil', text: s })); });
@@ -14506,7 +14506,6 @@ var TrollModels = (function () {
         if (!body.classList.contains('gqs')) {
           body.textContent = ''; body.className = 'gtbody gqs';
           book = examBook({ mode: 'trial', onPick: function (v) { T.ans[T.i] = v; dots(); } });
-          body.appendChild(h('div', { class: 'qtime', role: 'img', 'aria-label': 'הַזְּמַן שֶׁעָבַר' }, bar));
           body.appendChild(h('div', { class: 'gthd' }, h('div', { class: 'gthead' }, h('span', { class: 'gfpic' }), h('b')), h('div', { class: 'gdots', 'aria-hidden': 'true' })));
           body.appendChild(book.el);
           body.appendChild(h('div', { class: 'row gnav gtnav' },
@@ -14544,7 +14543,7 @@ var TrollModels = (function () {
         if (cur !== el || QZT !== T) { clearInterval(iv); return; }
         if (T.phase !== 'q' || document.hidden || (sandbox && !/auto/.test(hash))) return;
         T.ms += Math.min(d, 2000); time();
-        if (T.ms >= L.QUIZ.MS) { clearInterval(iv); closeHelp(); quizFinish(true); }
+        // (Yaniv, 19.12.2026: no time limit. The test is also used for learning, so it never ends by itself; QUIZ.MS only plans its length.)
       }, 500);
     });
   }
