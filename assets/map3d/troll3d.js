@@ -821,6 +821,7 @@ var Troll3D = (function () {
 
   api.MOODS = MOOD11; api.FACES = Object.keys(MOODS); api.ACTIONS = Object.keys(ACT); api.DUR = DUR; api.PROPS = Object.keys(PROPS); api.HAT3 = Object.keys(HAT3); api.FACE3 = Object.keys(FACE3); api.ACC = Object.keys(ACC).concat(Object.keys(BACK));
   api.create = function (spec, o) { return new Troll(spec, o); };
+  api.prop = function (kind, build) { PROPS[kind] = build; };   // task "village3d": one more thing a troll can carry (build(acc): the shapes, in the units of the troll, as PROPS)
   // the companion of the game: ONE troll for the session, taken by the camp and by every map in turn (made again only when its spec changes)
   var one = null;
   api.one = function (spec, o) { var k = JSON.stringify(spec); api.oneFresh = !one || one.k !== k; if (api.oneFresh) { if (one) { try { one.T.dispose(); } catch (e) {} } one = { k: k, T: new Troll(spec, o) }; } return one.T; };

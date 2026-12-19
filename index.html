@@ -2622,6 +2622,48 @@ body.toy .ebtns .btn.growb{background:var(--accent);box-shadow:0 2px 0 var(--acc
 body.toy .ebtns .btn.growb:active{box-shadow:0 1px 0 var(--accent-edge)}
 body.toy .ebtns .growb .ic{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.ovl .card.vlcard,.ovl.vovl{animation:none}}
+/* task "village3d": the village as a living 3D land (.vil.v3). The window (.v3w) holds the sky (.v3sky), the one WebGL canvas (.m3c) and the DOM over the picture (.v3o) */
+.vil.v3{overflow:hidden}
+.v3w{position:relative;flex:1 1 0;min-height:0;align-self:stretch;margin:0 calc(-1*clamp(8px,2vmin,20px)) calc(-1*clamp(8px,2vmin,20px));overflow:hidden;isolation:isolate;touch-action:none;-webkit-user-select:none;user-select:none;cursor:grab}
+.v3w:active{cursor:grabbing}
+.v3w>.m3c{z-index:-1}
+.v3w.v3on>.m3c{display:block}
+.v3w>.m3mist{border-radius:0;inset:0}
+.v3sky{position:absolute;left:0;right:0;top:0;z-index:-2;overflow:hidden;pointer-events:none}
+.v3sky .v3cloud{position:absolute;height:auto;opacity:.92}
+body.night .v3sky .v3cloud{opacity:.35}
+.v3w:not(.v3on) .v3o{visibility:hidden}
+.v3chip{position:absolute;left:0;top:0;z-index:2;display:flex;align-items:center;gap:2px;direction:ltr;min-width:48px;min-height:48px;padding:3px 12px 3px 6px;background:var(--surface);color:var(--ink);border-radius:var(--r-full);box-shadow:var(--e2);font-weight:var(--w-black);font-size:20px;line-height:1;white-space:nowrap}
+.v3chip:active{filter:brightness(.94)}
+.v3chip .v3gh{display:block;width:30px;flex:none;filter:grayscale(1) opacity(.55)}
+.v3gh .troll{display:block;width:100%;height:auto}.v3gh .troll *{animation:none!important}
+.v3chip .v3plus{color:#c92f74}
+.v3chip .v3arr{display:none;width:20px;height:20px;place-items:center;margin-inline-start:2px}
+.v3chip.edge{background:var(--ink);color:#fff}.v3chip.edge .v3plus{color:#ffd23f}.v3chip.edge .v3arr{display:grid}.v3chip.edge .v3gh{filter:grayscale(1) brightness(1.6) opacity(.9)}
+.v3chip:not(.edge)::after{content:"";position:absolute;left:50%;top:100%;margin:-1px 0 0 -7px;border:7px solid transparent;border-top-color:var(--surface);border-bottom:0}
+.v3heart{position:absolute;left:0;top:0;z-index:1;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--surface);color:#ff4f7a;box-shadow:var(--e1);pointer-events:none}
+.v3mini{position:absolute;left:8px;bottom:8px;z-index:2;width:72px;height:96px;padding:0;border-radius:16px;background:rgba(255,255,255,.82);box-shadow:var(--e1);overflow:hidden}
+.v3mini canvas{display:block;width:100%;height:100%}
+.v3subs{position:absolute;right:8px;bottom:8px;z-index:2;display:flex;flex-wrap:wrap-reverse;justify-content:flex-start;gap:6px;max-width:calc(100% - 104px);direction:rtl}
+.v3sub{width:48px;height:48px;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--surface);box-shadow:var(--e1),inset 0 0 0 3px var(--c,#fff)}
+.v3sub:active{transform:scale(.94)}
+.v3sub img{width:30px;height:30px;object-fit:contain;display:block}
+@media (min-width:900px){.v3mini{width:96px;height:128px;left:16px;bottom:16px}.v3subs{right:16px;bottom:16px}.v3sub{width:56px;height:56px}.v3sub img{width:36px;height:36px}.vil.v3>.h2{z-index:3}}
+/* the cards: a workplace with its workers, a house with "play again", and the job on the card of a troll */
+.ovl .card.vlcard.v3card{grid-template-columns:minmax(0,1fr);width:min(100%,380px)}
+.v3card .v3pic{display:block;width:min(46vw,170px);height:auto;aspect-ratio:1;object-fit:contain;margin-top:var(--sp4)}
+.v3card.zz .v3pic{filter:grayscale(.85) brightness(1.12) opacity(.6)}
+.v3pw{position:relative}.v3pw .hbadge{position:absolute;inset-inline-end:0;bottom:4px;transform:scale(1.3);transform-origin:100% 100%}
+.v3card .vname.v3hn{white-space:normal;font-size:22px;line-height:1.25}
+.v3tn{color:#6c5a8e;font-weight:700;text-align:center}
+.v3folk{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-height:min(34vh,230px);overflow-y:auto;width:100%;padding:2px}
+.v3f{flex:none;width:52px;height:60px;padding:2px;display:grid;place-items:center;border-radius:var(--r-m);background:var(--surface-2)}
+.v3f:active{transform:scale(.94)}.v3f .troll{display:block;width:44px;height:auto}.v3f .troll *{animation:none!important}
+.v3need{display:flex;align-items:center;gap:var(--sp2);font-weight:var(--w-black);font-size:22px}.v3need .v3gh{width:40px;filter:grayscale(1) opacity(.55)}
+.v3job{display:flex;align-items:center;gap:var(--sp2);min-height:48px;padding:2px 14px 2px 6px;border-radius:var(--r-full);background:var(--surface-2);color:var(--ink);font-weight:var(--w-black);font-size:18px;direction:rtl}
+.v3job img{width:44px;height:44px;object-fit:contain;display:block}
+.v3job:active{transform:scale(.96)}
+@media (max-height:680px){.v3card .v3pic{width:min(34vw,120px);margin-top:var(--sp2)}.v3job img{width:38px;height:38px}}
 /* VILLAGE-END */
 /* task "cloudfix": the line in the place of the "new player" form when the cloud is full */
 .pcard.nonew{display:flex;align-items:center;justify-content:center;text-align:center;font-size:clamp(11px,1.8vmin,14px);font-weight:700;line-height:1.35;padding:10px;color:var(--ink,#3a2a5c)}
@@ -6503,6 +6545,58 @@ var TrollLogic = (function () {
     return s;
   }
 
+  // ---------- task "village3d": the trolls work in the village (all pure; nothing here is saved) ----------
+  // The number of trolls a player owns opens the workplaces of the village, one by one: VILLAGE_STEPS[k] trolls open workplace k (the first steps are close
+  // together). After the last workplace every VILLAGE_MORE further trolls add one more thing to the land (a balloon), without an end.
+  // villagePlan(n) -> { open: how many workplaces are open, next: null | { i, need, more: how many trolls are still missing }, extras, toExtra }
+  // villageJob(place, id) -> the workplace of the troll at that place of state.owned (0 = the first). It depends only on the place and the id, so it never changes
+  // when more trolls arrive: the troll that opened a workplace works there, every other troll works at one of the workplaces that were open when it came.
+  var VILLAGE_STEPS = [1, 2, 4, 6, 9, 12, 16, 21, 27, 34, 42, 50], VILLAGE_MORE = 10;
+  function villagePlan(n) {
+    n = Math.max(0, Math.floor(+n || 0)); var k = 0, last = VILLAGE_STEPS[VILLAGE_STEPS.length - 1];
+    while (k < VILLAGE_STEPS.length && VILLAGE_STEPS[k] <= n) k++;
+    var ex = n > last ? Math.floor((n - last) / VILLAGE_MORE) : 0;
+    return { open: k, next: k < VILLAGE_STEPS.length ? { i: k, need: VILLAGE_STEPS[k], more: VILLAGE_STEPS[k] - n } : null, extras: ex, toExtra: k < VILLAGE_STEPS.length ? 0 : VILLAGE_MORE - (n - last) % VILLAGE_MORE };
+  }
+  function villageJob(place, id) {
+    place = Math.max(0, Math.floor(+place || 0)); var k = villagePlan(place + 1).open;
+    if (VILLAGE_STEPS[k - 1] === place + 1) return k - 1;
+    var x = (Math.abs(id | 0) * 2654435761 + place * 40503) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13;
+    return (x >>> 0) % k;
+  }
+  // The houses of the village: every house that was won on a map (houseWon) stands in the village, on a plot of its own that never changes. The plots are
+  // fixed for the whole game, from the list of the topics alone: every subject of every grade is a hamlet (villageHamlets), the grades lie in five sectors round
+  // the middle of the land (the workplaces), a hamlet has its topics as small groups round its middle, and a group has the houses of its topic in a rough ring.
+  // Nothing of this is saved. villagePlot(topicId, level) -> { x, z, ry } | null.   villageHouses(state) -> the won houses, each with its plot.
+  var VILLAGE_SLOT = { math: [90, -17.5], heb: [90, 17.5], geo: [146, -21], eng: [146, 0], sci: [146, 21] }, VILLAGE_LAND = null;
+  function vHash(s, k) { var x = 2166136261 >>> 0, i; s = String(s) + '|' + (k || 0); for (i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; } x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0) / 4294967296; }
+  function villageHamlets() {
+    if (VILLAGE_LAND) return VILLAGE_LAND;
+    var out = [], plots = {}, g, RR = function (m) { return m <= 1 ? 0 : m <= 3 ? 3.6 : m <= 5 ? 4.3 : m <= 6 ? 4.8 : 5.9; };
+    for (g = 1; g <= 5; g++) SUBS.forEach(function (sub) {
+      var ts = TOPICS.filter(function (t) { return t.g === g && inSub(t, sub); }), sl = VILLAGE_SLOT[sub]; if (!ts.length || !sl) return;
+      var an = ((g - 1) * 72 + 54 + sl[1]) * Math.PI / 180, cx = Math.cos(an) * sl[0], cz = Math.sin(an) * sl[0], key = sub + g;
+      var need = ts.map(function (t) { return RR(t.levels.length) + 3.2; }), sum = 0; need.forEach(function (x) { sum += 2 * x; });
+      var ring = ts.length === 1 ? 7.5 : Math.max(9, sum * 1.06 / (2 * Math.PI)), a0 = vHash(key, 1) * 6.283, acc = 0, rmax = 0, H = { key: key, sub: sub, g: g, x: +cx.toFixed(2), z: +cz.toFixed(2), topics: [] };
+      ts.forEach(function (t, k) {
+        var mid = a0 + (acc + need[k]) / sum * 2 * Math.PI, rr = RR(t.levels.length), R = ring * (1 + 0.1 * vHash(t.id, 2)), tx = cx + Math.cos(mid) * R, tz = cz + Math.sin(mid) * R, m = t.levels.length, b0 = vHash(t.id, 3) * 6.283;
+        acc += 2 * need[k]; rmax = Math.max(rmax, R + rr + 2.4);
+        H.topics.push({ id: t.id, x: +tx.toFixed(2), z: +tz.toFixed(2), r: +(rr + 2.4).toFixed(2) });
+        t.levels.forEach(function (lv, j) {
+          var a = b0 + j * 2 * Math.PI / m + (vHash(t.id, 10 + j) - 0.5) * 0.14, r = rr + (vHash(t.id, 40 + j) - 0.5) * 0.5;
+          plots[t.id + '|' + (j + 1)] = { x: +(tx + Math.cos(a) * r).toFixed(2), z: +(tz + Math.sin(a) * r).toFixed(2), ry: +((vHash(t.id, 70 + j) - 0.5) * 1.1).toFixed(2), h: key };
+        });
+      });
+      H.r = +(rmax + 3).toFixed(2); out.push(H);
+    });
+    VILLAGE_LAND = { hamlets: out, plots: plots }; return VILLAGE_LAND;
+  }
+  function villagePlot(topicId, level) { var p = villageHamlets().plots[topicId + '|' + level]; return p ? { x: p.x, z: p.z, ry: p.ry, h: p.h } : null; }
+  function villageHouses(state) {
+    var out = []; if (!state) return out; villageHamlets();
+    TOPICS.forEach(function (t) { for (var l = 1; l <= t.levels.length; l++) if (houseWon(state, t.id, l)) { var p = VILLAGE_LAND.plots[t.id + '|' + l]; if (p) out.push({ t: t.id, l: l, i: l - 1, n: t.levels.length, sub: t.sub || 'math', g: t.g, x: p.x, z: p.z, ry: p.ry, h: p.h }); } });
+    return out;
+  }
   // ---------- task "village": a troll grows with the rounds it went through as the companion (all pure) ----------
   // ONE optional saved field: state.grow = { trollId: points }. A troll gets a point for every round that ended on an end screen
   // (a house round, a bridge, a mixed round; not a race) while it was the companion. Missing = 0 for everybody. It is not in
@@ -6827,6 +6921,7 @@ var TrollLogic = (function () {
     RACE: RACE, racePoints: racePoints, raceRank: raceRank, raceDone: raceDone,
     ITEMS: ITEMS, ITEM: ITEM, EMOJI_SLOTS: EMOJI_SLOTS, PET3: PET3, PET_MAX: PET_MAX, forSale: forSale, petsOf: petsOf, petsAdd: petsAdd, petPut: petPut, petDrop: petDrop, buy: buy, homeOf: homeOf, HOME_PRICE: HOME_PRICE, priceOf: priceOf, fxOf: fxOf, setFx: setFx, goalOf: goalOf, setGoal: setGoal, roundReward: roundReward,
     loadProfiles: loadProfiles, addProfile: addProfile, removeProfile: removeProfile,
+    VILLAGE_STEPS: VILLAGE_STEPS, VILLAGE_MORE: VILLAGE_MORE, villagePlan: villagePlan, villageJob: villageJob, villageHamlets: villageHamlets, villagePlot: villagePlot, villageHouses: villageHouses,
     newCode: newCode, mergeCloud: mergeCloud, keepAll: keepAll, revSeed: revSeed, cloudNum: cloudNum, stampOf: stampOf, linkKey: linkKey, CODE_RE: CODE_RE,
     explain: explain, hop: hop, startLevel: startLevel, span: span, setGrade: setGrade, topicsFor: topicsFor, challengeFor: challengeFor, challengeOpen: challengeOpen, nextStep: nextStep, tileOf: tileOf, SRC: SRC, ownTopic: ownTopic, shiftOf: shiftOf, toFmt: toFmt, formatsFor: formatsFor, semOf: semOf,
     ROUND_SIZE: ROUND_SIZE, AB_MAX: AB_MAX, JITTER: JITTER, BADGE_TIERS: BADGE_TIERS, roundStars: roundStars, roundWon: roundWon, houseCount: houseCount, houseWon: houseWon, houseOpen: houseOpen, badgeTier: badgeTier,
@@ -8665,7 +8760,7 @@ var TrollModels = (function () {
     return { up: up, done: done, open: open, on: function () { return on; }, shut: function () { return !!el && !el.classList.contains('open'); }, log: log, MIN: MIN, CAP: CAP };
   })();
   var M3 = (function () {
-    var PICS = '26fa,1f6d6,1f3e0,1f3e1,1f3d8,1f3eb,1f3f0,bridge,26e9,1f3db,1f3d7,1f6dd,1f3a1,26f2,1f9ee,1f50d,1f331,1f355,1f3a0,1f3a7,1f3aa,1f3b2,1f3b6,1f3e4,1f3e6,1f3ea,1f3ed,1f3ef,1f4ac,1f4cf,1f4d0,1f4d6,1f4da,1f4dc,1f4e6,1f514,1f522,1f524,1f570,1f58d,1f5fa,1f5fb,1f5fc,1f5ff,1f6a2,1f6cd,1f9ca,1f9e9,1f9f1,1f9f8,1f9fa,1fa81,1fa9e,1faa7,270f'.split(','), FILES = ['three.min.js', 'toy3d.js', 'toy3d_more.js', 'map3d.js', 'camp3d.js', 'pets3d.js', 'troll3d.js']; // PICS: the pictures that have a 3D model (Toy.MODEL)
+    var PICS = '26fa,1f6d6,1f3e0,1f3e1,1f3d8,1f3eb,1f3f0,bridge,26e9,1f3db,1f3d7,1f6dd,1f3a1,26f2,1f9ee,1f50d,1f331,1f355,1f3a0,1f3a7,1f3aa,1f3b2,1f3b6,1f3e4,1f3e6,1f3ea,1f3ed,1f3ef,1f4ac,1f4cf,1f4d0,1f4d6,1f4da,1f4dc,1f4e6,1f514,1f522,1f524,1f570,1f58d,1f5fa,1f5fb,1f5fc,1f5ff,1f6a2,1f6cd,1f9ca,1f9e9,1f9f1,1f9f8,1f9fa,1fa81,1fa9e,1faa7,270f'.split(','), FILES = ['three.min.js', 'toy3d.js', 'toy3d_more.js', 'map3d.js', 'camp3d.js', 'pets3d.js', 'troll3d.js', 'village3d.js']; // PICS: the pictures that have a 3D model (Toy.MODEL)
     var q = /[#&]q=([0-4])/.exec(hash), plan = /[#&]m3chk=1/.test(hash), domOnly = /fit/.test(hash) && !/[#&]gl=1/.test(hash) && !plan, no = !TOY || /[#&]flat=1/.test(hash), st = 0, inst = null, want = null, t0 = 0;
     var forced = !!q || /[#&]m3soft=1/.test(hash), gl = null, SLOW = +((/[#&]m3slow=(\d+)/.exec(hash) || [])[1] || 0), TM = { files: {} }; // TM: what took how long (tools/time3d.js reads it: tv.m3t)
     try { var sq = /^5\|(\d+)$/.exec(localStorage.getItem('troll-m3q') || ''); if (sq && !q && !plan && Date.now() - +sq[1] < 2592e5) no = true; } catch (e) {} // this device was measured as too slow: the flat map, and one more try after three days
@@ -8679,8 +8774,8 @@ var TrollModels = (function () {
     // the scripts: all asked for at once, run in their order. They are asked for as soon as the game is idle (warm), not only when a 3D screen is shown
     function load() {
       st = 1; TM.s0 = Math.round(performance.now()); var left = FILES.length, bad = false;
-      function fin() { if (--left) return; TM.scripts = Math.round(performance.now()) - TM.s0; if (bad) { st = 3; no = true; if (want) flat(want.box); want = null; campFlat(); } else { st = 2; go(); goCamp(); } }
-      FILES.forEach(function (f) { var s = document.createElement('script'); s.async = false; s.src = 'assets/map3d/' + f; s.onload = function () { TM.files[f] = Math.round(performance.now()) - TM.s0; fin(); }; s.onerror = function () { if (!/pets3d|troll3d/.test(f)) bad = true; fin(); }; document.head.appendChild(s); }); // (the animals and the 3D troll are extras: without their files everything else is drawn)
+      function fin() { if (--left) return; TM.scripts = Math.round(performance.now()) - TM.s0; if (bad) { st = 3; no = true; if (want) flat(want.box); want = null; campFlat(); vilFlat(); } else { st = 2; go(); goCamp(); goVil(); } }
+      FILES.forEach(function (f) { var s = document.createElement('script'); s.async = false; s.src = 'assets/map3d/' + f; s.onload = function () { TM.files[f] = Math.round(performance.now()) - TM.s0; fin(); }; s.onerror = function () { if (!/pets3d|troll3d|village3d/.test(f)) bad = true; fin(); }; document.head.appendChild(s); }); // (the animals and the 3D troll are extras: without their files everything else is drawn)
     }
     function warm() { if (st === 0 && real()) load(); }
     function pre() { if (st !== 0 || !real()) return; FILES.forEach(function (f) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = 'assets/map3d/' + f; document.head.appendChild(l); }); } // the files start to arrive while the game itself is still starting (they are run later, when the page is idle)
@@ -8745,8 +8840,32 @@ var TrollModels = (function () {
       V = campView(w.cfg); if (!V) return false; w.Vc = V; cinst.layout(V); if (!w.V) return true; w.V = V; w.cfg.stage({ V: V, inst: cinst }); return true; // (before the first picture: only the camera)
     }
     function campWhen(f) { if (no || cplan || !cw || st === 3 || (cinst && cw.V)) f(); else { cq.push(f); later(function () { var k = cq.indexOf(f); if (k >= 0) { cq.splice(k, 1); f(); } }, 45000); } } // f runs when the 3D camp is on the screen, or when it is known that it will not be
+    // task "village3d": the village as a living 3D land (assets/map3d/village3d.js). village() asks with M3.village(el, cfg): true = the 3D village is on its way
+    // (cfg.ready(inst) when its first picture is drawn; cfg.flat() when it turns out that it cannot be shown: the screen builds the flat village instead).
+    var vw = null, vinst = null, vno = false;
+    try { var vq = /^5\|(\d+)$/.exec(localStorage.getItem('troll-v3q') || ''); if (vq && !q && Date.now() - +vq[1] < 2592e5) vno = true; } catch (e) {} // the village was measured as too heavy for this device: the flat village, and one more try after three days
+    function vilFlat() { var w = vw; if (!w) return; vw = null; vno = true; if (vinst) { var i = vinst; vinst = null; try { i.dispose(); } catch (e) {} } mist(w.cfg.view, false); VEIL.done(); if (cur === w.el) w.cfg.flat(); }
+    function goVil() {
+      var w = vw; if (!w || cur !== w.el || !w.cfg.view.isConnected) return;
+      if (no || !window.TrollVillage3D || !window.Troll3D) { vilFlat(); return; }
+      try {
+        var o = w.cfg.o; o.q = q ? +q[1] : null; o.auto = !sandbox || /[#&]probe=1/.test(hash); o.rm = reduced; o.soft = /[#&]m3soft=1/.test(hash); o.t0 = w.t0;
+        o.onReady = function (i) { w.ok = true; mist(w.cfg.view, false); VEIL.done(); TM.village = Math.round(performance.now() - w.t0); if (vw === w && cur === w.el) w.cfg.ready(i); };
+        o.onFlat = function () { vinst = null; if (vw === w) vilFlat(); };
+        vinst = window.TrollVillage3D.attach(w.cfg.view, o); if (!vinst) vilFlat();
+      } catch (e) { vilFlat(); }
+    }
+    function village(el, cfg) {
+      if (no || vno || plan || domOnly || cplan || !TOY || st === 3 || !glOK()) return false;
+      var w = vw = { el: el, cfg: cfg, t0: performance.now() };
+      mist(cfg.view, true); VEIL.up(); // nothing of the flat village shows on a 3D device: the mist lies on the window until the 3D picture is drawn
+      requestAnimationFrame(function () { setTimeout(function () { if (vw !== w || cur !== el) return; if (st === 0) load(); else if (st === 2) goVil(); }, SLOW); });
+      later(function () { if (vw === w && !w.ok) vilFlat(); }, 20000); // the picture never came (a file that hangs): the flat village
+      return true;
+    }
+    function vilDrop() { vw = null; if (vinst) { var i = vinst; vinst = null; try { i.dispose(true); } catch (e) {} } }
     function campDrop() { cw = null; cq = []; if (cinst) { var i = cinst; cinst = null; try { i.dispose(true); } catch (e) {} } }
-    return { sync: sync, leave: function () { want = null; drop(); campDrop(); if (VEIL.shut()) setTimeout(function () { if (!want && !cw) VEIL.done(); }, 0); }, camp: camp, campLay: campLay, campWhen: campWhen, warm: warm, pre: pre, real: real, times: TM,
+    return { sync: sync, leave: function () { want = null; drop(); campDrop(); vilDrop(); if (VEIL.shut()) setTimeout(function () { if (!want && !cw && !vw) VEIL.done(); }, 0); }, village: village, camp: camp, campLay: campLay, campWhen: campWhen, warm: warm, pre: pre, real: real, times: TM,
       walk: function (x, y, m) { try { if (inst && inst.walker) inst.walker(x, y, false, m); } catch (e) {} }, mood: function (m) { try { if (inst && inst.trollPose) inst.trollPose(m); } catch (e) {} }, pics: PICS, react: function (n, ms) { try { if (inst && inst.react) inst.react(n, ms); } catch (e) {} } }; // react (task "mapwalk"): the model of the stop the companion reached bounces once
   })();
 
@@ -12354,7 +12473,139 @@ var TrollModels = (function () {
   function dressBack() { var id = dressFrom; dressFrom = null; return id == null ? home : function () { village(id); }; }
   var VIL_F = [1, 1.16, 1.34, 1.54, 1.78]; // how much wider a troll of level 1..5 stands
   var VIL_BACK = ['1f3e1', '1f333', '1f3e0', '1f332', '1f6d6', '1f333', '1f3d8', '1f334', '1f3e1'], VIL_IN = ['1f333', '1f3e0', '1f334', '1f6d6', '1f332', '1f3e1'];
-  function village(openId, back) {
+  // ---------- task "village3d": the village as a living 3D land (assets/map3d/village3d.js) ----------
+  // The trolls work: the number of trolls opens the workplaces (L.villagePlan), every troll has a job that never changes (L.villageJob), and every house that was
+  // won on a map stands in the village on its own plot (L.villageHouses). Nothing of it is saved and nothing of it pays. vil3 builds the window (.v3w) and the DOM
+  // over the picture: the chip that leads to the next workplace (asleep in mist), the heart over the companion, the small map, the buttons of the subjects, and the
+  // cards (a workplace with its workers, a house with "play again"). The card of a troll is the card of the flat village with its job added (on3.jobRow).
+  // Without WebGL, on a slow device, after a lost context or a file that did not arrive: M3.village says no (or cfg.flat is called) and the flat village is built.
+  // Sandbox: &vn=N trolls (up to 400) · &vh=new|mid|max|N the houses that were won · &v3at=w5 | math2 | x,z where the window starts · &v3over=1 the whole land
+  // from above · &v3card=w3 | h | hz (the card of a workplace / of the first house / of the sleeping house) · &v3stat=1 the numbers of the picture in the title ·
+  // &v3chk=1 the finger is checked with real pointer events
+  var VIL_WORK = [['מַחֲנֶה', 'בַּמַּחֲנֶה'], ['גִּנַּת הַיָּרָק', 'בְּגִנַּת הַיָּרָק'], ['מַאֲפִיָּה', 'בַּמַּאֲפִיָּה'], ['כִּכַּר הַמִּזְרָקָה', 'בְּכִכַּר הַמִּזְרָקָה'], ['נַגָּרִיָּה', 'בַּנַּגָּרִיָּה'], ['בֵּית הַסֵּפֶר', 'בְּבֵית הַסֵּפֶר'],
+    ['שׁוּק', 'בַּשּׁוּק'], ['טַחֲנַת הָרוּחַ', 'בְּטַחֲנַת הָרוּחַ'], ['מִגְדַּלּוֹר', 'בַּמִּגְדַּלּוֹר'], ['גַּלְגַּל עֲנָק', 'בַּגַּלְגַּל הָעֲנָק'], ['טִירָה', 'בַּטִּירָה'], ['חֲלָלִית', 'בַּחֲלָלִית']];
+  var VIL_COL = { math: '#ff7a59', geo: '#4aa8ff', heb: '#b061ff', eng: '#ffc83d', sci: '#3fbf9b' }, vilVisits = 0;
+  function vil3(el, V) {
+    var view = h('div', { class: 'v3w' }), plan = L.villagePlan(V.N), inst = null, jobOf = {}, byJob = {};
+    var cast = state.owned.map(function (id, i) { var j = L.villageJob(i, id); jobOf[id] = j; (byJob[j] = byJob[j] || []).push(id); return { id: id, job: j, lv: V.lvOf(id).level, bud: id === V.first }; });
+    var land = L.villageHamlets(), won = L.villageHouses(state), started = {}, onT = {}, wonK = {}, nextH = null;
+    won.forEach(function (x) { started[x.h] = 1; onT[x.t] = 1; wonK[x.t + '|' + x.l] = 1; x.pic = houseIco(topicOf(x.t), x.l); });
+    L.TOPICS.some(function (t) { // the next house of a map that was started: it stands asleep in mist (one only: the land stays calm)
+      if (t.g !== state.grade || !onT[t.id]) return false; var l = 1, p; while (l <= t.levels.length && wonK[t.id + '|' + l]) l++;
+      if (l > t.levels.length || !L.houseOpen(state, t.id, l)) return false; p = L.villagePlot(t.id, l); if (!p) return false;
+      nextH = { t: t.id, l: l, x: p.x, z: p.z, ry: p.ry, pic: houseIco(t, l) }; return true; });
+    var hams = land.hamlets.filter(function (hm) { return started[hm.key]; }).map(function (hm) { var via = null, vd = 1e9; // a far hamlet (geometry, English, science) is joined to the land through the near hamlet of its grade (arithmetic or language), whether that one was started or not: the necks never move
+      if (hm.sub !== 'math' && hm.sub !== 'heb') land.hamlets.forEach(function (q) { var dq = Math.hypot(q.x - hm.x, q.z - hm.z); if (q.g === hm.g && (q.sub === 'math' || q.sub === 'heb') && dq < vd) { vd = dq; via = [q.x, q.z]; } });
+      return { key: hm.key, sub: hm.sub, g: hm.g, x: hm.x, z: hm.z, r: hm.r, via: via, mark: ART.land[hm.sub], col: VIL_COL[hm.sub],
+      topics: hm.topics.map(function (t) { return { id: t.id, x: t.x, z: t.z, r: t.r, mark: LMARK[t.id], on: !!onT[t.id] }; }) }; });
+    function need(n) { return n === 1 ? 'עוֹד טְרוֹל אֶחָד' : 'עוֹד ' + n + ' טְרוֹלִים'; }
+    function ghost(size) { return h('span', { class: 'v3gh', 'aria-hidden': 'true', html: A.trollSVG(noPet(specOf(V.first)), { size: size }) }); }
+    // over the picture
+    var chipN = h('b', { dir: 'ltr' }), chipA = h('i', { class: 'v3arr', 'aria-hidden': 'true' }, icon('caret-right', 's'));
+    var chip = h('button', { class: 'v3chip v3o', on: { click: function () { sfx.tap(); if (inst && plan.next) inst.goWork(plan.next.i); } } }, ghost(30), h('span', { class: 'v3plus', 'aria-hidden': 'true', text: '+' }), chipN, chipA);
+    var heart = h('span', { class: 'v3heart v3o', 'aria-hidden': 'true' }, icon('heart', 's'));
+    var mini = h('canvas', { width: 168, height: 224 }), miniB = h('button', { class: 'v3mini v3o', 'aria-label': 'מַפַּת הַכְּפָר' }, mini), subs = h('div', { class: 'v3subs v3o' });
+    miniB.addEventListener('click', function (e) { var r = mini.getBoundingClientRect(); sfx.tap(); if (inst && r.width) inst.miniGo((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, mini); });
+    function sub(label, pic, col, go) { subs.appendChild(h('button', { class: 'v3sub', style: '--c:' + col, 'aria-label': label, on: { click: function () { sfx.tap(); if (inst) go(); } } }, h('img', { src: ART.dir + pic + '.png', alt: '', draggable: 'false' }))); }
+    sub('לַמַּחֲנֶה', ART.tent, '#fff', function () { inst.goWork(0); });
+    L.SUBS.forEach(function (s) { var l = hams.filter(function (x) { return x.sub === s; }).sort(function (a, b) { return Math.abs(a.g - state.grade) - Math.abs(b.g - state.grade); }), k = 0;
+      if (l.length) sub(SUBJ[s][1], ART.land[s], VIL_COL[s], function () { inst.goHamlet(l[k++ % l.length].key); }); });
+    if (plan.next) { chipN.textContent = String(plan.next.more); chip.setAttribute('aria-label', VIL_WORK[plan.next.i][0] + ': ' + need(plan.next.more)); } else chip.style.display = 'none';
+    [chip, heart, miniB, subs].forEach(function (x) { view.appendChild(x); });
+    [chip, miniB, subs].forEach(function (x) { ['pointerdown', 'pointerup', 'pointermove'].forEach(function (n) { x.addEventListener(n, function (e) { e.stopPropagation(); }); }); }); // a button over the picture is not a drag of the land
+    el.classList.add('v3'); el.appendChild(view);
+    function put(x, px, py, up) { var w = view.clientWidth, hw = x.offsetWidth / 2 + 4; x.style.transform = 'translate3d(' + Math.max(hw, Math.min(w - hw, px)).toFixed(1) + 'px,' + py.toFixed(1) + 'px,0) translate(-50%,' + (up ? '-100%' : '-50%') + ')'; }
+    var lastM = null;
+    function frame(F) {
+      if (F.next) { chip.classList.toggle('edge', !F.next.on); put(chip, F.next.x, Math.max(F.next.on ? 56 : 30, F.next.y), F.next.on); if (!F.next.on) chipA.style.transform = 'rotate(' + F.next.ang.toFixed(2) + 'rad)'; }
+      heart.style.visibility = F.bud && F.bud.on ? '' : 'hidden'; if (F.bud && F.bud.on) put(heart, F.bud.x, F.bud.y, true);
+      if (inst && (!lastM || Math.abs(F.cx - lastM[0]) + Math.abs(F.cz - lastM[1]) > 0.5)) { lastM = [F.cx, F.cz]; inst.drawMini(mini); }
+    }
+    function card(cls, label, kids) {
+      closeExplain();
+      var c = h('div', { class: 'card vlcard v3card ' + cls, role: 'dialog', 'aria-label': label }, h('button', { class: 'vx', 'aria-label': 'סְגִירָה', on: { click: function () { sfx.tap(); closeExplain(); } } }, icon('close')));
+      kids.forEach(function (k) { if (k) c.appendChild(k); });
+      ovl = h('div', { class: 'ovl vovl', on: { click: function (e) { if (e.target === ovl) closeExplain(); } } }, c); document.body.appendChild(ovl);
+    }
+    function workCard(k, asleep) {
+      var ids = byJob[k] || [], folk = h('div', { class: 'v3folk' });
+      ids.forEach(function (id) { var s = specOf(id); folk.appendChild(h('button', { class: 'v3f', 'aria-label': s.name, on: { click: function () { sfx.pop(); V.open(id); } } }, h('span', { 'aria-hidden': 'true', html: A.trollSVG(noPet(s), { size: 46 }) }))); });
+      card(asleep ? 'zz' : '', VIL_WORK[k][0], [h('img', { class: 'v3pic', src: inst.picture({ work: k }), alt: '', draggable: 'false' }),
+        h('div', { class: 'vinfo' }, h('b', { class: 'vname', text: VIL_WORK[k][0] }), asleep ? h('div', { class: 'v3need' }, ghost(40), h('span', { text: need(plan.next ? plan.next.more : 1) })) : folk)]);
+    }
+    function houseCard(tid, l, asleep) {
+      var t = topicOf(tid), can = t.g === state.grade || (t.g === state.grade + 1 && L.challengeOpen(state, t.sub || 'math')), bd = asleep ? null : houseBadge(L.houseCount(state, tid, l), 'v3b');
+      card('v3h' + (asleep ? ' zz' : ''), t.levels[l - 1].name, [h('div', { class: 'v3pw' }, h('img', { class: 'v3pic', src: inst.picture({ pic: houseIco(t, l) }), alt: '', draggable: 'false' }), bd),
+        h('div', { class: 'vinfo' }, h('b', { class: 'vname v3hn', text: t.levels[l - 1].name }), h('span', { class: 'v3tn', text: t.name + ' · כִּתָּה ' + GRADE_HE[t.g] }),
+          asleep ? h('button', { class: 'btn', 'data-go': 'map', on: { click: function () { sfx.tap(); closeExplain(); region(tid); } } }, icon('next'), 'לַמַּפָּה')
+            : can ? h('button', { class: 'btn', 'data-go': 'play', on: { click: function () { sfx.tap(); closeExplain(); startRound(tid, { level: l }); } } }, icon('next'), 'לְשַׂחֵק שׁוּב') : null)]);
+    }
+    var hook = { jobRow: function (id) { var k = jobOf[id]; return k == null || !inst ? null : h('button', { class: 'v3job', 'aria-label': VIL_WORK[k][1], on: { click: function () { sfx.tap(); closeExplain(); inst.goWork(k); } } }, h('img', { src: inst.picture({ work: k }), alt: '', draggable: 'false' }), h('span', { text: VIL_WORK[k][1] })); },
+      buddy: function (id) { if (inst) inst.setBuddy(id); } };
+    var at = sandbox ? (/[#&]v3at=([\w.,-]+)/.exec(hash) || [])[1] : null, xy = at && /^-?[\d.]+,-?[\d.]+$/.test(at) ? at.split(',').map(Number) : null;
+    var ok = M3.village(el, { view: view, flat: function () { village(V.openId, V.back, true); },
+      o: { n: V.N, plan: plan, cast: cast, specOf: function (id) { return noPet(specOf(id)); }, houses: won, hamlets: hams, nextHouse: nextH, visit: vilVisits++, start: xy || (at ? (/^w\d+$/.test(at) ? { work: +at.slice(1) } : { ham: at }) : null), over: sandbox && /[#&]v3over=1/.test(hash),
+        onFrame: frame, onTap: function (hit) {
+          if (hit.troll != null) { sfx.pop(); V.open(hit.troll); } else if (hit.work != null) { sfx.pop(); workCard(hit.work, hit.asleep); } else if (hit.house) { sfx.pop(); houseCard(hit.house.t, hit.house.l, hit.asleep); } } },
+      ready: function (i) {
+        inst = i; V.hook(hook); tv.v3 = i;
+        if (window.ResizeObserver) { var ro = new ResizeObserver(function () { if (cur !== el || i.dead) ro.disconnect(); else i.layout(); }); ro.observe(view); }
+        if (V.openId != null) { i.goTroll(V.openId); V.open(V.openId); }
+        var vc = sandbox ? (/[#&]v3card=(\w+)/.exec(hash) || [])[1] : null;
+        if (vc) later(function () { if (/^w\d+$/.test(vc)) workCard(+vc.slice(1), +vc.slice(1) >= plan.open); else if (vc === 'hz' && nextH) houseCard(nextH.t, nextH.l, true); else if (won.length) houseCard(won[0].t, won[0].l, false); }, 50);
+        if (sandbox && /[#&]v3home=1/.test(hash)) later(home, 1500); // (the check that the camp draws again after the village)
+        if (sandbox && /[#&]v3stat=1/.test(hash)) later(function () { document.title = 'V3STAT ' + JSON.stringify(i.stats()); }, +((/[#&]v3wait=(\d+)/.exec(hash) || [])[1] || 4000));
+        if (sandbox && /[#&]v3chk=1/.test(hash)) later(function () { vil3Drive(view, i, { chip: chip, mini: mini, miniB: miniB, first: V.first, next: plan.next }); }, 1200);
+      } });
+    if (!ok) { el.classList.remove('v3'); view.remove(); }
+    return ok;
+  }
+  // &v3chk=1 (sandbox): the finger on the 3D village, with real pointer events on the window. The result is written to the title.
+  function vil3Drive(view, inst, P) {
+    var out = {}, r = view.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, steps = [], pid = 71;
+    function ev(type, x, y) { view.dispatchEvent(new PointerEvent(type, { pointerId: pid, clientX: x, clientY: y, bubbles: true, button: 0, isPrimary: true })); }
+    function drag(dx, dy, then) { var k = 0, n = 8; ev('pointerdown', cx, cy); (function mv() { k++; ev('pointermove', cx + dx * k / n, cy + dy * k / n); if (k < n) setTimeout(mv, 16); else { ev('pointerup', cx + dx, cy + dy); then(); } })(); }
+    function tap(x, y) { ev('pointerdown', x, y); ev('pointerup', x, y); }
+    function at() { var v = inst.view2(); return [+v.cx.toFixed(2), +v.cz.toFixed(2)]; }
+    function next() { var f = steps.shift(); if (f) f(); else { document.title = 'V3CHK ' + JSON.stringify(out); } }
+    function pass(ms, f) { inst.sim(ms / 1000); setTimeout(f || next, 40); } // (a headless browser draws few frames: the seconds of the village are passed by hand)
+    function wait(ms) { return function () { pass(ms); }; }
+    var a0, a1;
+    steps.push(function () { a0 = at(); drag(-140, -90, function () { a1 = at(); out.drag = { from: a0, to: a1, moved: a1[0] > a0[0] + 2 && a1[1] > a0[1] + 2, card: !!document.querySelector('.ovl') }; next(); }); });
+    steps.push(wait(500));
+    steps.push(function () { var a2 = at(); out.inertia = { at: a2, on: Math.hypot(a2[0] - a1[0], a2[1] - a1[1]) > 0.3 }; next(); });
+    steps.push(wait(900));
+    var n = 0; function east() { if (n++ < 9) { drag(-170, 0, function () { pass(120, east); }); } else pass(1500); }
+    steps.push(east);
+    steps.push(function () { var v = inst.view2(); out.shore = { at: at(), r: +v.r.toFixed(3), held: v.r <= 0.93 }; next(); });
+    steps.push(function () { var m = P.mini.getBoundingClientRect(), b = at(); P.miniB.dispatchEvent(new MouseEvent('click', { clientX: m.left + m.width * 0.5, clientY: m.top + m.height * 0.5, bubbles: true })); pass(1600, function () { var c = at(); out.mini = { from: b, to: c, moved: Math.hypot(c[0] - b[0], c[1] - b[1]) > 3 }; next(); }); });
+    steps.push(function () { if (!P.next) { out.chip = 'none'; next(); return; } var e0 = P.chip.classList.contains('edge'); P.chip.click(); pass(1800, function () { out.chip = { edgeBefore: e0, edgeAfter: P.chip.classList.contains('edge'), at: at() }; next(); }); });
+    steps.push(function () { inst.goTroll(P.first); pass(1500); });
+    steps.push(function () { var p = inst.where({ troll: P.first }), q = view.getBoundingClientRect(); if (!p) { out.troll = 'not out'; next(); return; } tap(q.left + p[0], q.top + p[1]); setTimeout(function () { var c = document.querySelector('.ovl .vlcard'); out.troll = { card: !!c, id: c ? +c.getAttribute('data-id') === P.first : false, job: !!(c && c.querySelector('.v3job')) }; closeExplain(); next(); }, 300); });
+    steps.push(function () { inst.goWork(0); pass(1500); });
+    steps.push(function () { var p = inst.where({ work: 0 }), q = view.getBoundingClientRect(); ev('pointerdown', q.left + p[0], q.top + p[1]); var k = 0; (function mv() { k++; ev('pointermove', q.left + p[0] + k * 6, q.top + p[1]); if (k < 6) setTimeout(mv, 16); else { ev('pointerup', q.left + p[0] + 36, q.top + p[1]); out.dragOnWork = { card: !!document.querySelector('.ovl') }; pass(1200); } })(); });
+    steps.push(function () { inst.goWork(0); pass(1500); });
+    steps.push(function () { var p = inst.where({ work: 0 }), q = view.getBoundingClientRect(); tap(q.left + p[0], q.top + p[1]); setTimeout(function () { var c = document.querySelector('.ovl .v3card'); out.work = { card: !!c, name: c ? c.querySelector('.vname').textContent : '', folk: c ? c.querySelectorAll('.v3f').length : 0 }; next(); }, 300); });
+    next();
+  }
+  // the layout check of the 3D village (fitCheck, with &gl=1): the picture is on, every button over it is a whole touch target inside the window that touches no other, and a card is whole
+  function vil3Check(no) {
+    var view = cur.querySelector('.v3w'), vr = view.getBoundingClientRect(), bs = [].slice.call(view.querySelectorAll('button')).filter(function (b) { return b.offsetWidth > 0; }), rs = bs.map(function (b) { return b.getBoundingClientRect(); });
+    if (!view.classList.contains('v3on') || !view.querySelector('.m3c')) no('v3off');
+    if (vr.height < 240 || vr.width < window.innerWidth - 2) no('v3size');
+    rs.forEach(function (r, i) {
+      if (r.width < 47.5 || r.height < 47.5) no('v3btn');
+      if (r.left < vr.left - 1 || r.right > vr.right + 1 || r.top < vr.top - 1 || r.bottom > Math.min(vr.bottom, window.innerHeight) + 1) no('v3out');
+      rs.slice(i + 1).forEach(function (q) { if (r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1) no('v3touch'); });
+    });
+    if (!view.querySelector('.v3mini') || !view.querySelector('.v3sub')) no('v3parts');
+    var card = document.querySelector('.ovl .v3card');
+    if (card) { var cr = card.getBoundingClientRect(), nm = card.querySelector('.vname'), pc = card.querySelector('.v3pic').getBoundingClientRect();
+      if (cr.left < -1 || cr.right > window.innerWidth + 1 || cr.top < -1 || cr.bottom > window.innerHeight + 1) no('v3card');
+      if (nm.scrollWidth > nm.clientWidth + 1 || pc.height < 80 || pc.bottom > cr.bottom + 1) no('v3pic');
+      [].forEach.call(card.querySelectorAll('button'), function (b) { var r = b.getBoundingClientRect(); if (r.width < 47.5 || r.height < 47.5 || r.left < cr.left - 1 || r.right > cr.right + 1 || r.bottom > cr.bottom + 1) no('v3cbtn'); }); }
+  }
+  function village(openId, back, flatNow) {
     if (!state.owned.length) { home(); return; }
     setMusic('home');
     show(function (el) {
@@ -12381,7 +12632,8 @@ var TrollModels = (function () {
         return out;
       }
       function heart() { return h('span', { class: 'vmine', 'aria-hidden': 'true' }, icon('heart', 's')); }
-      var z0 = sizes(), btnOf = {};
+      var z0 = sizes(), btnOf = {}, on3 = null; // on3 (task "village3d"): the hooks of the 3D village when it is the one that is shown
+      if (!flatNow && vil3(el, { N: N, order: order, first: first, lvOf: lvOf, openId: openId, back: back, open: function (id) { openCard(id); }, hook: function (x) { on3 = x; } })) return;
       VIL_BACK.slice(0, wide ? 9 : 5).forEach(function (n, i) { backRow.appendChild(deco(n, i % 2 ? 'vtree' : '')); });
       order.forEach(function (id, i) {
         var lv = lvOf(id).level, s = specOf(id), every = wide ? 9 : 7;
@@ -12426,7 +12678,8 @@ var TrollModels = (function () {
 
       function markMain() { // the heart moves to the new companion
         var now = buddyId();
-        order.forEach(function (id) { var b = btnOf[id], m = b.querySelector('.vmine'); if (id === now && !m) b.appendChild(heart()); else if (id !== now && m) m.remove(); });
+        if (on3) on3.buddy(now);
+        order.forEach(function (id) { var b = btnOf[id], m = b && b.querySelector('.vmine'); if (!b) return; if (id === now && !m) b.appendChild(heart()); else if (id !== now && m) m.remove(); });
       }
       function meter(g) { // the rounds on the way to the next star: go, a dot for every round (the played ones are ticked), the star
         if (g.level >= 5) { // task "no ceiling": the plate of its stars, the way to the next look of the plate, and that look with its number
@@ -12454,7 +12707,7 @@ var TrollModels = (function () {
         var card = h('div', { class: 'card vlcard' + (still ? ' vstill' : ''), role: 'dialog', 'aria-label': s.name, 'data-id': id },
           h('button', { class: 'vx', 'aria-label': 'סְגִירָה', on: { click: function () { sfx.tap(); closeCard(); } } }, icon('close')),
           h('div', { class: 'vstage' }, N > 1 ? nav(-1, 'caret-right', 'הַטְּרוֹל הַקּוֹדֵם') : null, big, N > 1 ? nav(1, 'caret-left', 'הַטְּרוֹל הַבָּא') : null),
-          h('div', { class: 'vinfo' }, h('b', { class: 'vname', text: s.name }), lvl, meter(g), acts));
+          h('div', { class: 'vinfo' }, h('b', { class: 'vname', text: s.name }), on3 ? on3.jobRow(id) : null, lvl, meter(g), acts));
         ovl = h('div', { class: 'ovl vovl' + (still ? ' vstill' : ''), on: { click: function (e) { if (e.target === ovl) closeCard(); } } }, card);
         document.body.appendChild(ovl);
         if (yay) { trollAct(art, 'jump'); var c = center(big); burst(c[0], c[1], 9); }
@@ -12470,7 +12723,7 @@ var TrollModels = (function () {
   function vilDemo() {
     var m = /[#&]vn=(\d+)/.exec(hash), CUM = [0, 3, 7, 12, 18], g;
     if (m) {
-      var n = Math.max(1, Math.min(60, +m[1])), r = L.seeded(91), ids = [], lv = ((/[#&]vlv=([\d.]+)/.exec(hash) || [])[1] || '').split('.').filter(Boolean);
+      var n = Math.max(1, Math.min(400, +m[1])), r = L.seeded(91), ids = [], lv = ((/[#&]vlv=([\d.]+)/.exec(hash) || [])[1] || '').split('.').filter(Boolean);
       var PTS = [13, 5, 1, 18, 9, 0, 3, 14, 7, 2, 0, 12, 18, 4, 8, 1, 0, 13, 6, 3, 0, 10, 2, 17, 0, 5, 7, 1, 15, 0, 3, 8, 0, 2, 4, 0, 11, 1], bySlot = {};
       while (ids.length < n) ids.push(L.rollTroll(ids, r).id);
       if (n >= 12) { ids[7] = L.HERO_BASE; ids[3] = L.HERO_BASE + 5; } // heroes rescued at the bridges
@@ -12482,6 +12735,14 @@ var TrollModels = (function () {
         L.shuffle(Object.keys(bySlot), r).slice(0, i % 4).forEach(function (k) { d[k] = bySlot[k][Math.floor(r() * bySlot[k].length)]; if (state.items.indexOf(d[k]) < 0) state.items.push(d[k]); });
         state.dress[id] = d;
       });
+    }
+    var vh = (/[#&]vh=(\w+)/.exec(hash) || [])[1]; // task "village3d": the houses that were won. new: the first one · mid: most of this grade and the grade before it · max: every house of the game · N: the first N of this grade
+    if (vh) {
+      var allH = []; L.TOPICS.forEach(function (t) { t.levels.forEach(function (_, i) { allH.push([t, i + 1]); }); });
+      var mine = allH.filter(function (a) { return a[0].g === state.grade; });
+      (vh === 'max' ? allH : vh === 'mid' ? allH.filter(function (a) { return (a[0].g === state.grade && a[1] <= Math.ceil(a[0].levels.length * 0.6)) || (a[0].g === state.grade - 1 && (a[0].sub || 'math') === 'math'); }) : mine.slice(0, vh === 'new' ? 1 : +vh || 1)).forEach(function (a) {
+        var t = a[0], rows = state.prog[t.id] || (state.prog[t.id] = t.levels.map(function () { return [0, 0, 0]; })); while (rows.length < t.levels.length) rows.push([0, 0, 0]);
+        rows[a[1] - 1] = [1, 1, 1]; state.levels[t.id] = Math.max(state.levels[t.id] || 1, Math.min(t.levels.length, a[1] + 1)); });
     }
     g = /[#&]grow=(\d)/.exec(hash);
     if (g && buddyOf(state) != null) { state.grow = state.grow || {}; state.grow[buddyOf(state)] = CUM[Math.max(2, Math.min(5, +g[1])) - 1] - 1; }
@@ -12503,10 +12764,11 @@ var TrollModels = (function () {
   // checked by mapCheck. Here: every troll is a whole touch target that touches no other troll and can be reached (with the island scrolled to
   // it, it is whole in the window, on top, and not under an arrow); exactly one heart; the stars of every troll are its level; the card is whole.
   function vilCheck(no) {
+    if (cur.querySelector('.v3w')) { vil3Check(no); return; } // task "village3d": the 3D village has its own check
     var wrap = cur.querySelector('.mwrap'), sc = wrap.querySelector('.mscroll'), box = sc.querySelector('.vmap'), ts = [].slice.call(box.querySelectorAll('.vtr'));
     var card = document.querySelector('.ovl .vlcard'), on = wrap.classList.contains('scrl'), top0 = sc.scrollTop, IW = window.innerWidth, IH = window.innerHeight, vn = /[#&]vn=(\d+)/.exec(hash);
     var rects = ts.map(function (b) { return b.getBoundingClientRect(); }), br = box.getBoundingClientRect();
-    if (!ts.length || ts.length !== state.owned.length || (vn && ts.length !== Math.max(1, Math.min(60, +vn[1])))) no('vcount');
+    if (!ts.length || ts.length !== state.owned.length || (vn && ts.length !== Math.max(1, Math.min(400, +vn[1])))) no('vcount');
     if (box.querySelectorAll('.vtr .vmine').length !== 1) no('vheart');
     if (!on && br.height > wrap.clientHeight + 1) no('vtall');
     ts.forEach(function (b, i) {
