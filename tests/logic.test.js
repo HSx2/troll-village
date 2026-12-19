@@ -1667,6 +1667,53 @@ t('a sync never loses what was bought: the copy of an older page gets back the i
   // a newer copy that already has more loses nothing and gets nothing from an older one
   const more = L.loadState(J(full)); more.items = more.items.concat(['kite']); more.owned = more.owned.concat([200]); assert.strictEqual(L.keepAll(J(more), J(full)), null);
 });
+t('the village: the number of trolls opens the workplaces, without an end, and a troll keeps its job when more trolls arrive', () => {
+  const S = L.VILLAGE_STEPS; assert.deepStrictEqual(Array.from(S), [1, 2, 4, 6, 9, 12, 16, 21, 27, 34, 42, 50]); assert(S[1] - S[0] <= 2 && S[2] <= 5, 'the first steps are close together');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(L.villagePlan(0))), { open: 0, next: { i: 0, need: 1, more: 1 }, extras: 0, toExtra: 0 });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(L.villagePlan(5))), { open: 3, next: { i: 3, need: 6, more: 1 }, extras: 0, toExtra: 0 });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(L.villagePlan(24).next)), { i: 8, need: 27, more: 3 }); assert.strictEqual(L.villagePlan(50).open, 12); assert.strictEqual(L.villagePlan(50).next, null);
+  assert.deepStrictEqual([L.villagePlan(50).extras, L.villagePlan(59).extras, L.villagePlan(60).extras, L.villagePlan(99).extras, L.villagePlan(300).extras, L.villagePlan(5000).extras], [0, 0, 1, 4, 25, 495]);
+  assert.deepStrictEqual([L.villagePlan(50).toExtra, L.villagePlan(59).toExtra, L.villagePlan(60).toExtra], [10, 1, 10]);
+  for (let n = 0; n < 400; n++) { const a = L.villagePlan(n), b = L.villagePlan(n + 1); assert(b.open >= a.open && b.extras >= a.extras && (a.next ? a.next.more >= 1 : a.toExtra >= 1 && a.toExtra <= 10)); }
+  // jobs: only from the place in owned and the id; the troll that opened a workplace works there; nobody works at a closed one; every open one has workers
+  const owned = Array.from({ length: 300 }, (_, i) => 5 + 37 * i), jobs = owned.map((id, i) => L.villageJob(i, id));
+  S.forEach((need, k) => assert.strictEqual(jobs[need - 1], k));
+  jobs.forEach((j, i) => assert(j >= 0 && j < L.villagePlan(i + 1).open, 'place ' + i));
+  [5, 24, 99, 300].forEach(n => { const c = {}; jobs.slice(0, n).forEach(j => { c[j] = (c[j] || 0) + 1; }); assert.strictEqual(Object.keys(c).length, L.villagePlan(n).open, n + ' trolls'); });
+  assert.deepStrictEqual(owned.slice(0, 99).map((id, i) => L.villageJob(i, id)), jobs.slice(0, 99), 'the same job after more trolls arrived');
+  assert.strictEqual(L.villageJob(0, 123456), 0); assert.strictEqual(L.villageJob(-3, -7), 0);
+  const st = L.newState(2); assert(!('village' in st) && !('jobs' in st), 'nothing new is saved');
+});
+t('the village: every won house has a plot of its own that never moves; no two plots are close, for a player who won every house of every subject', () => {
+  // the whole game: the logic with every subject pack, as the page loads it
+  const c2 = { window: { TROLL_PACKS: [] } }; vm.createContext(c2);
+  fs.readdirSync(path.join(__dirname, '..', 'packs')).filter(f => /^(geo|heb|eng|sci)\d\.js$/.test(f)).forEach(f => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'packs', f), 'utf8'), c2));
+  vm.runInContext('var TROLL_PACKS=window.TROLL_PACKS;' + m[1] + ';this.L=TrollLogic;', c2); const G = c2.L;
+  const all = []; G.TOPICS.forEach(tp => tp.levels.forEach((_, i) => all.push([tp.id, i + 1]))); assert(all.length >= 370, 'houses: ' + all.length);
+  const P = all.map(a => G.villagePlot(a[0], a[1])); P.forEach((p, i) => assert(p && isFinite(p.x) && isFinite(p.z) && Math.abs(p.ry) <= 0.6, all[i].join()));
+  let mn = 1e9; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) mn = Math.min(mn, Math.hypot(P[i].x - P[j].x, P[i].z - P[j].z)); assert(mn >= 3.4, 'two houses ' + mn.toFixed(2) + ' apart');
+  const H = G.villageHamlets().hamlets; assert.strictEqual(H.length, 21);
+  for (let i = 0; i < H.length; i++) { assert(Math.pow(Math.pow(Math.abs(H[i].x) / (21 + H[i].r + 3), 2.4) + Math.pow(Math.abs(H[i].z) / (39 + H[i].r + 3), 2.4), 1 / 2.4) >= 1, H[i].key + ' and the land of the workplaces');
+    for (let j = i + 1; j < H.length; j++) assert(Math.hypot(H[i].x - H[j].x, H[i].z - H[j].z) >= H[i].r + H[j].r, H[i].key + ' ' + H[j].key); }
+  P.forEach((p, i) => { const h = H.filter(x => x.key === p.h)[0]; assert(Math.hypot(p.x - h.x, p.z - h.z) <= h.r - 2, all[i].join() + ' outside its hamlet'); });
+  // one land: every hamlet has a way home that ends in the middle land, through hamlets that lie nearer to it; the hamlets are not a ring (uneven distances)
+  const byKey = {}; H.forEach(h => { byKey[h.key] = h; }); const K = G.villageHamlets().links, far = H.map(h => Math.hypot(h.x, h.z));
+  H.forEach(h => { let k = h.key, n = 0; while (byKey[k].up) { assert(Math.hypot(byKey[byKey[k].up].x, byKey[byKey[k].up].z) < Math.hypot(byKey[k].x, byKey[k].z)); k = byKey[k].up; assert(++n < 22); }
+    assert.strictEqual(K.filter(l => l.up && l.b === h.key && l.a === h.up).length, 1, h.key + ' has one way home'); });
+  assert(H.filter(h => !h.up).length >= 3 && H.filter(h => h.up).length >= 10, 'some hamlets beside the middle, most behind a neighbour');
+  assert(Math.max(...far) > 1.8 * Math.min(...far) && Math.max(...far) + 32 < 230, 'uneven distances, and the whole land stays in reach');
+  K.forEach(l => { assert(l.w >= 8 && l.r >= 8 && isFinite(l.x) && isFinite(l.z)); });
+  assert.strictEqual(JSON.stringify(G.villageHamlets()), JSON.stringify(G.villageHamlets()));
+  // the houses of a player: exactly the won ones; a house keeps its plot when more are won, in another order, and on another page
+  let st = G.newState(2); assert.strictEqual(G.villageHouses(st).length, 0);
+  const g2 = G.TOPICS.filter(tp => tp.g === 2), win = (s, id, l) => { const pr = Object.assign({}, s.prog), rows = (pr[id] || G.TOPICS.filter(x => x.id === id)[0].levels.map(() => [0, 0, 0])).map(r => r.slice()); rows[l - 1] = [1, 1, 1]; pr[id] = rows; return Object.assign({}, s, { prog: pr }); };
+  st = win(st, g2[0].id, 1); const one = JSON.stringify(G.villageHouses(st)); assert.strictEqual(JSON.parse(one).length, 1); assert.strictEqual(JSON.parse(one)[0].sub, 'math');
+  st = win(win(st, g2[3].id, 2), g2[0].id, 2); const three = G.villageHouses(st); assert.strictEqual(three.length, 3);
+  assert.strictEqual(JSON.stringify(three.filter(h => h.t === g2[0].id && h.l === 1)), one, 'the first house did not move');
+  all.forEach(a => { st = win(st, a[0], a[1]); }); assert.strictEqual(G.villageHouses(st).length, all.length);
+  assert.strictEqual(JSON.stringify(G.villagePlot(g2[0].id, 1)), JSON.stringify(L.villagePlot(g2[0].id, 1)), 'the same plot without the packs'); assert.strictEqual(G.villagePlot('nope', 1), null); assert.strictEqual(G.villagePlot(g2[0].id, 99), null);
+  assert(!('houses' in G.loadState(JSON.stringify(st))), 'nothing new is saved');
+});
 t('names: the trolls a child already has keep their names; new eggs draw from the long lists; a child may name a troll', () => {
   const OLD = { 5: L.trollFromId(5).name, 42: L.trollFromId(42).name, 9999: L.trollFromId(9999).name };
   const A0 = ['בּוֹבִּי', 'פּוֹפִּי', 'גּוֹגוֹ', 'נָנוֹ', 'זִיזִי', 'מִימִי', 'טוֹפִי', 'לוּלִי', 'קִיקִי', 'רוֹמִי', 'שׁוּקִי', 'דּוּדִי'], B0 = ['נוֹצֵץ', 'קַפְצָן', 'חָמוּד', 'צַחְקָן', 'עַלִּיז', 'מָתוֹק', 'פָּרוּעַ', 'רַקְדָן'];

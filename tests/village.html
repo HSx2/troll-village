@@ -165,8 +165,29 @@ async function grow() { // a finished round: one point for the companion; the ro
   check(!!x.d.querySelector('.fheart .gchip .gpl.a4[data-n="120"]') && !!x.d.querySelector('.cbud.vh2'), 'the camp: the gold plate of the companion under its heart, and its halo');
   x.f.remove();
 }
+// Task "village3d", the zoom of the 3D village: the page drives its own window with real wheel and pointer events (#v3chk=1) and writes what happened to its title.
+// The hidden test browser draws WebGL in software, and &m3soft=1 lets the village use it, so the usual run checks the real 3D window.
+// A browser with no WebGL at all shows the flat village: the zoom is then not checked, and a note says so.
+async function zoom() {
+  var x = await frame('demo&s=village&vn=24&vh=mid&m3soft=1&hour=10&v3chk=1'), i, m = null;
+  for (i = 0; i < 100 && !x.d.querySelector('.v3w.v3on') && (i < 8 || x.d.querySelector('.v3w')); i++) await wait(250);
+  if (!x.d.querySelector('.v3w.v3on')) { check(!!x.d.querySelector('.vil') && !x.d.querySelector('.v3w'), 'without 3D the village is the flat one, whole'); notes.push('no WebGL: the zoom of the 3D village was not checked'); x.f.remove(); return; }
+  var zb = [].slice.call(x.d.querySelectorAll('.v3w .v3zb')), mini = x.d.querySelector('.v3mini').getBoundingClientRect();
+  check(zb.length === 2 && zb.every(function (b) { var r = b.getBoundingClientRect(); return r.width >= 47.5 && r.height >= 47.5 && r.bottom <= mini.top + 1 && !!b.getAttribute('aria-label') && !!b.querySelector('svg'); }), 'two zoom buttons in touch size over the little map, each with an icon and a name');
+  check(zb[0].classList.contains('off') && !zb[1].classList.contains('off'), 'the village opens in the close view: "closer" is off, "further" is on');
+  for (i = 0; i < 240 && !(m = /^V3CHK (.*)$/.exec(x.d.title)); i++) await wait(250);
+  if (!m) { check(false, 'the zoom drive of the page did not finish (title: ' + x.d.title.slice(0, 60) + ')'); x.f.remove(); return; }
+  var o = JSON.parse(m[1]);
+  check(o.wheel && o.wheel.out > o.wheel.from + 0.2 && o.wheel.back === 0 && o.wheel.pageHeld && o.wheel.centreHeld, 'the wheel moves away and comes back, the page does not scroll, the ground under the pointer stays (' + JSON.stringify(o.wheel) + ')');
+  check(o.pinch && o.pinch.out && o.pinch.on && !o.pinch.card && o.pinch.still, 'two fingers that close move the land away, and open no card, also when one finger leaves first (' + JSON.stringify(o.pinch) + ')');
+  check(o.spread && o.spread.closer && !o.spread.card, 'two fingers that open bring it closer (' + JSON.stringify(o.spread) + ')');
+  check(o.far && o.far.zoom === 1 && o.far.off && o.far.live === 0 && o.far.hidden, 'the "further" button reaches the whole land and stops there; no troll is drawn from so far (' + JSON.stringify(o.far) + ')');
+  check(o.near && o.near.zoom === 0 && o.near.off && o.near.live > 0 && o.near.r <= 0.93, 'the "closer" button returns to the close view, over the land, with living trolls (' + JSON.stringify(o.near) + ')');
+  check(o.work && o.work.card && o.troll && o.troll.card && o.drag && o.drag.moved && !o.drag.card, 'a tap still opens a card and a drag still moves the window');
+  x.f.remove();
+}
 (async function () {
-  try { await door(); await scroll(); await grow(); } catch (e) { fails.push('threw: ' + e.message); }
+  try { await door(); await scroll(); await grow(); await zoom(); } catch (e) { fails.push('threw: ' + e.message); }
   document.title = (fails.length ? 'VILLAGE FAIL ' + fails.join(' | ') : 'VILLAGE OK ' + checks) + (notes.length ? ' [' + notes.join('; ') + ']' : '');
 })();
 </script>
