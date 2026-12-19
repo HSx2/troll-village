@@ -6,7 +6,7 @@
 <title>עולם הטרולים</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#7fdcff">
-<meta name="version" content="1.15.1">
+<meta name="version" content="1.16.0">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/app/apple-180.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2672,7 +2672,7 @@ body.night .v3sky .v3cloud{opacity:.35}
 .ntr{display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;background:#fff;color:#2e2350;border-radius:999px;padding:3px 10px;padding-inline-end:20px;font-weight:800;font-size:var(--t-lead,18px);line-height:1.2;box-shadow:0 4px 0 rgba(46,35,80,.18);animation:pop .5s cubic-bezier(.2,1.4,.4,1) both}
 .ntr .ntp{width:48px;height:48px;display:block;flex:0 0 auto}.ntr .ntp svg{width:100%;height:100%;display:block}
 @media (max-height:520px){.ntr{font-size:15px}.ntr .ntp{width:34px;height:34px}}
-.vinfo .vname.cnameb{min-height:48px;min-width:48px;margin-top:0;justify-content:center}
+.vinfo .vname.cnameb{min-height:48px;min-width:48px;margin-top:0;justify-content:center;background:var(--surface-2,#f3effb);color:inherit;border-radius:999px;padding:0 18px;overflow:visible}
 .cnameb{display:inline-flex;align-items:center;gap:6px;min-height:32px;cursor:pointer;font-family:inherit;color:inherit;border:0}.cnameb .ic{width:1em;height:1em;color:var(--primary,#c2185b);flex:0 0 auto}
 .ovl .card.tncard{width:min(100%,360px);max-width:none;align-items:center;gap:10px;padding:16px;background:var(--surface,#fff);color:var(--ink,#2e2350)}
 .tnart{width:clamp(84px,24vmin,132px);height:clamp(84px,24vmin,132px);flex:0 0 auto}.tnart svg{width:100%;height:100%;display:block}
@@ -2680,6 +2680,8 @@ body.night .v3sky .v3cloud{opacity:.35}
 .tnrow{display:flex;gap:8px;width:100%;align-items:stretch}.tnrow .pname{flex:1 1 auto;min-width:0;width:auto}.tnrow .tnroll{flex:0 0 56px;min-width:56px;min-height:50px;padding:0;display:grid;place-items:center}
 .tnbtns{width:100%;display:flex;gap:8px}.tnbtns .btn{flex:1 1 0;min-height:50px}
 @media (max-height:420px){.ovl .card.tncard{gap:6px;padding:10px}.tnart{width:60px;height:60px}}
+.qwrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;flex:0 0 auto;width:100%}
+@media (max-height:520px){.qwrow{flex-wrap:nowrap}.qwrow .ntr{padding-block:0}.qwrow .ntr .ntp{width:30px;height:30px}}
 /* VILLAGE-END */
 /* task "cloudfix": the line in the place of the "new player" form when the cloud is full */
 .pcard.nonew{display:flex;align-items:center;justify-content:center;text-align:center;font-size:clamp(11px,1.8vmin,14px);font-weight:700;line-height:1.35;padding:10px;color:var(--ink,#3a2a5c)}
@@ -14900,8 +14902,10 @@ var TrollModels = (function () {
         tab.appendChild(h('div', { class: 'gfrow' }, h('span', { class: 'gfpic' }, ximg(p.ico)), h('b', { class: 'grn', text: p.name }), dots, h('span', { class: 'grs', text: p.right + ' מִתּוֹךְ ' + p.items.length })));
       });
       el.appendChild(tab);
-      if (res.tier) el.appendChild(h('div', { class: 'banner qwon t' + res.tier, text: (res.tier === 2 ? 'בּוֹנוּס גָּדוֹל' : 'בּוֹנוּס') + (res.stars ? ' +' + res.stars + ' ⭐' : '') + ' +' + res.coins + ' 🪙' }));
-      if (res.troll != null && state.owned.indexOf(res.troll) >= 0) el.appendChild(newTrollChip(res.troll));
+      var won = h('div', { class: 'qwrow' }); // the bonus and the new troll: side by side where the screen is wide and low
+      if (res.tier) won.appendChild(h('div', { class: 'banner qwon t' + res.tier, text: (res.tier === 2 ? 'בּוֹנוּס גָּדוֹל' : 'בּוֹנוּס') + (res.stars ? ' +' + res.stars + ' ⭐' : '') + ' +' + res.coins + ' 🪙' }));
+      if (res.troll != null && state.owned.indexOf(res.troll) >= 0) won.appendChild(newTrollChip(res.troll));
+      if (won.firstChild) el.appendChild(won);
       el.appendChild(h('div', { class: 'row gnav' },
         wrong.length ? h('button', { class: 'btn gnext grevb', on: { click: function () { sfx.tap(); examReview(res, 0); } } }, 'לִרְאוֹת אֶת הַטָּעֻיּוֹת', icon('next', 'm')) : null,
         h('button', { class: 'btn ' + (wrong.length ? 'b2' : 'nxt gnext') + ' gdone', on: { click: function () { sfx.tap(); quizMap(); } } }, 'סִיּוּם')));
