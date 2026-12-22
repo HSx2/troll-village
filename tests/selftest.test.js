@@ -21,7 +21,7 @@ let n = 0, longest = 0; const few = [];
 const days = ['2026-09-02', '2026-10-15', '2026-12-17', '2027-02-20', '2027-06-30'];
 for (const g of [1, 2, 3, 4]) {
   const st = L.newState(g), subs = L.quizSubs(st);
-  assert.strictEqual(subs.includes('sci'), g === 4, 'science belongs to grade 4');
+  assert(subs.includes('sci'), 'science belongs to every grade');
   for (const day of days) for (const sub of [...subs, 'mix']) {
     const ok = new Set(); (sub === 'mix' ? subs : [sub]).forEach(x => L.quizPlaces(st, x, 'year', day).forEach(p => ok.add(p.join(':'))));
     assert(ok.size, 'nothing to ask: grade ' + g + ' ' + sub + ' ' + day);

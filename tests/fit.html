@@ -102,6 +102,7 @@ var only = /(\d+)x(\d+)/.exec(location.hash);
 if (only) SIZES = [[+only[1], +only[2]]];
 // science: a question of every house (tables, instruments and long questions), drawn anew in every run
 [['anim', 5], ['matter', 5], ['air', 2], ['tech', 2], ['body', 3]].forEach(function (x) { for (var k = 1; k <= x[1]; k++) SCREENS.push('round&g=4&t=sci4' + x[0] + '&l=' + k); });
+[[1, 'sense', 3], [1, 'season', 4], [1, 'plant', 3], [1, 'anim', 3], [1, 'health', 3], [1, 'tech', 4], [2, 'home', 4], [2, 'life', 4], [2, 'mat', 5], [2, 'tech', 3], [2, 'teeth', 3], [3, 'matter', 4], [3, 'fire', 3], [3, 'elec', 4], [3, 'tech', 2], [3, 'plant', 3], [3, 'nature', 3], [5, 'metal', 4], [5, 'rock', 3], [5, 'space', 3], [5, 'tech', 2], [5, 'breath', 3], [5, 'food', 3]].forEach(function (x) { for (var k = 1; k <= x[2]; k++) SCREENS.push('round&g=' + (x[0] === 5 ? 4 : x[0]) + '&t=sci' + x[0] + x[1] + '&l=' + k); });
 var sky = /sky=(\d+)/.exec(location.hash);
 if (sky) SCREENS = SCREENS.filter(function (sc, i) { return !/hour=/.test(sc) && SCREENS.indexOf(sc) === i; }).map(function (sc) { return sc + '&hour=' + sky[1]; });
 var skin = /skin=([a-z]+)/.exec(location.hash); // fit.html#360x640&skin=toy -> every screen in that skin

@@ -1,7 +1,7 @@
 # Subject packs
 
 Arithmetic lives in `index.html`. Every other subject is a file here, one per subject and grade: `geo1.js` … `geo5.js` (geometry),
-`heb1.js` … `heb5.js` (Hebrew), `eng1.js` … `eng5.js` (English), `sci4.js` (science, grade 4 only). A grade never borrows material from another grade's file.
+`heb1.js` … `heb5.js` (Hebrew), `eng1.js` … `eng5.js` (English), `sci1.js` … `sci5.js` (science). A grade never borrows material from another grade's file.
 Grade 5 files are the challenge map of grade 4 players.
 
 Check a file with `node tests/packs.test.js packs/geo2.js` (all files: no argument). It must print `PACKS OK`.

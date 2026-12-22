@@ -938,10 +938,10 @@ t('friendship: only houses and bridges count, it never goes down, and level 6 is
   assert.deepStrictEqual(J6(L.journey(vet)), { houses: 2, bridges: 1, points: 4 }); assert.strictEqual(hs + 2 * bs, 4); assert.strictEqual(L.friend(vet).level, 2);
   assert.strictEqual(vet.mem, undefined); assert.deepStrictEqual(keysOf(vet).filter(k => /yesterday|sameDay|away|doneLast|hero/.test(k)), [], 'nothing dated is said to a veteran');
   // 8. calibration against the real content: a change of the content forces a look at FRIEND
-  const want = { 1: [56, 14], 2: [68, 18], 3: [80, 22], 4: [98, 25] }; // (task "curriculum", 2026-12-14: a tile of data in a grade adds its houses and its bridge)
+  const want = { 1: [76, 20], 2: [87, 23], 3: [99, 28], 4: [98, 25] }; // (task "curriculum", 2026-12-14: a tile of data in a grade adds its houses and its bridge)
   for (let g = 1; g <= 4; g++) {
     let st = LP.newState(g), maths = LP.newState(g), least = 1e9;
-    for (const sub of LP.SUBS.filter(x => LP.topicsFor(st, x).length)) { // science is taught here in grade 4 alone
+    for (const sub of LP.SUBS.filter(x => LP.topicsFor(st, x).length)) { // every subject of the grade
       let alone = LP.newState(g);
       for (const id of LP.topicsFor(st, sub)) { st = tileDone(LP, st, id); st.boss[id][g] = true; alone = tileDone(LP, alone, id); alone.boss[id][g] = true; if (sub === 'math') { maths = tileDone(LP, maths, id); maths.boss[id][g] = true; } }
       if (sub !== 'math') least = Math.min(least, LP.journey(alone).points);
@@ -1692,7 +1692,7 @@ t('the village: every won house has a plot of its own that never moves; no two p
   const all = []; G.TOPICS.forEach(tp => tp.levels.forEach((_, i) => all.push([tp.id, i + 1]))); assert(all.length >= 370, 'houses: ' + all.length);
   const P = all.map(a => G.villagePlot(a[0], a[1])); P.forEach((p, i) => assert(p && isFinite(p.x) && isFinite(p.z) && Math.abs(p.ry) <= 0.6, all[i].join()));
   let mn = 1e9; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) mn = Math.min(mn, Math.hypot(P[i].x - P[j].x, P[i].z - P[j].z)); assert(mn >= 3.4, 'two houses ' + mn.toFixed(2) + ' apart');
-  const H = G.villageHamlets().hamlets; assert.strictEqual(H.length, 21);
+  const H = G.villageHamlets().hamlets; assert.strictEqual(H.length, 25);
   for (let i = 0; i < H.length; i++) { assert(Math.pow(Math.pow(Math.abs(H[i].x) / (21 + H[i].r + 3), 2.4) + Math.pow(Math.abs(H[i].z) / (39 + H[i].r + 3), 2.4), 1 / 2.4) >= 1, H[i].key + ' and the land of the workplaces');
     for (let j = i + 1; j < H.length; j++) assert(Math.hypot(H[i].x - H[j].x, H[i].z - H[j].z) >= H[i].r + H[j].r, H[i].key + ' ' + H[j].key); }
   P.forEach((p, i) => { const h = H.filter(x => x.key === p.h)[0]; assert(Math.hypot(p.x - h.x, p.z - h.z) <= h.r - 2, all[i].join() + ' outside its hamlet'); });
