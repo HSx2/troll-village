@@ -123,7 +123,7 @@ async function run() {
   var s2 = seen(); s2.d = yesterday(L); s2.o = 0; put('onb', s2); // due from now on
   await wait(1500);
   check(!onb() && (q('.answers') || q('.qrow')), 'due in the middle of an exercise: the exercise stays, nothing is shown');
-  var hb = [].filter.call(doc().querySelectorAll('.screen:not(.out) .top .icon'), function (b) { return /לַכְּפָר/.test(b.getAttribute('aria-label') || ''); })[0];
+  var hb = [].filter.call(doc().querySelectorAll('.screen:not(.out) .top .icon'), function (b) { return /לַמַּחֲנֶה|לַכְּפָר/.test(b.getAttribute('aria-label') || ''); })[0];
   hb.click();
   await until(function () { return camp() || onb(); }, 'back from the exercise');
   check(onb('remind') && seen().n === 3, 'it comes when the camp is about to open: the second reminder, the third time in all');
