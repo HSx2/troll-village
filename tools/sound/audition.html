@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>עוֹלַם הַטְּרוֹלִים: הַצְּלִילִים הַחֲדָשִׁים</title>
+<!-- The audition page of our own sound set (tools/sound/): the old set beside the new one, to listen and to mark.
+     It opens from the disk. It expects the audio beside it: audio/new (assets/snd/troll), audio/old (assets/snd/*.mp3) and
+     audio/options (tools/sound/build/options); python tools/sound/audition.py <folder> puts the page and the audio there.
+     Marks are kept in this browser only (localStorage) and can be copied out as text. Nothing is sent anywhere. -->
+<style>
+  :root { --sea: #4fb4f0; --grass: #6cc24a; --ink: #173a52; --card: #ffffff; --old: #8a97a3; --new: #1f9d55; --like: #1f9d55; --no: #d9534f; --back: #c98a14; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Rubik", "Segoe UI", Arial, sans-serif; color: var(--ink); background: linear-gradient(#bfe6ff, #e8f7ff 40%, #dff3d3); min-height: 100vh; }
+  header { padding: 18px 16px 8px; text-align: center; }
+  h1 { margin: 0 0 4px; font-size: 28px; }
+  header p { margin: 4px 0; font-size: 18px; }
+  .bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; padding: 10px; background: rgba(255, 255, 255, .92); border-bottom: 3px solid var(--sea); }
+  .bar input[type=text] { font: inherit; font-size: 20px; padding: 10px 12px; border: 2px solid var(--sea); border-radius: 14px; width: 9em; }
+  .bar label { font-size: 18px; display: flex; align-items: center; gap: 6px; }
+  .bar input[type=checkbox] { width: 26px; height: 26px; }
+  button { font: inherit; cursor: pointer; border: 0; border-radius: 18px; color: #fff; font-weight: 700; font-size: 20px; min-height: 64px; padding: 10px 18px; box-shadow: 0 4px 0 rgba(0, 0, 0, .18); }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0, 0, 0, .18); }
+  .stop { background: #173a52; }
+  main { max-width: 980px; margin: 0 auto; padding: 8px 12px 20px; }
+  section { margin: 22px 0; }
+  h2 { font-size: 24px; margin: 0 0 4px; padding: 6px 12px; background: var(--grass); color: #fff; border-radius: 14px; display: inline-block; }
+  .note { font-size: 17px; margin: 6px 4px; }
+  .item { background: var(--card); border-radius: 20px; padding: 12px; margin: 10px 0; box-shadow: 0 3px 10px rgba(23, 58, 82, .12); }
+  .item h3 { margin: 0 0 8px; font-size: 21px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .play { flex: 1 1 150px; }
+  .play.old { background: var(--old); }
+  .play.new { background: var(--new); }
+  .play.on { outline: 5px solid #ffd23f; }
+  .small { min-height: 52px; font-size: 17px; padding: 6px 12px; background: var(--sea); flex: 0 0 auto; }
+  .votes { margin-top: 10px; }
+  .vote { min-height: 56px; font-size: 18px; background: #e6edf2; color: var(--ink); flex: 1 1 110px; }
+  .vote.sel.like { background: var(--like); color: #fff; }
+  .vote.sel.no { background: var(--no); color: #fff; }
+  .vote.sel.back { background: var(--back); color: #fff; }
+  .vote.sel.best { background: #7b4fd6; color: #fff; }
+  .steps button { min-height: 52px; min-width: 52px; padding: 6px; font-size: 18px; background: var(--new); flex: 0 0 auto; }
+  .steps.old button { background: var(--old); }
+  .steps span { font-size: 16px; min-width: 3.2em; }
+  textarea { width: 100%; font: inherit; font-size: 17px; border: 2px solid var(--sea); border-radius: 14px; padding: 10px; min-height: 90px; direction: rtl; }
+  #out { min-height: 220px; font-family: Consolas, monospace; font-size: 15px; white-space: pre; }
+  .tools button { background: var(--sea); }
+  .tools .danger { background: var(--no); }
+  footer { font-size: 14px; text-align: center; padding: 20px; direction: ltr; color: #456; }
+  progress { width: 100%; height: 8px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>עוֹלַם הַטְּרוֹלִים: הַצְּלִילִים הַחֲדָשִׁים</h1>
+  <p>מַקְשִׁיבִים, מַשְׁוִים לַיָּשָׁן, וּמְסַמְּנִים מָה אוֹהֲבִים.</p>
+</header>
+<div class="bar">
+  <label>מִי מַקְשִׁיב? <input type="text" id="judge" placeholder="שֵׁם" autocomplete="off"></label>
+  <label><input type="checkbox" id="gamevol"> עָצְמָה כְּמוֹ בַּמִּשְׂחָק</label>
+  <button class="stop" id="stop">⏹ עֲצֹר הַכֹּל</button>
+</div>
+<main id="main"></main>
+<main>
+  <section>
+    <h2>הֶעָרוֹת</h2>
+    <textarea id="notes" placeholder="מָה עוֹד רוֹצִים לְהַגִּיד?"></textarea>
+  </section>
+  <section>
+    <h2>הַתּוֹצָאוֹת</h2>
+    <div class="row tools" style="margin:10px 0">
+      <button id="copy">📋 לְהַעְתִּיק</button>
+      <button id="save">💾 לִשְׁמֹר קֹבֶץ</button>
+      <button id="clear" class="danger">🗑 לִמְחֹק אֶת הַסִּמּוּנִים</button>
+    </div>
+    <textarea id="out" readonly dir="rtl"></textarea>
+  </section>
+</main>
+<footer>audition.html · audio in audio/new, audio/old, audio/options · marks are kept only in this browser</footer>
+<script>
+(function () {
+  'use strict';
+  var NEW = 'audio/new/', OLD = 'audio/old/', OPT = 'audio/options/';
+  // ---------- playing ----------
+  var music = null, musicBtn = null, live = [], timers = [];
+  function gameVol() { return document.getElementById('gamevol').checked; }
+  function fx(src, vol, rate) { // one effect; vol is the volume the game uses
+    var a = new Audio(src); a.volume = gameVol() ? vol : Math.min(1, vol * 1.6);
+    if (rate) { a.preservesPitch = false; a.mozPreservesPitch = false; a.webkitPreservesPitch = false; a.playbackRate = rate; }
+    live.push(a); a.addEventListener('ended', function () { var i = live.indexOf(a); if (i >= 0) live.splice(i, 1); });
+    var p = a.play(); if (p && p.catch) p.catch(function () {});
+  }
+  function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+  function stopFx() { timers.forEach(clearTimeout); timers = []; live.forEach(function (a) { try { a.pause(); } catch (e) {} }); live = []; }
+  function stopMusic() { if (music) { music.pause(); music = null; } if (musicBtn) { musicBtn.classList.remove('on'); musicBtn.firstChild.textContent = '▶ '; musicBtn = null; } }
+  function playMusic(btn, src, seam) {
+    var same = musicBtn === btn && !seam;
+    stopMusic(); if (same) return;
+    var a = music = new Audio(src); a.loop = true; a.volume = gameVol() ? 0.2 : 0.6;
+    musicBtn = btn; btn.classList.add('on'); btn.firstChild.textContent = '⏸ ';
+    var bar = btn.parentNode.parentNode.querySelector('progress');
+    a.addEventListener('timeupdate', function () { if (bar && a.duration) { bar.max = a.duration; bar.value = a.currentTime; } });
+    if (seam) a.addEventListener('loadedmetadata', function () { a.currentTime = Math.max(0, a.duration - 6); });
+    var p = a.play(); if (p && p.catch) p.catch(function () {});
+  }
+  document.getElementById('stop').onclick = function () { stopFx(); stopMusic(); };
+  document.getElementById('gamevol').onchange = function () { if (music) music.volume = gameVol() ? 0.2 : 0.6; };
+
+  // ---------- the two sets, as the game plays them ----------
+  var oldFx = {
+    tap: function () { fx(OLD + 'click_001.mp3', 0.6); },
+    pop: function () { fx(OLD + 'drop_002.mp3', 0.7); },
+    whoosh: function () { fx(OLD + 'maximize_003.mp3', 0.35); },
+    giggle: function () { fx(OLD + 'pluck_001.mp3', 0.6, 1.3); later(function () { fx(OLD + 'pluck_001.mp3', 0.6, 1.7); }, 90); later(function () { fx(OLD + 'pluck_002.mp3', 0.6, 1.5); }, 180); },
+    right: function (c) { fx(OLD + 'confirmation_00' + (1 + c % 4) + '.mp3', 0.55, 1 + Math.min(c, 6) * 0.04); },
+    wrong: function () { fx(OLD + 'error_008.mp3', 0.45, 0.85); },
+    star: function (i) { fx(OLD + 'pluck_002.mp3', 0.6, 0.8 + i * 0.09); },
+    hatch: function () { fx(OLD + 'pizzi04.mp3', 0.65); },
+    win: function () { fx(OLD + 'pizzi10.mp3', 0.65); },
+    levelup: function () { fx(OLD + 'pizzi12.mp3', 0.6); },
+    item: function () { fx(OLD + 'pizzi02.mp3', 0.6); }
+  };
+  var newFx = {
+    tap: function () { fx(NEW + 'tap.mp3', 0.5); },
+    pop: function () { fx(NEW + 'pop.mp3', 0.5); },
+    whoosh: function () { fx(NEW + 'whoosh.mp3', 0.3); },
+    giggle: function () { fx(NEW + 'giggle.mp3', 0.5); },
+    right: function (c) { fx(NEW + 'right_' + Math.min(c, 6) + '.mp3', 0.5); },
+    wrong: function () { fx(NEW + 'wrong.mp3', 0.4); },
+    star: function (i) { fx(NEW + 'star_' + Math.min(i, 9) + '.mp3', 0.5); },
+    hatch: function () { fx(NEW + 'hatch.mp3', 0.6); },
+    win: function () { fx(NEW + 'win.mp3', 0.6); },
+    levelup: function () { fx(NEW + 'levelup.mp3', 0.6); },
+    item: function () { fx(NEW + 'item.mp3', 0.6); }
+  };
+  function both(fn) { return { old: function () { fn(oldFx); }, nw: function () { fn(newFx); } }; }
+  function steps(name, n) { return { steps: n, old: function (i) { oldFx[name](i); }, nw: function (i) { newFx[name](i); } }; }
+
+  // ---------- what is on the page: grouped by where it is heard ----------
+  var GROUPS = [
+    { title: 'מַחֲנֶה וּכְפָר: הַמַּנְגִּינָה הָרָאשִׁית', note: 'שָׁלוֹשׁ אֶפְשָׁרוּיוֹת לְאוֹתָהּ מַנְגִּינָה. אֵיזוֹ הֲכִי טוֹבָה?', items: [
+      { id: 'theme_A', plain: 'מחנה - אפשרות א (מרימבה ויוקלילי)', label: 'אֶפְשָׁרוּת א: מָרִימְבָּה וְיוּקָלִילִי', music: { old: OLD + 'carefree.mp3', nw: NEW + 'camp.mp3' }, best: 'theme' },
+      { id: 'theme_B', plain: 'מחנה - אפשרות ב (מצעד שריקה)', label: 'אֶפְשָׁרוּת ב: מִצְעָד עִם שְׁרִיקָה', music: { nw: OPT + 'theme_b_march.mp3' }, best: 'theme' },
+      { id: 'theme_C', plain: 'מחנה - אפשרות ג (תיבת נגינה)', label: 'אֶפְשָׁרוּת ג: תֵּבַת נְגִינָה', music: { nw: OPT + 'theme_c_box.mp3' }, best: 'theme' } ] },
+    { title: 'מַפּוֹת: בַּדֶּרֶךְ', note: 'הַיּוֹם יֵשׁ בַּמַּפּוֹת אוֹתָהּ מַנְגִּינָה כְּמוֹ בַּמַּחֲנֶה.', items: [
+      { id: 'road', plain: 'מפות', label: 'מַנְגִּינַת הַדֶּרֶךְ', music: { old: OLD + 'carefree.mp3', nw: NEW + 'road.mp3' } } ] },
+    { title: 'הַמַּחֲנֶה בַּלַּיְלָה', note: 'מֵהַשָּׁעָה שֶׁבַע בָּעֶרֶב. הַיּוֹם אֵין מַנְגִּינָה מְיֻחֶדֶת לַלַּיְלָה.', items: [
+      { id: 'night', plain: 'לילה', label: 'שִׁיר עֶרֶשׂ', music: { old: OLD + 'carefree.mp3', nw: NEW + 'night.mp3' } } ] },
+    { title: 'חֲנוּת וַחֲדַר הַלְבָּשָׁה', items: [
+      { id: 'shop', plain: 'חנות', label: 'מַנְגִּינַת הַחֲנוּת', music: { old: OLD + 'easylemon.mp3', nw: NEW + 'shop.mp3' } } ] },
+    { title: 'מֵרוֹץ', items: [
+      { id: 'race', plain: 'מרוץ', label: 'מַנְגִּינַת הַמֵּרוֹץ', music: { old: OLD + 'race.mp3', nw: NEW + 'race.mp3' } },
+      { id: 'countdown', plain: 'ספירה למרוץ', label: 'סְפִירָה: 2, 1, צְאוּ!', fx: both(function (s) { s.levelup(); later(function () { s.star(2); }, 800); later(function () { s.star(3); }, 1600); later(function () { s.win(); }, 2400); }) } ] },
+    { title: 'תַּרְגִּילִים', note: 'הַיּוֹם אֵין מַנְגִּינָה בִּזְמַן תַּרְגִּיל (כָּךְ הֻחְלַט). זֹאת הַצָּעָה לְמַנְגִּינָה שְׁקֵטָה, אִם רוֹצִים.', items: [
+      { id: 'play', plain: 'מנגינה לתרגילים (הצעה)', label: 'מַנְגִּינָה שְׁקֵטָה לְתַרְגִּילִים', music: { old: OLD + 'wholesome.mp3', nw: NEW + 'play.mp3' } } ] },
+    { title: 'בְּתוֹךְ תַּרְגִּיל', note: 'אֶפְשָׁר לְהַפְעִיל מַנְגִּינָה לְמַעְלָה וְלִלְחֹץ כָּאן, כְּדֵי לִשְׁמֹעַ אוֹתָם יַחַד.', items: [
+      { id: 'tap', plain: 'לחיצה על כפתור', label: 'לְחִיצָה עַל כַּפְתּוֹר', fx: both(function (s) { s.tap(); }) },
+      { id: 'pop', plain: 'בחירה', label: 'בְּחִירָה', fx: both(function (s) { s.pop(); }) },
+      { id: 'right', plain: 'תשובה נכונה', label: 'תְּשׁוּבָה נְכוֹנָה (עוֹלָה כְּשֶׁמַּצְלִיחִים בְּרֶצֶף)', fx: steps('right', 7) },
+      { id: 'wrong', plain: 'תשובה לא נכונה', label: 'תְּשׁוּבָה לֹא נְכוֹנָה', fx: both(function (s) { s.wrong(); }) } ] },
+    { title: 'מָסַכִּים וּטְרוֹלִים', items: [
+      { id: 'whoosh', plain: 'מעבר מסך', label: 'מַעֲבָר לְמָסָךְ אַחֵר', fx: both(function (s) { s.whoosh(); }) },
+      { id: 'giggle', plain: 'טרול צוחק', label: 'טְרוֹל צוֹחֵק', fx: both(function (s) { s.giggle(); }) } ] },
+    { title: 'סוֹף שָׁלָב', items: [
+      { id: 'stars', plain: 'כוכבים', label: 'כּוֹכָבִים', fx: steps('star', 10) },
+      { id: 'item', plain: 'תיבת אוצר / קנייה', label: 'תֵּבַת אוֹצָר נִפְתַּחַת', fx: both(function (s) { s.item(); }) },
+      { id: 'levelup', plain: 'עולים רמה / דרגה חדשה', label: 'עוֹלִים רָמָה, דַּרְגָּה חֲדָשָׁה', fx: both(function (s) { s.levelup(); }) },
+      { id: 'hatch', plain: 'ביצה נבקעת', label: 'בֵּיצָה נִבְקַעַת', fx: both(function (s) { s.hatch(); }) },
+      { id: 'win', plain: 'טרול חדש / ניצחון', label: 'טְרוֹל חָדָשׁ, נִצָּחוֹן', fx: both(function (s) { s.win(); }) },
+      { id: 'endall', plain: 'סוף שלב שלם', label: 'סוֹף שָׁלָב שָׁלֵם: כּוֹכָבִים, תֵּבָה, בֵּיצָה, טְרוֹל', fx: both(function (s) {
+        for (var k = 0; k < 8; k++) (function (k) { later(function () { s.star(k); }, 100 + k * 50); })(k);
+        later(function () { s.item(); }, 1100); later(function () { s.hatch(); }, 2600); later(function () { s.win(); }, 3500); }) } ] }
+  ];
+
+  // ---------- marks ----------
+  var KEY = 'trollSoundAudition', store = {};
+  try { store = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { store = {}; }
+  var judgeEl = document.getElementById('judge'), notesEl = document.getElementById('notes'), outEl = document.getElementById('out');
+  function who() { return (judgeEl.value || '').trim() || '-'; }
+  function mine() { var w = who(); store[w] = store[w] || { v: {}, best: {}, notes: '' }; return store[w]; }
+  function keep() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} report(); }
+  var WORD = { like: 'אהבתי', no: 'לא אהבתי', back: 'הישן יותר טוב' };
+  function report() {
+    var L = ['עולם הטרולים - צלילים חדשים: מה סימנו (' + new Date().toLocaleString('he-IL') + ')'];
+    Object.keys(store).forEach(function (w) {
+      var s = store[w], any = false, rows = [];
+      GROUPS.forEach(function (g) { g.items.forEach(function (it) {
+        var v = s.v[it.id], b = it.best && s.best[it.best] === it.id;
+        if (v || b) { any = true; rows.push('  ' + it.plain + ' [' + it.id + ']: ' + (v ? WORD[v] : '') + (b ? (v ? ', ' : '') + 'הכי טובה' : '')); }
+      }); });
+      if (s.notes) { any = true; rows.push('  הערות: ' + s.notes.replace(/\n/g, ' / ')); }
+      if (any) { L.push(''); L.push('מקשיב: ' + w); L = L.concat(rows); }
+    });
+    outEl.value = L.join('\n');
+  }
+  function h(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  var redraw = [];
+  function build() {
+    var main = document.getElementById('main');
+    GROUPS.forEach(function (g) {
+      var sec = h('section'); sec.appendChild(h('h2', '', g.title)); if (g.note) sec.appendChild(h('p', 'note', g.note));
+      g.items.forEach(function (it) {
+        var box = h('div', 'item'); box.appendChild(h('h3', '', it.label));
+        if (it.music) {
+          var row = h('div', 'row');
+          ['old', 'nw'].forEach(function (k) {
+            if (!it.music[k]) return;
+            var b = h('button', 'play ' + (k === 'old' ? 'old' : 'new')); b.appendChild(document.createTextNode('▶ ')); b.appendChild(document.createTextNode(k === 'old' ? 'יָשָׁן' : 'חָדָשׁ'));
+            b.setAttribute('data-play', it.id + '.' + k);
+            b.onclick = function () { playMusic(b, it.music[k]); }; row.appendChild(b);
+            if (k === 'nw') { var s = h('button', 'small', '🔁 הַחִבּוּר: סוֹף וְהַתְחָלָה'); s.onclick = function () { playMusic(b, it.music[k], true); }; row.appendChild(s); }
+          });
+          box.appendChild(row); var pr = h('progress'); pr.value = 0; pr.max = 1; box.appendChild(pr);
+        } else if (it.fx.steps) {
+          ['old', 'nw'].forEach(function (k) {
+            var row = h('div', 'row steps' + (k === 'old' ? ' old' : '')); row.style.marginTop = '6px'; row.appendChild(h('span', '', k === 'old' ? 'יָשָׁן' : 'חָדָשׁ'));
+            for (var i = 0; i < it.fx.steps; i++) (function (i) { var b = h('button', '', String(i + 1)); b.onclick = function () { it.fx[k](i); }; row.appendChild(b); })(i);
+            var all = h('button', '', '▶ בְּרֶצֶף'); all.onclick = function () { for (var i = 0; i < it.fx.steps; i++) (function (i) { later(function () { it.fx[k](i); }, i * (it.id === 'stars' ? 50 : 650)); })(i); }; row.appendChild(all);
+            box.appendChild(row);
+          });
+        } else {
+          var r2 = h('div', 'row');
+          var bo = h('button', 'play old', '▶ יָשָׁן'); bo.onclick = it.fx.old; bo.setAttribute('data-play', it.id + '.old'); r2.appendChild(bo);
+          var bn = h('button', 'play new', '▶ חָדָשׁ'); bn.onclick = it.fx.nw; bn.setAttribute('data-play', it.id + '.nw'); r2.appendChild(bn);
+          box.appendChild(r2);
+        }
+        var votes = h('div', 'row votes'), btns = {};
+        [['like', '👍 אָהַבְתִּי'], ['no', '👎 לֹא אָהַבְתִּי'], ['back', '↩ הַיָּשָׁן יוֹתֵר טוֹב']].forEach(function (v) {
+          if (v[0] === 'back' && it.music && !it.music.old) return;
+          var b = btns[v[0]] = h('button', 'vote ' + v[0], v[1]);
+          b.setAttribute('data-vote', it.id + '.' + v[0]);
+          b.onclick = function () { var m = mine(); m.v[it.id] = m.v[it.id] === v[0] ? null : v[0]; keep(); paint(); };
+          votes.appendChild(b);
+        });
+        var best = null;
+        if (it.best) { best = h('button', 'vote best', '⭐ הֲכִי טוֹבָה'); best.onclick = function () { var m = mine(); m.best[it.best] = m.best[it.best] === it.id ? null : it.id; keep(); redraw.forEach(function (f) { f(); }); }; votes.appendChild(best); }
+        function paint() { var m = mine(); Object.keys(btns).forEach(function (k) { btns[k].classList.toggle('sel', m.v[it.id] === k); }); if (best) best.classList.toggle('sel', m.best[it.best] === it.id); }
+        redraw.push(paint); box.appendChild(votes); sec.appendChild(box);
+      });
+      main.appendChild(sec);
+    });
+  }
+  build();
+  try { judgeEl.value = localStorage.getItem(KEY + '.who') || ''; } catch (e) {}
+  function load() { notesEl.value = mine().notes || ''; redraw.forEach(function (f) { f(); }); report(); }
+  judgeEl.oninput = function () { try { localStorage.setItem(KEY + '.who', judgeEl.value); } catch (e) {} load(); };
+  notesEl.oninput = function () { mine().notes = notesEl.value; keep(); };
+  document.getElementById('copy').onclick = function () { report(); outEl.select(); try { if (navigator.clipboard) navigator.clipboard.writeText(outEl.value); else document.execCommand('copy'); } catch (e) { try { document.execCommand('copy'); } catch (e2) {} } };
+  document.getElementById('save').onclick = function () { report(); var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([outEl.value], { type: 'text/plain;charset=utf-8' })); a.download = 'troll-sound-marks.txt'; document.body.appendChild(a); a.click(); a.remove(); };
+  document.getElementById('clear').onclick = function () { if (!confirm('לִמְחֹק אֶת כָּל הַסִּמּוּנִים שֶׁל כֻּלָּם?')) return; store = {}; keep(); load(); };
+  load();
+  // a self check for a headless run (#check): every audio file the page names can be loaded; the result is in the title
+  if (/check/.test(location.hash)) {
+    var srcs = [], bad = [], left;
+    GROUPS.forEach(function (g) { g.items.forEach(function (it) { if (it.music) ['old', 'nw'].forEach(function (k) { if (it.music[k] && srcs.indexOf(it.music[k]) < 0) srcs.push(it.music[k]); }); }); });
+    ['click_001', 'drop_002', 'maximize_003', 'pluck_001', 'pluck_002', 'confirmation_001', 'confirmation_002', 'confirmation_003', 'confirmation_004', 'error_008', 'pizzi02', 'pizzi04', 'pizzi10', 'pizzi12'].forEach(function (n) { srcs.push(OLD + n + '.mp3'); });
+    ['tap', 'pop', 'whoosh', 'giggle', 'wrong', 'hatch', 'win', 'levelup', 'item'].forEach(function (n) { srcs.push(NEW + n + '.mp3'); });
+    for (var i = 0; i < 7; i++) srcs.push(NEW + 'right_' + i + '.mp3');
+    for (i = 0; i < 10; i++) srcs.push(NEW + 'star_' + i + '.mp3');
+    left = srcs.length;
+    srcs.forEach(function (s) {
+      var a = new Audio(), done = false;
+      function end(ok) { if (done) return; done = true; if (!ok) bad.push(s); if (!--left) document.title = bad.length ? 'AUDITION FAIL ' + bad.join(' ') : 'AUDITION OK ' + srcs.length + ' files, ' + document.querySelectorAll('[data-vote]').length + ' marks'; }
+      a.addEventListener('loadedmetadata', function () { end(a.duration > 0); }); a.addEventListener('error', function () { end(false); });
+      a.preload = 'metadata'; a.src = s;
+    });
+  }
+})();
+</script>
+</body>
+</html>

@@ -8,3 +8,5 @@ firebase-debug.log
 spike/
 .claude/
 lab/
+tools/sound/build/
+__pycache__/

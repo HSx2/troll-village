@@ -18,7 +18,7 @@ for (const S of [FB, GH]) {
   assert.strictEqual(r(S + 'sw.js', S), 'fresh');
   assert.strictEqual(r(S + 'manifest.webmanifest', S), 'fresh');
   // pictures, fonts and sounds: the saved copy
-  for (const p of ['assets/forest.jpg', 'assets/ico/1f512.png', 'assets/toy/bridge.png', 'assets/font/rubik-hebrew.woff2', 'assets/snd/carefree.mp3', 'assets/app/icon-192.png'])
+  for (const p of ['assets/forest.jpg', 'assets/ico/1f512.png', 'assets/toy/bridge.png', 'assets/font/rubik-hebrew.woff2', 'assets/snd/carefree.mp3', 'assets/snd/troll/camp.mp3', 'assets/snd/troll/right_3.mp3', 'assets/app/icon-192.png'])
     assert.strictEqual(r(S + p, S), 'asset', p);
   // never touched
   assert.strictEqual(r(S, S, { method: 'POST' }), 'pass');
