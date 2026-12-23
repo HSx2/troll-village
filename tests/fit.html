@@ -133,6 +133,8 @@ function open1() {
   document.getElementById('frames').appendChild(f);
 }
 for (var q0 = roll ? LIVE : want; q0 > 0; q0--) open1();
+// a screen that never reports must not hang the check: after 120 s without any report the check fails and names the frames that are still open
+var lastGot = -1; setInterval(function () { if (got === want) return; if (got !== lastGot) { lastGot = got; return; } document.title = 'FIT FAIL stalled at ' + got + '/' + want + ': ' + [].map.call(document.querySelectorAll('iframe'), function (f) { return f.src.split('&s=')[1]; }).slice(0, 12).join(' | '); }, 120000);
 addEventListener('message', function (e) {
   var d = e.data; if (!d || !d.id) return;
   if (roll) { [].some.call(document.querySelectorAll('iframe'), function (f) { if (f.contentWindow !== e.source) return false; f.remove(); return true; }); open1(); }
@@ -142,6 +144,7 @@ addEventListener('message', function (e) {
   var tr = document.createElement('tr'); if (bad) tr.className = 'bad';
   tr.innerHTML = '<td>' + d.w + 'x' + d.h + '</td><td>' + d.id + '</td><td>overflow-y ' + d.oh + '</td><td>overflow-x ' + d.ow + '</td><td>off-screen buttons ' + d.off + '</td><td>nav buttons ' + d.nav + '</td>';
   document.getElementById('out').appendChild(tr);
+  if (got < want) document.title = 'FIT RUN ' + got + '/' + want;
   if (got === want) document.title = 'FIT ' + (fails.length ? 'FAIL ' + fails.join(' | ') : 'OK ' + got + ' small=' + small + ' loops=' + loops);
 });
 </script>

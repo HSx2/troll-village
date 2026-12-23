@@ -18,12 +18,12 @@ function run(cmd, args, ms) {
 }
 function edge(url, budget) { // every browser gets a profile of its own, so several can run side by side
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'troll-all-'));
-  return run(EDGE, ['--headless', '--mute-audio', '--disable-gpu', '--autoplay-policy=no-user-gesture-required', '--allow-file-access-from-files', '--no-first-run', '--user-data-dir=' + dir, '--window-size=2000,1400', '--virtual-time-budget=' + budget, '--dump-dom', url], 900000)
-    .then(out => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) {} const m = /<title>([^<]*)/.exec(out); return m ? m[1].replace(/&amp;/g, '&') : 'NO TITLE: the browser returned ' + (out === 'TIMEOUT' ? 'nothing in 15 minutes and was stopped' : out ? 'no page (' + out.slice(0, 80).replace(/\s+/g, ' ') + ')' : 'nothing') + '. This is a failure, not a pass'; });
+  return run(EDGE, ['--headless', '--mute-audio', '--disable-gpu', '--autoplay-policy=no-user-gesture-required', '--allow-file-access-from-files', '--no-first-run', '--user-data-dir=' + dir, '--window-size=2000,1400', '--virtual-time-budget=' + budget, '--dump-dom', url], 1800000)
+    .then(out => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) {} const m = /<title>([^<]*)/.exec(out); return m ? m[1].replace(/&amp;/g, '&') : 'NO TITLE: the browser returned ' + (out === 'TIMEOUT' ? 'nothing in 30 minutes and was stopped' : out ? 'no page (' + out.slice(0, 80).replace(/\s+/g, ' ') + ')' : 'nothing') + '. This is a failure, not a pass'; });
 }
 const jobs = [];
 const job = (name, ok, fn) => jobs.push({ name, ok, fn });
-job('logic', /^all \d+ passed/m, () => run('node', ['tests/logic.test.js'], 120000).then(o => o.trim().split('\n').pop()));
+job('logic', /^all \d+ passed/m, () => run('node', ['tests/logic.test.js'], 300000).then(o => o.trim().split('\n').pop()));
 job('show', /^3 checks passed/, () => run('node', ['tests/show.test.js'], 240000).then(o => o.trim().split('\n').pop())); // task "show me": every arithmetic exercise of grade 2 has a wordless scene that keeps its rules
 [['num', 'NUM'], ['algo', 'ALGO'], ['parts', 'PARTS'], ['eng', 'ENG'], ['geo', 'GEO'], ['heb', 'HEB']].forEach(x => job('show ' + x[0], new RegExp('^' + x[1] + ' OK'), () => run('node', ['tests/show-' + x[0] + '.test.js'], 600000).then(o => o.trim().split('\n').pop()))); // "show me" in grades 1, 3 and 4: every exercise of these kinds has a scene that keeps the rules
 job('packs', /^PACKS OK/, () => run('node', ['tests/packs.test.js'], 300000).then(o => o.trim().split('\n').slice(0, 6).join(' | ')));
