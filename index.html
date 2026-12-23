@@ -2742,6 +2742,9 @@ body.night .v3sky .v3cloud{opacity:.35}
 .vsite.rec{width:84px;height:98px}.vsite.rec .vsart{width:76px;height:76px}.vsite.rec .vflag{transform:none;top:-6px}
 .vszz{position:absolute;top:2px;left:-2px;font:italic 900 15px/1 Rubik,sans-serif;color:#fff;text-shadow:0 1px 0 #7d6bb4,0 0 4px rgba(46,35,80,.45);transform:rotate(-14deg);letter-spacing:1px;pointer-events:none}
 .vsite.built{height:76px}.vsite.built .vsim{filter:drop-shadow(0 3px 0 rgba(0,0,0,.12))}
+.vsites.cmp{margin-top:0;align-self:flex-start;flex-wrap:nowrap;max-width:calc(100% - 108px);gap:4px;padding:4px 6px 8px;border-radius:22px}
+.vsites.cmp .vsite{width:60px;height:68px}.vsites.cmp .vsite.more{width:48px}.vsites.cmp .vsmist{height:44%;bottom:-10%}.vsites.cmp .vszz{font-size:12px;top:6px}.vsites.cmp .vsite .vsart{width:52px;height:52px}.vsites.cmp .vsite.rec .vsart{width:56px;height:56px}.vsites.cmp .vsite .vflag,.vsites.cmp .vsite.rec .vflag{transform:scale(.74);top:-2px}
+.vsite.more{place-items:center}.vsite.more b{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#fff;color:var(--text);font:900 17px/1 Rubik,sans-serif;box-shadow:0 3px 0 rgba(46,35,80,.16)}
 .vsite.built>.ic{position:absolute;right:0;bottom:2px;width:22px;height:22px;padding:3px;box-sizing:border-box;border-radius:50%;background:var(--success);color:#fff;box-shadow:0 0 0 2px #fff}
 @media (min-width:900px){.vsites{margin-top:0;gap:var(--sp3) var(--sp5);padding:var(--sp3) var(--sp5) var(--sp4)}.vsite{width:80px;height:94px}.vsite .vsart{width:72px;height:72px}.vsite.rec{width:104px;height:120px}.vsite.rec .vsart{width:96px;height:96px}.vsite .vflag{transform:none}.vsite.rec .vflag{transform:scale(1.2)}}
 /* the place card */
@@ -2785,9 +2788,9 @@ body.toy .ovl .card.plcard,.ovl .card.plcard{position:relative;width:min(100%,40
 .pclink{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;margin:-4px 0 -6px;padding:0 var(--sp3);border:0;background:none;color:var(--ink-2);font-size:var(--t-cap);line-height:var(--lh-cap);font-weight:var(--w-bold);text-decoration:underline;text-underline-offset:3px}
 .pclink .ic{width:18px;height:18px}
 @media (max-height:680px){.pcmain{gap:var(--sp2);padding-top:var(--sp2)}.pcpic{width:80px;height:80px}.pchead{min-height:56px}.plcard .btn.pcgo{min-height:56px}}
-@media (min-width:700px) and (min-height:521px){.ovl .card.plcard{width:min(100%,440px)}.pcname{font-size:22px}.pcpic{width:112px;height:112px}}
-@media (max-height:520px){.ovl .card.plcard{width:min(100%,720px)}.pchead{min-height:52px;padding-top:2px;padding-bottom:2px}.pcmain{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:var(--sp4);align-items:center;padding:var(--sp2) var(--sp4)}.pcwho{grid-template-columns:minmax(0,1fr);justify-items:center;gap:var(--sp1)}.pcnames{align-items:center;text-align:center}.pcpic{width:72px;height:72px}.plcard .btn.pcgo{min-height:52px}.pcwhat{gap:6px}.pclink{margin:-6px 0}}
-@media (prefers-reduced-motion:reduce){.ovl .card.plcard{animation:none}}
+@media (min-width:700px) and (min-height:521px){body.toy .ovl .card.plcard{width:min(100%,440px)}.pcname{font-size:22px}.pcpic{width:112px;height:112px}}
+@media (max-height:520px){body.toy .ovl .card.plcard{width:min(100%,740px)}.pchead{min-height:52px;padding-top:2px;padding-bottom:2px}.pcmain{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:var(--sp4);align-items:center;padding:var(--sp2) var(--sp4)}.pcwho{grid-template-columns:minmax(0,1fr);justify-items:center;gap:var(--sp1)}.pcnames{align-items:center;text-align:center}.pcpic{width:72px;height:72px}.plcard .btn.pcgo{min-height:52px}.pcwhat{gap:6px}.pclink{margin:-6px 0}}
+@media (prefers-reduced-motion:reduce){body.toy .ovl .card.plcard,.ovl .card.plcard{animation:none}}
 .btn.tovil{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp2)}
 /* VC1-END */
 /* VILLAGE-END */
@@ -12804,7 +12807,7 @@ var TrollModels = (function () {
         if (i && rs[i - 1].left < r.right - 1 && r.left < rs[i - 1].right - 1) no('vbartouch'); }); }
     var ss = [].slice.call(cur.querySelectorAll('.vsites .vsite')), sr = ss.map(function (b) { return b.getBoundingClientRect(); }), tr = [].map.call(cur.querySelectorAll('.vmap .vtr'), function (b) { return b.getBoundingClientRect(); });
     sr.forEach(function (r, i) { if (ss[i].tagName === 'BUTTON' && (r.width < 47.5 || r.height < 47.5)) no('vsite'); if (r.left < -1 || r.right > IW + 1) no('vsiteout');
-      sr.slice(i + 1).concat(tr).forEach(function (q) { if (r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1) no('vsitetouch'); }); });
+      sr.slice(i + 1).concat(tr, [].map.call(cur.querySelectorAll('.vmap .vall'), function (b) { return b.getBoundingClientRect(); })).forEach(function (q) { if (r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1) no('vsitetouch'); }); });
     if (/[#&]pcard=/.test(hash) && !c) no('pcnone');
     if (!c) return false;
     var cr = c.getBoundingClientRect(), nm = c.querySelector('.pcname'), pc = c.querySelector('.pcim').getBoundingClientRect(), gt = c.querySelector('.pcget').getBoundingClientRect();
@@ -12911,7 +12914,7 @@ var TrollModels = (function () {
       ready: function (i) {
         inst = i; V.hook(hook); tv.v3 = i; if (sandbox) window.__v3 = i;
         if (window.ResizeObserver) { var ro = new ResizeObserver(function () { if (cur !== el || i.dead) ro.disconnect(); else i.layout(); }); ro.observe(view); }
-        if (V.openId != null) { i.goTroll(V.openId); V.open(V.openId); }
+        if (V.openId != null) { i.goTroll(V.openId); V.open(V.openId); } else if (V.ready) V.ready();
         var vsb = sandbox ? (/[#&]vsub=(\w+)/.exec(hash) || [])[1] : null; if (vsb && stops[vsb]) later(function () { stops[vsb](); if (bar) bar.pick(vsb); i.sim(3); }, 300);
         var vc = sandbox ? (/[#&]v3card=(\w+)/.exec(hash) || [])[1] : null;
         if (vc) later(function () { if (/^w\d+$/.test(vc)) workCard(+vc.slice(1), +vc.slice(1) >= plan.open); else if (vc === 'hz' && sites.length) placeCard(sites[0]); else if (won.length) { var w0 = won.filter(function (x) { return x.g === state.grade; })[0] || won[0]; houseCard(w0.t, w0.l, false); } }, 50);
@@ -13054,16 +13057,22 @@ var TrollModels = (function () {
           h('div', { class: 'vallh' }, h('span', { text: 'כָּל הַטְּרוֹלִים שֶׁלִּי' }), h('b', { dir: 'ltr', text: String(N) })), fr, grid);
         ovl = h('div', { class: 'ovl vovl', on: { click: function (e) { if (e.target === ovl) closeExplain(); } } }, c); document.body.appendChild(ovl); draw();
       }
-      if (!flatNow && vil3(el, { N: N, order: order, first: first, lvOf: lvOf, openId: openId, back: back, open: function (id) { openCard(id); }, hook: function (x) { on3 = x; }, allBtn: allBtn, list: listOpen, sites: sites, at: fromAt, bar: barMake, keep: function () { vilAt = from; } })) { pcDemo(); return; }
+      if (!flatNow && vil3(el, { N: N, order: order, first: first, lvOf: lvOf, openId: openId, back: back, open: function (id) { openCard(id); }, hook: function (x) { on3 = x; }, allBtn: allBtn, list: listOpen, sites: sites, at: fromAt, bar: barMake, keep: function () { vilAt = from; }, ready: pcDemo })) return;
       // the flat village: the places of ONE subject at a time stand at the head of the island, asleep in mist under their flags; the bar chooses the subject
       var sitesRow = h('div', { class: 'vsites' }), subsF = L.SUBS.filter(function (k) { return sites.some(function (x) { return x.sub === k; }); });
       function siteBtn(x) { return h('button', { class: 'vsite' + (x.rec ? ' rec' : '') + (x.boss ? ' br' : ''), 'data-site': x.key, 'aria-label': siteSay(x), on: { click: function () { sfx.pop(); placeCard(x); } } },
         h('span', { class: 'vsart' }, mapImg(x.pic, 'vsim'), h('i', { class: 'vsmist' }), x.rec ? h('i', { class: 'vszz', 'aria-hidden': 'true', text: 'z z' }) : null), flagEl(x)); }
-      function showSub(k) { sitesRow.textContent = ''; sitesRow.setAttribute('data-sub', k); sitesRow.style.setProperty('--c', VIL_COL[k]);
+      // on a phone the places stand in ONE short row beside the button of all the trolls (the recommended one first), so that the trolls stay on the screen; the rest wait behind a '+N' that opens the whole row
+      var cmpN = window.innerWidth >= 900 ? 0 : window.innerWidth < 420 ? 3 : window.innerWidth < 600 ? 4 : 99, allS = false;
+      function showSub(k, all) { allS = !!all; sitesRow.textContent = ''; sitesRow.setAttribute('data-sub', k); sitesRow.style.setProperty('--c', VIL_COL[k]); sitesRow.classList.toggle('cmp', !!cmpN && !allS);
         if (fromSite && fromSite.sub === k) sitesRow.appendChild(h('span', { class: 'vsite built', role: 'img', 'aria-label': 'נִבְנָה: ' + fromSite.name }, h('span', { class: 'vsart' }, mapImg(fromSite.pic, 'vsim')), icon('check', 's')));
-        sites.forEach(function (x) { if (x.sub === k) sitesRow.appendChild(siteBtn(x)); }); if (barF) barF.pick(k); }
+        var mine = sites.filter(function (x) { return x.sub === k; }).sort(function (a, b) { return (b.rec ? 1 : 0) - (a.rec ? 1 : 0); }), room = cmpN && !allS ? cmpN - sitesRow.children.length : 99, cut = mine.length > room ? Math.max(1, room - 1) : mine.length;
+        mine.slice(0, cut).forEach(function (x) { sitesRow.appendChild(siteBtn(x)); });
+        if (cut < mine.length) sitesRow.appendChild(h('button', { class: 'vsite more', 'aria-label': 'עוֹד מְקוֹמוֹת', on: { click: function () { sfx.pop(); showSub(k, true); lay(); } } }, h('b', { dir: 'ltr', text: '+' + (mine.length - cut) })));
+        if (barF) barF.pick(k); }
       var barF = barMake(function (k) { showSub(k); lay(); to(0, true); }, subsF);
       if (subsF.length) { box.appendChild(sitesRow); showSub((sandbox && subsF.indexOf((/[#&]vsub=(\w+)/.exec(hash) || [])[1]) >= 0 ? RegExp.$1 : null) || (from && subsF.indexOf(topicOf(from.t).sub || 'math') >= 0 ? topicOf(from.t).sub || 'math' : sites[0].sub)); }
+      if (sandbox && /[#&]vmore=1/.test(hash) && sitesRow.querySelector('.more')) showSub(sitesRow.getAttribute('data-sub'), true); // debug: the whole row of a phone, as after a tap on its '+N'
       pcDemo();
       VIL_BACK.slice(0, wide ? 9 : 5).forEach(function (n, i) { backRow.appendChild(deco(n, i % 2 ? 'vtree' : '')); });
       order.forEach(function (id, i) {
@@ -15406,11 +15415,26 @@ var TrollModels = (function () {
       var dt1 = [].filter.call(cur.querySelectorAll('[data-v]'), function (x) { return x.getAttribute('data-v') !== String(tv.round.current().answer); })[0];
       if (dt1) dt1.click(); else if (tv.flub) tv.flub();
       if (cur.querySelector('.wrong') || document.querySelector('.ovl') || tv.hintQ || tv.round.solved) { var dtw = 'double tap: ' + (cur.querySelector('.wrong') ? 'wrong ' : '') + (document.querySelector('.ovl') ? 'ovl ' : '') + (tv.hintQ ? 'hint ' : '') + (tv.round.solved ? 'solved ' : '') + 'fmt=' + (tv.round.current().fmt || 'choice') + (dt1 ? ' btn' : ' flub'); document.title = 'ERR ' + dtw; throw new Error(dtw); }
+    } else if (/[#&]vil=1/.test(hash)) { // task "village centre" (#auto&vil=1&vn=3): the village -> the recommended place of the bar's first subject -> its card -> ONE button must put an exercise of that house on the screen; after the round the end screen leads back to the village
+      village(null, null, true);
+      var vs1 = cur.querySelector('.vsites button.vsite.rec'), vk1 = vs1 && vs1.getAttribute('data-site'), nx1 = L.nextStep(state);
+      if (!vs1 || !cur.querySelector('.vsbar .vsb.on') || vk1 !== nx1.topic + '-' + nx1.level) { document.title = 'ERR the village does not offer the next step: ' + vk1; throw new Error('village'); }
+      vs1.click();
+      var pc1 = document.querySelector('.ovl .plcard'), go1 = pc1 && pc1.querySelector('[data-go=play]');
+      if (!go1 || pc1.getAttribute('data-site') !== vk1 || !pc1.querySelector('.pchead img') || pc1.querySelectorAll('.pcget .pcc').length < 3 || !pc1.querySelector('.pcwhy').textContent) { document.title = 'ERR the place card is not whole'; throw new Error('place card'); }
+      tv.vil = { site: vk1, coins: +/\d+/.exec(pc1.querySelector('.pcget .pcc').textContent)[0], egg: pc1.querySelectorAll('.pcget .pcc').length > 3 };
+      go1.click(); tv.taps = 2;
+      if (!tv.round || !tv.round.current() || tv.round.topic !== nx1.topic || tv.lv !== nx1.level || !cur.querySelector('.answers') || document.querySelector('.ovl')) { document.title = 'ERR the button of the place card did not start the round of that house'; throw new Error('place card go'); }
+      ht = tv.round.topic;
     } else
     startRound(ht, ht === 'mix' ? null : /boss=/.test(hash) ? { boss: +(/boss=(\d)/.exec(hash)[1]) } : { level: state.levels[ht] });
     var flubbed = {};
     setInterval(function () {
-      if (tv.done) { document.title = 'DONE ' + JSON.stringify({ t: ht, stars: state.stars, coins: state.coins, tier: tv.tier, sstars: tv.sstars, opened: tv.opened, egg: tv.egg, count: tv.count, hero: tv.hero, owned: state.owned.length, items: state.items.length, rounds: state.rounds, level: state.levels[ht], hint: !!tv.hintQ, steps: tv.steps, fmts: Object.keys(tv.fmts || {}).join(','), ups: tv.ups, taps: tv.taps, next: tv.next }); return; }
+      if (tv.done && tv.vil && !tv.vil.back) { // back to the village: the button of the end screen, and the house that was won stands there
+        var tb1 = cur.querySelector('.ebtns .tovil'); if (!tb1) { document.title = 'ERR the end screen has no way back to the village'; return; }
+        tv.vil.pay = tv.pay ? tv.pay.coins : null; tb1.click(); tv.vil.back = cur.classList.contains('vil') ? 1 : 0; tv.vil.won = !!tv.won; tv.vil.built = cur.querySelectorAll('.vsites .vsite.built').length; tv.vil.sub = (cur.querySelector('.vsbar .vsb.on') || document.body).getAttribute('data-sub');
+        if (!tv.vil.back || (tv.vil.won && tv.vil.built !== 1) || (tv.vil.pay != null && tv.vil.pay > tv.vil.coins)) { document.title = 'ERR back in the village: ' + JSON.stringify(tv.vil); return; } }
+      if (tv.done) { document.title = 'DONE ' + JSON.stringify({ vil: tv.vil, t: ht, stars: state.stars, coins: state.coins, tier: tv.tier, sstars: tv.sstars, opened: tv.opened, egg: tv.egg, count: tv.count, hero: tv.hero, owned: state.owned.length, items: state.items.length, rounds: state.rounds, level: state.levels[ht], hint: !!tv.hintQ, steps: tv.steps, fmts: Object.keys(tv.fmts || {}).join(','), ups: tv.ups, taps: tv.taps, next: tv.next }); return; }
       var nx = document.querySelector('.ovl .next') || document.querySelector('.xshow .xgo');
       if (nx) { tv.steps = (tv.steps || 0) + 1; nx.click(); return; }
       var egg = cur.querySelector('.egg');
@@ -15491,6 +15515,7 @@ var TrollModels = (function () {
   if (/fit/.test(hash)) setTimeout(function fitCheck(again) { // layout self-check: reports overflow to the test harness
     if (!cur) { setTimeout(function () { fitCheck(again); }, 200); return; } // a screen that waits for a file (the pages of English) is not there yet
     var v3w = cur.querySelector('.v3w'); if (v3w && !fitCheck.v3) { if (v3w.classList.contains('v3on')) { fitCheck.v3 = 1; setTimeout(function () { fitCheck(again); }, 1500); } else setTimeout(function () { fitCheck(again); }, 300); return; } // the 3D village (&gl=1) is measured when its picture is on (a device without 3D has the flat village by then)
+    if (/[#&]pcard=/.test(hash) && !fitCheck.pc1) { if (document.querySelector('.ovl .plcard') || (fitCheck.pcn = (fitCheck.pcn || 0) + 1) > 20) { fitCheck.pc1 = 1; setTimeout(function () { fitCheck(again); }, 700); } else setTimeout(function () { fitCheck(again); }, 300); return; } // the place card of the debug link opens a moment after the village (later still when the 3D village gave way to the flat one): it is measured when it is there
     if (!fitCheck.fonts && document.fonts && document.fonts.ready) { fitCheck.fonts = 1; document.fonts.ready.then(function () { fitCheck(again); }); return; } // measure with the real font, not the fallback it replaces
     // measure the settled screen: an entrance animation caught half way (a card sliding in) is not an overflow
     try { document.getAnimations().forEach(function (x) { try { var t = x.effect && x.effect.getTiming && x.effect.getTiming(); if (t && t.iterations !== Infinity) x.cancel(); } catch (e) {} }); cur.getBoundingClientRect(); } catch (e) {}
