@@ -1713,6 +1713,16 @@ t('the village: every won house has a plot of its own that never moves; no two p
   all.forEach(a => { st = win(st, a[0], a[1]); }); assert.strictEqual(G.villageHouses(st).length, all.length);
   assert.strictEqual(JSON.stringify(G.villagePlot(g2[0].id, 1)), JSON.stringify(L.villagePlot(g2[0].id, 1)), 'the same plot without the packs'); assert.strictEqual(G.villagePlot('nope', 1), null); assert.strictEqual(G.villagePlot(g2[0].id, 99), null);
   assert(!('houses' in G.loadState(JSON.stringify(st))), 'nothing new is saved');
+  // task "hub": the doors of a district (the mixed round, the gate, the pages): three spots near the middle of every hamlet, clear of every plot and landmark
+  // and of each other, the same on every call; an unknown hamlet has none
+  const plots = Object.values(G.villageHamlets().plots);
+  H.forEach(hm => { const d = G.villageDoors(hm.key); assert.strictEqual(d.length, 3, hm.key);
+    d.forEach((p, i) => { assert(Math.hypot(p[0] - hm.x, p[1] - hm.z) <= 6.01 && Math.hypot(p[0] - hm.x, p[1] - hm.z) >= 4.19, hm.key + ' door ' + i + ' is not near the middle');
+      plots.forEach(q => assert(Math.hypot(p[0] - q.x, p[1] - q.z) >= 3.4, hm.key + ' door ' + i + ' on a plot'));
+      hm.topics.forEach(t => assert(Math.hypot(p[0] - t.x, p[1] - t.z) >= 4, hm.key + ' door ' + i + ' on a landmark'));
+      d.forEach((q, k) => { if (k > i) assert(Math.hypot(p[0] - q[0], p[1] - q[1]) >= 5, hm.key + ' two doors together'); }); });
+    assert.strictEqual(JSON.stringify(G.villageDoors(hm.key)), JSON.stringify(d)); });
+  assert.strictEqual(G.villageDoors('nope9').length, 0);
 });
 t('names: the trolls a child already has keep their names; new eggs draw from the long lists; a child may name a troll', () => {
   const OLD = { 5: L.trollFromId(5).name, 42: L.trollFromId(42).name, 9999: L.trollFromId(9999).name };
