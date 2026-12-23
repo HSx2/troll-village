@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>running</title>
+<!-- task "nav": the ways between the screens, through the real buttons (a phone of 390 x 800; the village is the flat one, a headless browser has no 3D).
+     1. leaving a round or a test asks first, and the phone's own back acts as the back arrow and never leaves the game;
+     2. a new troll always has "dress" and "to the village" (end screens, the gold troll), and its chip is a button (a new rank, the self-test);
+     3. the dressing room, the village and the journal return to the screen that opened them;
+     4. a round returns to where it was started;
+     5. the door of the village on the camp, "to the village" in the dressing room;
+     6. the home icon says "camp", the English page has it, leaving a race leaves its exercises.
+     Result in document.title: NAV OK n / NAV FAIL ...
+     Run: msedge --headless --disable-gpu --allow-file-access-from-files --virtual-time-budget=120000 --dump-dom tests/nav.html -->
+<style>body{margin:8px;font:13px sans-serif;background:#333;color:#fff}iframe{border:2px solid #000;margin:4px;background:#fff}</style>
+<div id="frames"></div><pre id="out"></pre>
+<script>
+var fails = [], checks = 0;
+function check(ok, what) { checks++; if (!ok) fails.push(what); document.getElementById('out').textContent += (ok ? 'ok   ' : 'FAIL ') + what + '\n'; }
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function until(fn, max) { var n = 0; return new Promise(function (ok) { (function tick() { var v = null; try { v = fn(); } catch (e) {} if (v || ++n > (max || 80)) ok(v); else setTimeout(tick, 50); })(); }); }
+function frame(hash) {
+  return new Promise(function (res) {
+    var f = document.createElement('iframe'); f.width = 390; f.height = 800; f.src = '../index.html#' + hash;
+    document.getElementById('frames').appendChild(f);
+    (function poll() { var d = f.contentDocument, s = d && d.querySelector('.screen'), tv = f.contentWindow && f.contentWindow.__tv; if (s && tv) res({ f: f, d: d, w: f.contentWindow, tv: tv }); else setTimeout(poll, 20); })();
+  });
+}
+function scr(x, cls) { return x.d.querySelector('.screen' + (cls ? '.' + cls : '') + ':not(.out)'); }
+function q(x, sel) { return x.d.querySelector('.screen:not(.out) ' + sel); }
+function bare(t) { return String(t || '').replace(/[\u0591-\u05c7]/g, ''); } // Hebrew without its niqqud, to compare words
+function big(b) { return !!b && b.offsetWidth >= 47.5 && b.offsetHeight >= 47.5; } // (the size of the layout: a button that is still popping in counts as whole)
+function box(b) { var r = b ? b.getBoundingClientRect() : {}; return ' [' + [r.left, r.top, r.width, r.height].map(Math.round).join(',') + ']'; }
+function ask(x) { return x.d.querySelector('.ovl[data-ask="leave"]'); }
+async function tap(x, sel, ms) { var b = typeof sel === 'string' ? (q(x, sel) || x.d.querySelector(sel)) : sel; if (!b) { check(false, 'no button ' + sel); return false; } b.click(); await wait(ms || 600); return true; }
+async function sysBack(x) { x.tv.arm(); x.tv.back = null; x.w.history.back(); await until(function () { return x.tv.back != null; }); await wait(500); return x.tv.back; }
+
+async function leaving() {
+  // a round that was only opened: back leaves at once, to the map of its topic
+  var x = await frame('demo&s=round&t=g2add&l=3');
+  await wait(500);
+  await tap(x, '.navback');
+  check(!ask(x) && !!scr(x, 'map'), 'an untouched round: back leaves at once, to the map of the topic');
+  x.f.remove();
+  // a round in the middle: back asks; "stay" stays; home asks; "leave" leaves
+  x = await frame('demo&s=round&t=g2add&l=3'); await wait(500);
+  var round = x.tv.round; round.miss();
+  await tap(x, '.navback', 300);
+  var a = ask(x);
+  check(!!a && !!scr(x, 'xr') && x.tv.round === round, 'a round in the middle: back asks first, the round stays');
+  check(a && a.querySelectorAll('.btn').length === 2 && /[\u05b0-\u05c7]/.test(a.textContent), 'the question has two buttons, and its words are vocalised');
+  check(a && a.querySelector('.card').getBoundingClientRect().right <= 390 && a.querySelector('.card').getBoundingClientRect().bottom <= 800, 'the question fits the phone');
+  await tap(x, '.ovl .lstay', 300);
+  check(!ask(x) && !!scr(x, 'xr') && x.tv.round === round, '"we go on": the question closes, the same round');
+  await tap(x, '.navhome', 300);
+  check(!!ask(x) && !!scr(x, 'xr'), 'home in the middle of a round asks too');
+  await tap(x, '.ovl .lgo');
+  check(!ask(x) && !!scr(x, 'camp'), '"leave": the camp');
+  x.f.remove();
+  // the phone's own back
+  x = await frame('demo&s=round&t=g2add&l=3'); await wait(500);
+  x.tv.round.miss();
+  var url = x.w.location.href, how = await sysBack(x);
+  check(how === 'back' && !!ask(x) && !!scr(x, 'xr') && x.w.location.href === url, "the phone's back in a round: the same question, the page is not left (" + how + ')');
+  how = await sysBack(x);
+  check(how === 'ovl' && !ask(x) && !!scr(x, 'xr'), "the phone's back on the question: it closes, the round stays (" + how + ')');
+  await tap(x, '.helpb', 400);
+  check(!!x.d.querySelector('.ovl'), 'the explanation is open');
+  how = await sysBack(x);
+  check(how === 'ovl' && !x.d.querySelector('.ovl') && !!scr(x, 'xr'), "the phone's back closes the explanation (" + how + ')');
+  await sysBack(x); await tap(x, '.ovl .lgo');
+  check(!!scr(x, 'map'), "the phone's back, then \"leave\": the map of the topic");
+  how = await sysBack(x);
+  check(!!scr(x, 'map') && !!x.d.querySelector('.mnode[data-t]'), "the phone's back on the map of a topic: the world map (" + how + ')');
+  how = await sysBack(x);
+  check(!!scr(x, 'camp'), "the phone's back on the world map: the camp");
+  how = await sysBack(x); var how2 = await sysBack(x);
+  check(how === '' && how2 === '' && !!scr(x, 'camp') && x.w.location.href === url, "the phone's back on the camp, twice: nothing happens, the game stays");
+  x.f.remove();
+  // a self-test: asked once an answer was marked
+  x = await frame('demo&s=qtest&quiz=mix'); await wait(500);
+  await tap(x, '.gopt', 300);
+  await tap(x, '.navback', 300);
+  check(!!ask(x) && !!scr(x, 'qtest'), 'a self-test with an answer: back asks first');
+  await tap(x, '.ovl .lgo');
+  check(!!scr(x, 'qmap'), '"leave": the menu of the self-test');
+  x.f.remove();
+}
+
+async function endScreens() {
+  // the end of a round of a house with a new troll: dress AND the village, and each of them returns here
+  var x = await frame('demo&s=end&hatch'); await wait(1200);
+  var id = (q(x, '.ebtns .viln') || { getAttribute: function () {} }).getAttribute('data-id'), nxt = q(x, '.ebtns .nxt') ? q(x, '.ebtns .nxt').textContent : '';
+  check(!!q(x, '.ebtns .dressn') && !!q(x, '.ebtns .viln') && !!nxt, 'a new troll on the end screen: "dress", "to the village" and the button of the next step');
+  await tap(x, '.ebtns .dressn');
+  check(!!scr(x, 'cart'), '"dress" opens the dressing room');
+  await tap(x, '.navback');
+  var e = scr(x, 'endm');
+  check(!!e && e.classList.contains('fin') && e.classList.contains('hatched') && !e.querySelector('.egg') && q(x, '.ebtns .nxt').textContent === nxt, 'back from the dressing room: the same end screen, hatched, with the next step');
+  check(q(x, '.ebtns .nxt').getBoundingClientRect().bottom <= 800 && scr(x).scrollHeight <= scr(x).clientHeight + 1, 'the end screen that is drawn again fits');
+  await tap(x, '.ebtns .viln', 900);
+  var c = x.d.querySelector('.ovl .vlcard');
+  check(!!scr(x, 'vil') && !!c && c.getAttribute('data-id') === id, '"to the village" opens the village on the new troll (its card)');
+  await tap(x, '.ovl .vdress');
+  check(!!scr(x, 'cart'), 'the card of the troll opens the dressing room');
+  await tap(x, '.navback', 900);
+  c = x.d.querySelector('.ovl .vlcard');
+  check(!!scr(x, 'vil') && !!c && c.getAttribute('data-id') === id, 'back: the village, on that card');
+  await tap(x, '.ovl .vx', 200); await tap(x, '.navback');
+  check(!!scr(x, 'endm') && !!q(x, '.ebtns .nxt'), 'back from the village: the end screen');
+  if (q(x, '.ebtns .achb')) { await tap(x, '.ebtns .achb'); check(!!scr(x, 'jrn'), 'the journal opens'); await tap(x, '.navback'); check(!!scr(x, 'endm'), 'back from the journal: the end screen'); }
+  await tap(x, '.ebtns .nxt');
+  check(!!scr(x, 'xr'), 'the button of the next step still starts a round');
+  x.f.remove();
+  // the bridge and the mixed round
+  x = await frame('demo&s=bossend'); await wait(1200);
+  check(!!q(x, '.ebtns .dressn') && !!q(x, '.ebtns .viln'), 'the rescued troll: "dress" and "to the village"');
+  check(/\u05d1\u05db\u05e4\u05e8 \u05e9\u05dc\u05da/.test(bare(q(x, '.ecaps').textContent)) && !/\u05d1\u05de\u05d7\u05e0\u05d4 \u05e9\u05dc\u05da/.test(bare(q(x, '.ecaps').textContent)), 'the rescued troll is said to be in the village');
+  x.f.remove();
+  x = await frame('demo&s=mixend&hatch'); await wait(1200);
+  check(!!q(x, '.ebtns .dressn') && !!q(x, '.ebtns .viln'), 'the egg of a mixed round: "dress" and "to the village"');
+  await tap(x, '.ebtns .cartb'); check(!!scr(x, 'cart'), 'the cart opens'); await tap(x, '.navback');
+  check(!!scr(x, 'endm'), 'back from the cart: the end screen of the mixed round');
+  x.f.remove();
+}
+
+async function chips() {
+  // the self-test with the big bonus
+  var x = await frame('demo&s=qsum&qt=2'); await wait(600);
+  var b = q(x, '.ntb'); await until(function () { return big(b); });
+  check(!!b && b.tagName === 'BUTTON' && big(b), 'the new troll of the self-test is a button, a whole touch target');
+  var id = b && b.getAttribute('data-id');
+  await tap(x, '.ntb', 900);
+  var c = x.d.querySelector('.ovl .vlcard');
+  check(!!scr(x, 'vil') && !!c && c.getAttribute('data-id') === id && !!c.querySelector('.vdress'), 'it opens the village on that troll, with "dress" on its card');
+  await tap(x, '.ovl .vx', 200); await tap(x, '.navback');
+  check(!!scr(x, 'qsum') && !!q(x, '.ntb'), 'back: the result of the self-test');
+  x.f.remove();
+  // a new rank
+  x = await frame('demo&s=home&rankup=5'); await wait(1500);
+  b = x.d.querySelector('#rankup .ntb'); await until(function () { return big(b); });
+  check(!!b && b.tagName === 'BUTTON' && big(b), 'the new troll of a new rank is a button, a whole touch target' + box(b));
+  id = b && b.getAttribute('data-id');
+  if (b) { b.click(); await wait(900); }
+  c = x.d.querySelector('.ovl .vlcard');
+  check(!x.d.getElementById('rankup') && !!scr(x, 'vil') && !!c && c.getAttribute('data-id') === id, 'it closes the celebration and opens the village on that troll');
+  await tap(x, '.ovl .vx', 200); await tap(x, '.navback');
+  check(!!scr(x, 'camp'), 'back: the camp, where the rank came');
+  x.f.remove();
+  // the gold troll: the result of the test is never lost
+  x = await frame('demo&g=2&s=xgold'); await wait(600);
+  check(!!q(x, '.gdress') && !!q(x, '.gvil') && !!q(x, '.gnext'), 'the gold troll: "dress", "to the village", "to the results"');
+  await tap(x, '.gdress'); check(!!scr(x, 'cart'), 'the dressing room opens on the gold troll');
+  await tap(x, '.navback');
+  check(!!scr(x, 'ggold') && !!q(x, '.gnext'), 'back from the dressing room: the gold troll, with "to the results"');
+  await tap(x, '.gvil', 900); check(!!scr(x, 'vil'), 'the village opens');
+  if (x.d.querySelector('.ovl .vx')) await tap(x, '.ovl .vx', 200);
+  await tap(x, '.navback');
+  check(!!scr(x, 'ggold'), 'back from the village: the gold troll');
+  await tap(x, '.gnext');
+  check(!scr(x, 'ggold') && (!!scr(x, 'xsum') || !!scr(x, 'xmap')), '"to the results" still leads on (in this demo: to the screen of the test)');
+  x.f.remove();
+}
+
+async function origins() {
+  // the big button of the camp -> a round -> back = the camp
+  var x = await frame('demo&s=home&vn=6&hour=10'); await wait(800);
+  var go = q(x, '.cgo'); go.click(); await wait(100); if (scr(x, 'camp')) go.click(); await until(function () { return scr(x, 'xr'); }); await wait(300);
+  check(!!scr(x, 'xr'), 'the big button of the camp starts a round');
+  await tap(x, '.navback');
+  check(!!scr(x, 'camp'), 'back from a round that the camp started: the camp');
+  // the door of the village, and a resident
+  var door = q(x, '.hrow .vilb'); await until(function () { return big(door); });
+  check(!!door && !!door.querySelector('img') && big(door) && /\u05db\u05e4\u05e8/.test(bare(door.textContent)), 'the camp has a door to the village among its buttons, with a picture and its name');
+  check(!x.d.querySelector('.folk .vilb'), 'the small tile at the end of the strip is gone');
+  door.click(); await wait(100); if (scr(x, 'camp')) door.click(); await until(function () { return scr(x, 'vil'); }); await wait(400);
+  check(!!scr(x, 'vil') && !x.d.querySelector('.ovl'), 'the door opens the village');
+  await tap(x, '.navback');
+  check(!!scr(x, 'camp'), 'back: the camp');
+  var r = q(x, '.folk .rt'), name = r.getAttribute('aria-label'), was = q(x, '.cbud').getAttribute('aria-label');
+  r.click(); await wait(900);
+  var c = x.d.querySelector('.ovl .vlcard');
+  check(!!scr(x, 'vil') && !!c && c.getAttribute('aria-label') === name && !!c.querySelector('.vmain') && !!c.querySelector('.vdress'), 'a tap on a resident shows its card: "my companion" and "dress"');
+  await tap(x, '.ovl .vx', 200); await tap(x, '.navback');
+  check(!!scr(x, 'camp') && q(x, '.cbud').getAttribute('aria-label') === was, 'back: the camp, and the companion did not change by itself');
+  x.f.remove();
+  // the map of a topic -> a round -> back = that map
+  x = await frame('demo&s=region&t=g2add'); await wait(800);
+  var mgo = q(x, '.mgo'); mgo.click(); await until(function () { return scr(x, 'xr'); }, 120); await wait(300);
+  check(!!scr(x, 'xr'), 'the map of a topic starts a round');
+  await tap(x, '.navback');
+  check(!!scr(x, 'map') && !x.d.querySelector('.screen:not(.out) .mnode[data-t]'), 'back from a round that the map started: the map of the topic');
+  x.f.remove();
+  // the dressing room: "to the village" on the troll that is dressed, and back through the room to where it was opened
+  x = await frame('demo&s=home&vn=6&hour=10'); await wait(800);
+  var db = q(x, '.hrow .dressb'); db.click(); await wait(100); if (scr(x, 'camp')) db.click(); await until(function () { return scr(x, 'cart'); }); await wait(300);
+  var tv = q(x, '.cacts .tovil'), nm = q(x, '.cname').textContent; await until(function () { return big(tv); });
+  check(!!tv && big(tv) && /\u05dc\u05db\u05e4\u05e8/.test(bare(tv.textContent)), 'the dressing room has "to the village", a whole touch target');
+  await tap(x, tv, 900);
+  c = x.d.querySelector('.ovl .vlcard');
+  check(!!scr(x, 'vil') && !!c && c.querySelector('.vname').textContent === nm, 'it opens the village on the troll that was being dressed');
+  await tap(x, '.ovl .vx', 200); await tap(x, '.navback');
+  check(!!scr(x, 'cart') && q(x, '.cname').textContent === nm, 'back from the village: the dressing room, on that troll');
+  await tap(x, '.navback');
+  check(!!scr(x, 'camp'), 'back from the dressing room: the camp, where it was opened');
+  x.f.remove();
+}
+
+async function names() {
+  var x = await frame('demo&s=region&t=g2add'); await wait(600);
+  var hb = q(x, '.top .navhome');
+  check(!!hb && bare(hb.getAttribute('aria-label')) === '\u05dc\u05de\u05d7\u05e0\u05d4' && /[\u05b0-\u05c7]/.test(hb.getAttribute('aria-label')), 'the home icon is called "to the camp" (vocalised), not "back to the village"');
+  await tap(x, hb); check(!!scr(x, 'camp'), 'and it opens the camp');
+  x.f.remove();
+  // the English page has the home icon beside its back arrow
+  x = await frame('demo&g=1&s=en&enp=1'); await until(function () { return q(x, '.enp-top .navhome') && q(x, '.enp-top .navhome').getBoundingClientRect().width > 40; }, 200); await wait(300);
+  var bk = q(x, '.enp-top .navback'), hm = q(x, '.enp-top .navhome'), pill = q(x, '.enp-top .enp-pill');
+  check(!!bk && !!hm && hm.getBoundingClientRect().width >= bk.getBoundingClientRect().width - 0.5 && Math.abs(bk.getBoundingClientRect().top - hm.getBoundingClientRect().top) < 2 && bk.getBoundingClientRect().left - hm.getBoundingClientRect().right >= 4, 'an English page has back and home, side by side' + box(bk) + box(hm));
+  check(!!pill && pill.getBoundingClientRect().width > 20 && pill.getBoundingClientRect().right < hm.getBoundingClientRect().left, 'the title of the page is still there, and nothing covers it');
+  await tap(x, hm); check(!!scr(x, 'camp'), 'home on an English page: the camp');
+  x.f.remove();
+  // out of the race is out of its list of exercises
+  x = await frame('demo&s=home&race=1&rr=1');
+  await until(function () { return scr(x, 'xrace') && x.d.querySelector('#track .tx'); }, 200); await wait(400);
+  check(!!scr(x, 'xrace') && !!x.d.querySelector('#track'), 'a race: its round and its track');
+  x.d.querySelector('#track .tx').click(); await wait(300);
+  x.d.querySelector('#track .ask .y').click(); await wait(700);
+  check(!x.d.querySelector('#track') && !!scr(x, 'camp') && !scr(x, 'xrace'), 'leaving the race: no track, and the camp, not a leftover round');
+  x.f.remove();
+}
+
+(async function () {
+  var parts = [['leaving', leaving], ['endScreens', endScreens], ['chips', chips], ['origins', origins], ['names', names]], only = (/only=(\w+)/.exec(location.hash) || [])[1];
+  for (var i = 0; i < parts.length; i++) {
+    if (only && parts[i][0] !== only) continue;
+    try { await parts[i][1](); } catch (e) { check(false, parts[i][0] + ' threw: ' + (e && e.message)); }
+    [].forEach.call(document.querySelectorAll('iframe'), function (f) { f.remove(); });
+  }
+  document.title = fails.length ? 'NAV FAIL ' + fails.length + ': ' + fails.slice(0, 6).join(' | ') : 'NAV OK ' + checks;
+})();
+</script>

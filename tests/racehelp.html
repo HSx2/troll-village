@@ -37,7 +37,7 @@ async function flub() { // one wrong answer, then whatever help comes up
     // 2: back and home inside the round of the race
     await open('#demo&s=home&race=1&rr=1', 400, 700);
     await flub();
-    var top = '.screen:not(.out) .top .icon[aria-label="חֲזָרָה"]', home = '.screen:not(.out) .top .icon[aria-label="חֲזָרָה לַכְּפָר"]', tv = F.contentWindow.__tv, round = tv.round;
+    var top = '.screen:not(.out) .top .icon[aria-label="חֲזָרָה"]', home = '.screen:not(.out) .top .icon[aria-label="לַמַּחֲנֶה"]', tv = F.contentWindow.__tv, round = tv.round;
     q(top).click(); await wait(500);
     check(q('#track') && doc().body.classList.contains('racing'), 'back after a mistake: still in the race');
     check(!q('.xshow') && !q('.ovl'), 'back closed the help');

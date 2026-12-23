@@ -32,7 +32,7 @@ async function invite(x, name) {
   r.click(); q(x, '.pgo').click();
 }
 async function toRound(x) { // first building, first open house: one tap on the house starts a round
-  if (!q(x, '.mnode[data-t]')) { var hb = doc(x).querySelector('.screen:not(.out) .top .icon[aria-label="חֲזָרָה לַכְּפָר"]'); if (hb) hb.click(); (await until(function () { return q(x, '.csb[data-sub="math"]') || q(x, '.csb') || q(x, '.mapb') || q(x, '.btn.big'); }, 'home ' + x)).click(); } // the small map button of the camp; the big button starts an exercise
+  if (!q(x, '.mnode[data-t]')) { var hb = doc(x).querySelector('.screen:not(.out) .top .icon[aria-label="לַמַּחֲנֶה"]'); if (hb) hb.click(); (await until(function () { return q(x, '.csb[data-sub="math"]') || q(x, '.csb') || q(x, '.mapb') || q(x, '.btn.big'); }, 'home ' + x)).click(); } // the small map button of the camp; the big button starts an exercise
   var first = await until(function () { return q(x, '.mnode[data-t]') || q(x, '.land[data-sub]'); }, 'map ' + x);
   if (first.hasAttribute('data-sub')) { q(x, '.land[data-sub="math"]').click(); first = await until(function () { return q(x, '.mnode[data-t]'); }, 'math map ' + x); } // the subjects screen comes first
   first.click();
@@ -144,10 +144,10 @@ function put(path, v) { return fetch(U + path + '.json', { method: 'PUT', body: 
     await invite('A', NAME.B);
     (await until(function () { return doc('B').getElementById('invite'); }, 'B got the eighth invitation', 300)).querySelector('.y').click();
     await until(function () { return inRace('A') && inRace('B') && doc('A').getElementById('track') && !doc('A').getElementById('launch'); }, 'race eight is running');
-    doc('A').querySelector('.screen:not(.out) .top .icon[aria-label="חֲזָרָה לַכְּפָר"]').click();
+    doc('A').querySelector('.screen:not(.out) .top .icon[aria-label="לַמַּחֲנֶה"]').click();
     (await until(function () { return doc('A').querySelector('#track .ask .y'); }, 'the game asks before A leaves the race', 50)).click();
     await until(function () { return !doc('A').getElementById('track'); }, 'A is out of the race');
-    doc('A').querySelector('.screen:not(.out) .top .icon[aria-label="חֲזָרָה לַכְּפָר"]').click();
+    doc('A').querySelector('.screen:not(.out) .top .icon[aria-label="לַמַּחֲנֶה"]').click();
     await until(function () { return q('A', '.btn.big') && !doc('A').getElementById('track'); }, 'A went home and is out of the race');
     q('A', '.btn.big').click();
     await until(function () { return q('A', '.answers,.land,.mnode[data-t]'); }, 'A can play on');

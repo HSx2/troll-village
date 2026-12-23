@@ -1735,4 +1735,25 @@ t('names: the trolls a child already has keep their names; new eggs draw from th
   const kept = JSON.parse(L.keepAll(JSON.stringify(older), JSON.stringify(s1))); assert.strictEqual(kept.names[5], 'bדניb הגדול'); assert.strictEqual(kept.coins, 77);
   const newer = L.nameSet(s1, 5, 'חדש'); assert.strictEqual(L.keepAll(JSON.stringify(newer), JSON.stringify(s1)), null);
 });
+t('nav: the back arrow of a round leads where the round was started; a round in the middle has something to lose', () => {
+  const rb = (id, f) => JSON.parse(JSON.stringify(L.roundBack(id, f)));
+  // started from the camp, the village or the journal: back to that place, whatever the round is
+  ['home', 'village', 'journal'].forEach(f => ['g2add', 'mix', 'g3mul'].forEach(id => assert.deepStrictEqual(rb(id, f), { to: f })));
+  // started from its map (or from nowhere that is known): the map of the topic; the world map for a mixed round and for a topic that does not exist
+  assert.deepStrictEqual(rb('g2add'), { to: 'region', topic: 'g2add' });
+  assert.deepStrictEqual(rb('g2add', 'map'), { to: 'region', topic: 'g2add' });
+  assert.deepStrictEqual(rb('g2add', 'nonsense'), { to: 'region', topic: 'g2add' });
+  assert.deepStrictEqual(rb('mix'), { to: 'topics' });
+  assert.deepStrictEqual(rb('nope'), { to: 'topics' });
+  L.TOPICS.forEach(tp => assert.deepStrictEqual(rb(tp.id, undefined), { to: 'region', topic: tp.id }));
+  // "leave the round?" is asked only when something would be lost
+  const s = L.newState(2), r = L.createHouseRound(s, 'g2add', 3, L.seeded(5), []);
+  assert.strictEqual(L.roundBusy(null), false); assert.strictEqual(L.roundBusy(r), false, 'a round that was only opened');
+  r.miss(); assert.strictEqual(L.roundBusy(r), true, 'the exercise on the screen was tried');
+  r.answer(r.current().answer); assert.strictEqual(L.roundBusy(r), true); r.next(); assert.strictEqual(L.roundBusy(r), true, 'an exercise was solved');
+  while (!r.done()) { r.answer(r.current().answer); r.next(); }
+  assert.strictEqual(L.roundBusy(r), false, 'a finished round: its end screen has already paid');
+  // nothing of this is saved
+  assert(!('from' in s) && !('from' in L.loadState(JSON.stringify(s))));
+});
 console.log('all ' + n + ' passed (rounds)');

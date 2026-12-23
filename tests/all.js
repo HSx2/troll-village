@@ -43,6 +43,8 @@ job('packs', /^PACKS OK/, () => run('node', ['tests/packs.test.js'], 300000).the
 job('reward', /^REWARD OK/, () => edge(page + '/tests/reward.html', 60000));
 // the cart through its real buttons: every item reachable by the arrows, try, buy at the fixed price, wear, take off, the savings goal, 30 trolls
 job('cart', /^CART OK/, () => edge(page + '/tests/cart.html', 90000));
+// task "nav": the ways between the screens through the real buttons: leaving a round asks first, the phone's back, a new troll leads to the dressing room and to the village, every side screen returns where it was opened
+job('nav', /^NAV OK/, () => edge(page + '/tests/nav.html', 120000));
 job('names', /^NAMES OK/, () => edge(page + '/tests/names.html', 90000)); // naming a troll; the new troll after a successful test and a new rank
 if (!quick) {
   job('race (real database)', /^RACE OK/, () => run('node', ['tests/run-page.js', 'tests/race.html', '290'], 320000).then(o => o.split('\n')[0]));

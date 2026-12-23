@@ -181,7 +181,7 @@ function hasPic(el, cp) { return !!el.querySelector('image[href$="' + cp + '.png
     check(!!cardOf(x, 'elephant').querySelector('.cgl') && /10/.test(q(x, '.kmsg').textContent) && /400/.test(q(x, '.kmsg').textContent) && coins(x) === 10, 'the goal is marked on the card, with coins out of price');
     c = find(x, 'lion'); c.click(); qa(x, '.cbtn')[0].click();
     check(qa(x, '.cgl').length === 1 && !!cardOf(x, 'lion').querySelector('.cgl'), 'one goal at a time: the new one replaces the old one');
-    x.d.querySelector('.screen.cart .top .icon[aria-label="חֲזָרָה לַכְּפָר"]').click(); await wait(500);
+    x.d.querySelector('.screen.cart .top .icon[aria-label="לַמַּחֲנֶה"]').click(); await wait(500);
     var hb = x.d.querySelector('.screen.camp:not(.out) .dressb.hasgoal');
     check(!!hb && /10\/500/.test(hb.textContent) && /lion_s\.webp$/.test((hb.querySelector('img.p3s') || { getAttribute: function () { return ''; } }).getAttribute('src')), 'the camp shows the meter of the goal on the cart button: 10/76 and the picture');
     hb.click(); await wait(500);

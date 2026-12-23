@@ -45,6 +45,7 @@
       var m = /<meta name="version" content="([^"]+)"/.exec(t.slice(0, 4000)), live = m && m[1], tried = '';
       busy = false;
       if (!live || live === mine()) return;
+      if (window.trollBusy && window.trollBusy()) return; // a round or a test is in the middle: the new version waits for the next time (task "nav")
       try { tried = sessionStorage.getItem('troll-newest') || ''; if (tried === live) return; sessionStorage.setItem('troll-newest', live); } catch (e) { return; }
       location.reload();
     }).catch(function () { busy = false; });
@@ -994,7 +995,7 @@ body.night .cfire:before{inset:-100%;background:radial-gradient(closest-side,rgb
 /* task "enlearn": the path of the English pages, and a page (its own styles come with assets/en/page.js) */
 .screen.enscr{padding:0;gap:0;overflow:hidden}
 .screen.enscr .enp{width:100%;height:100%;flex:none}
-.screen.enscr .enp-top .icon{flex:none}
+.screen.enscr .enp-top .icon{flex:none}.enp-nav{display:flex;gap:8px;flex:none}
 .endefs{position:absolute;width:0;height:0;overflow:hidden}
 .egrid{overflow-x:clip;flex:1 1 0;min-height:0;width:100%;max-width:720px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;grid-template-areas:"title" "res" "pic" "caps" "btns";gap:clamp(6px,1.4vmin,13px);justify-items:center;align-items:center}
 .endm .h2{grid-area:title}
@@ -2584,11 +2585,6 @@ body.toy .vil .vmap::before{inset:0 0 16px;border-radius:56px}
 @media (min-width:700px) and (min-height:521px) and (max-height:680px){body.toy .ovl .card.vlcard{padding-bottom:calc(var(--sp3) + 8px)}} /* a low laptop: the edge under the button stays inside the card */
 @media (min-width:700px) and (max-height:520px){.ovl .card.vlcard{padding:var(--sp3) var(--sp5) var(--sp4);gap:var(--sp4)}.vbig{--w:112px}.vstage{padding-top:0}}
 /* the camp: the door to the village at the end of the strip of the residents */
-.vilb{flex:0 0 auto;align-self:center;width:max(56px,var(--rs));min-height:48px;padding:2px 2px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;background:var(--surface);color:var(--ink);border-radius:var(--r-m);box-shadow:var(--e1);transition:transform var(--d-fast) var(--ease)}
-.vilb:active{transform:var(--press);box-shadow:0 1px 0 var(--edge)}
-.vilb img{display:block;height:calc(var(--rs)*.62);min-height:30px;width:auto}
-.vilb .cl{font-size:13px;line-height:16px;font-weight:var(--w-bold);white-space:nowrap}
-@media (min-width:640px) and (min-height:521px){.vilb{padding:var(--sp1) var(--sp1) var(--sp2)}.vilb .cl{font-size:var(--t-cap);line-height:var(--lh-cap)}}
 /* the camp: the level stars of the companion, a small pill under the heart of the friendship */
 .fheart .gchip{position:absolute;top:calc(100% + 4px);inset-inline-end:0;height:20px;padding:0 5px;background:var(--surface);border-radius:var(--r-full);box-shadow:0 2px 0 rgba(46,35,80,.18)}
 body.toy .fheart .gchip .ic{width:12px;height:12px}
@@ -3319,6 +3315,25 @@ body.night .gmap .gheadt .h2,body.night .gsum .gheadt .h2{color:#fff}
 .cprev .chome~svg.troll{inset:auto;left:2%;bottom:0;width:44%;height:50%}
 /* ==== task "island-fit": on a phone the button of the dressing room stands in the corner of the sea under the bubble (campView moves it); a bubble that has just grown never covers it ==== */
 .campv.c3on .cdress{z-index:4}
+/* NAV-BEGIN ===== task "nav": the door of the village among the buttons of the camp, the village on the end screens, in the dressing room and on
+   the gold troll, the chip of a new troll as a button */
+body.toy .camp .hrow .btn .ci img{display:block;height:28px;width:auto}
+@media (max-height:520px){body.toy .camp .hrow .btn .ci img{height:20px}}
+@media (max-width:420px),(orientation:landscape) and (min-width:700px) and (max-width:1023px){body.toy .camp .hrow.n6 .btn .ci img{height:24px}}
+body.toy .npic.nvil{display:flex;align-items:center;justify-content:center}
+body.toy .npic.nvil img{display:block;width:100%;height:100%;object-fit:contain}
+.cacts .tovil img{height:1.35em;width:auto;vertical-align:-.3em}
+.gnav .gvil img{height:28px;width:auto;display:block}
+.ntr.ntb{border:0;font:inherit;font-weight:800;font-size:var(--t-lead,18px);cursor:pointer;min-height:48px;padding-inline-end:10px;-webkit-tap-highlight-color:transparent}
+.ntr.ntb:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(46,35,80,.18)}
+.ntr .ntgo{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--primary,#c2185b);color:#fff;flex:0 0 auto}
+@media (max-height:520px){.ntr.ntb{font-size:15px}}
+/* three picture buttons (a new troll: dress, the village; and a new stamp) share ONE row on a short phone, so the picture above keeps its room */
+@media (orientation:portrait) and (max-height:700px),(max-height:520px){
+  body.toy .endm.hasnews.nb3 .ebtns .newb{padding:var(--sp1);font-size:var(--t-cap)}
+  body.toy .endm.hasnews.nb3 .ebtns .achb .nl,body.toy .endm.hasnews.nb3.x0 .ebtns .dressn>.ic{display:none}
+  body.toy .endm.hasnews.nb3.x1 .ebtns .newb .nl,body.toy .endm.hasnews.nb3.x2 .ebtns .newb .nl{display:none}}
+/* NAV-END */
 </style>
 </head>
 <body>
@@ -6507,6 +6522,17 @@ var TrollLogic = (function () {
     });
     return out;
   }
+  // task "nav": where the back arrow of a round (and of its end screen) leads: the place the round was started from. from: 'home' (the big button
+  // of the camp), 'village' (the card of a house in the village), 'journal' (the open slot of the journal); anything else is the map the round
+  // belongs to: the world map for a mixed round, the map of the topic for a house or a bridge. Returns { to: 'home' | 'village' | 'journal' |
+  // 'topics' | 'region', topic }. A round that follows another one (the main button of an end screen) keeps the place of the first.
+  var ROUND_FROM = ['home', 'village', 'journal'];
+  function roundBack(topicId, from) {
+    if (ROUND_FROM.indexOf(from) >= 0) return { to: from };
+    return topicId === 'mix' || !BY_ID[topicId] ? { to: 'topics' } : { to: 'region', topic: topicId };
+  }
+  // task "nav": is there something to lose when the child leaves now? A round: an exercise was solved, or the one on the screen was tried.
+  function roundBusy(round) { return !!round && !round.done() && (round.results.length > 0 || round.wrong > 0); }
   function startLevel(t, grade) {
     grade = grade || 2;
     var own = [], sp = span(t, grade);
@@ -7019,7 +7045,7 @@ var TrollLogic = (function () {
     loadProfiles: loadProfiles, addProfile: addProfile, removeProfile: removeProfile,
     VILLAGE_STEPS: VILLAGE_STEPS, VILLAGE_MORE: VILLAGE_MORE, villagePlan: villagePlan, villageJob: villageJob, villageHamlets: villageHamlets, villagePlot: villagePlot, villageHouses: villageHouses,
     newCode: newCode, mergeCloud: mergeCloud, keepAll: keepAll, revSeed: revSeed, cloudNum: cloudNum, stampOf: stampOf, linkKey: linkKey, CODE_RE: CODE_RE,
-    explain: explain, hop: hop, startLevel: startLevel, span: span, setGrade: setGrade, topicsFor: topicsFor, challengeFor: challengeFor, challengeOpen: challengeOpen, nextStep: nextStep, tileOf: tileOf, SRC: SRC, ownTopic: ownTopic, shiftOf: shiftOf, toFmt: toFmt, formatsFor: formatsFor, semOf: semOf,
+    explain: explain, hop: hop, startLevel: startLevel, span: span, setGrade: setGrade, topicsFor: topicsFor, challengeFor: challengeFor, challengeOpen: challengeOpen, nextStep: nextStep, roundBack: roundBack, roundBusy: roundBusy, tileOf: tileOf, SRC: SRC, ownTopic: ownTopic, shiftOf: shiftOf, toFmt: toFmt, formatsFor: formatsFor, semOf: semOf,
     ROUND_SIZE: ROUND_SIZE, AB_MAX: AB_MAX, JITTER: JITTER, BADGE_TIERS: BADGE_TIERS, roundStars: roundStars, roundWon: roundWon, houseCount: houseCount, houseWon: houseWon, houseOpen: houseOpen, badgeTier: badgeTier,
     abilityOf: abilityOf, abilityAfter: abilityAfter, finishHouse: finishHouse, planRound: planRound, createHouseRound: createHouseRound, DIFF: DIFF, featOf: featOf, featRel: featRel, scoreOf: scoreOf,
     IT_TILE: IT_TILE, IT_ALL: IT_ALL, itemKey: itemKey, itemStat: itemStat, itemShift: itemShift, itemsAfter: itemsAfter,
@@ -9110,9 +9136,35 @@ var TrollModels = (function () {
   })();
 
   // ---------- screens ----------
+  // task "nav": three things a screen may tell the rest of the game while it is open (show() clears them):
+  // leaveAsk: a round or a test is in the middle; it returns the question to ask before the back arrow, the home icon or the phone's own back leave it
+  // (LEAVE below), or null when nothing would be lost. reopen: draws this screen again (the screen a side trip returns to: the new-rank overlay uses it).
+  // sideRet: where the side screen that is opened NEXT (the dressing room, the journal) returns; set by sideFrom() right before the call, taken once by sideBack().
+  var leaveAsk = null, reopen = null, sideRet = null;
+  var LEAVE = { round: ['לָצֵאת מֵהַסִּבּוּב?', 'הַתְּשׁוּבוֹת שֶׁל הַסִּבּוּב הַזֶּה לֹא יִשָּׁמְרוּ.'], test: ['לָצֵאת מֵהַמִּבְחָן?', 'הַתְּשׁוּבוֹת שֶׁל הַמִּבְחָן הַזֶּה לֹא יִשָּׁמְרוּ.'], kept: ['לָצֵאת מֵהַמִּבְחָן?', 'הַמִּבְחָן מְחַכֶּה, וְאֶפְשָׁר לְהַמְשִׁיךְ אוֹתוֹ אַחַר כָּךְ.'] };
+  function sideFrom(fn) { sideRet = fn || null; }
+  function sideBack() { var f = sideRet; sideRet = null; return f || home; }
+  function askLeave(q, go) { // "leave the round?": the two-button question of the tests; staying is the first answer, and the one a tap of the phone's back gives
+    giftOvl(q[0], q[1], [['מַמְשִׁיכִים', 'lstay', function () {}], ['לָצֵאת', 'b2 lgo', go]]);
+    ovl.classList.add('lvovl'); ovl.setAttribute('data-ask', 'leave');
+  }
+  // the back arrow of a round and of its end screen: the place the round was started from (L.roundBack)
+  function goBack(d) { if (d.to === 'home') home(); else if (d.to === 'village') village(); else if (d.to === 'journal') journal(0); else if (d.to === 'region') region(d.topic); else topics(); }
+  // The phone's own back (the button, the edge swipe, the browser's arrow) acts like the back arrow of the game and never leaves the game by accident:
+  // an open card or question closes; otherwise the back arrow of the screen is pressed (with its question in a round); on the camp nothing happens.
+  function sysBack() {
+    var x, b;
+    if ((x = document.getElementById('podium'))) { b = x.querySelector('.btn.b2'); if (b) b.click(); else x.remove(); return 'podium'; }
+    if ((x = document.getElementById('rankup')) || (x = document.getElementById('doorup'))) { x.remove(); return 'over'; }
+    if (ovl) { b = ovl.querySelector('.lstay') || ovl.querySelector('.padx') || ovl.querySelector('[aria-label="סְגִירָה"]'); if (b) b.click(); else closeExplain(); return 'ovl'; }
+    if (xshow) { closeShow(); return 'show'; }
+    if (trackEl && (b = trackEl.querySelector('.ask button:not(.y)'))) { b.click(); return 'ask'; }
+    b = cur && cur.querySelector('.navback'); if (b) { b.click(); return 'back'; }
+    return '';
+  }
   function show(build) {
     M3.leave(); // the 3D picture of a map belongs to its screen: the graphics memory is given back as soon as the child leaves
-    timers.forEach(clearTimeout); timers = []; closeHelp(); hush(); here = null;
+    timers.forEach(clearTimeout); timers = []; closeHelp(); hush(); here = null; leaveAsk = null; reopen = null;
     if (onLeave) { var bye = onLeave; onLeave = null; bye(); }
     var old = cur, el = h('div', { class: 'screen' });
     raceRound = false;
@@ -9151,10 +9203,12 @@ var TrollModels = (function () {
     // for another try), and when nothing is open the track asks "leave the race?" (the same question as its own close button).
     function nav(fn) {
       if (raceRound && race && race.on && race.t0 && !race.over && trackEl) { if (xshow || ovl) closeHelp(); else trackEl.askQuit(); return; }
+      var q = leaveAsk && leaveAsk(); // task "nav": a round or a test in the middle asks first
+      if (q) { askLeave(q, fn); return; }
       fn();
     }
-    var homeB = withHome ? iconBtn('home', 'חֲזָרָה לַכְּפָר', function () { nav(home); }) : null;
-    var backB = backFn ? iconBtn('back', 'חֲזָרָה', function () { nav(backFn); }) : null;
+    var homeB = withHome ? iconBtn('home', 'לַמַּחֲנֶה', function () { nav(home); }, 'navhome') : null; // (the home icon opens the camp, and says so)
+    var backB = backFn ? iconBtn('back', 'חֲזָרָה', function () { nav(backFn); }, 'navback') : null;
     var cnt = h('div', { class: 'chips cnt' },
       counter('xpchip', 'energy', state.xp, 'נְקֻדּוֹת נִסָּיוֹן: נְקֻדָּה עַל כָּל תַּרְגִּיל שֶׁנִּפְתַּר', state.xp + ' נְקֻדּוֹת נִסָּיוֹן'),
       counter('starchip', 'star', L.succStars(state), 'כּוֹכָבִים: כּוֹכָב עַל כָּל תְּשׁוּבָה נְכוֹנָה בַּנִּסָּיוֹן הָרִאשׁוֹן'),
@@ -9203,7 +9257,7 @@ var TrollModels = (function () {
     if (onbGate()) return; // task "onboard": the invitation to the family account comes before the camp, when it is due
     tv.round = null; setMusic('home');
     show(function (el) {
-      here = 'home';
+      here = 'home'; reopen = home;
       el.classList.add('rmap', 'camp');
       var tb = topBar(false), swap = swapped; swapped = false;
       var coinc = tb.querySelector('.coinchip'); // the coins of the camp open the dressing room (only here: the bar of the other screens is not touched)
@@ -9296,6 +9350,10 @@ var TrollModels = (function () {
           while (gm.firstChild) cb.lastChild.appendChild(gm.firstChild);
         }
       }
+      if (TOY && state.owned.length) { // task "nav": the door of the village is one of the buttons of the camp, with its picture (it was a small tile at the far end of the strip of the residents)
+        more('home', 'הַכְּפָר', 'כְּפַר הַטְּרוֹלִים שֶׁלִּי', 'b2 vilb', function () { village(); });
+        var vci = row.lastChild.firstChild; vci.textContent = ''; vci.appendChild(h('img', { src: 'assets/toy/1f3d8.png', alt: '', draggable: 'false' }));
+      }
       if (state.owned.length && (raceDbg || (rtOn() && isPub()))) {
         more('flag', 'מֵרוֹץ', 'מֵרוֹץ', 'b2 raceb', function () { pool(); });
         more('ranking', 'דֵּרוּג', 'דֵּרוּג', 'b2 boardb', function () { board(); });
@@ -9305,8 +9363,8 @@ var TrollModels = (function () {
       grid.appendChild(row);
 
       // the residents: every other troll the child owns, the newest first, ALL of them, in a strip that moves sideways by its two
-      // arrows (a tap is enough; a finger can also pull it). A tap on a resident makes it the companion: the same field and the same
-      // saving as the button of the dressing room; the camp is drawn again with it as the big troll and the old companion in the row.
+      // arrows (a tap is enough; a finger can also pull it). A tap on a resident opens its card in the village, where it can be made the
+      // companion or dressed (task "nav").
       var folk = h('div', { class: 'folk' }), lay = null;
       var others = state.owned.filter(function (x) { return x !== mine; }).reverse();
       if (others.length) {
@@ -9331,23 +9389,22 @@ var TrollModels = (function () {
           var s = specOf(id), b = h('button', { class: 'rt', 'aria-label': s.name, html: A.trollSVG(s) + '<b>' + s.name + '</b>' });
           b.addEventListener('click', function () {
             if (!seen(b)) return; // a troll that is half outside the window of the strip is not chosen by accident
-            makeBuddy(id); // exactly what the button "my companion" of the dressing room does
-            var c = center(b); burst(c[0], c[1], 9);
-            swapped = true; home();
+            // task "nav": a tap shows this troll: its card in the village (its name, its level, "my companion", "dress"); the back arrow returns to the camp.
+            // It used to swap the companion at once, with no way to just look at a troll.
+            sfx.pop(); village(id, home);
           });
           fsc.appendChild(b);
         });
         fsc.addEventListener('scroll', ends);
         folk.appendChild(fprev); folk.appendChild(fsc); folk.appendChild(fnext);
         lay = function () { // the window of the strip holds whole trolls: all of them when there is room, otherwise as many as fit between the two arrows
-          var room = folk.clientWidth - vilRoom(folk), all = others.length * (slot + GAP) - GAP, n;
+          var room = folk.clientWidth, all = others.length * (slot + GAP) - GAP, n;
           if (!room) return;
           if (all <= room) { folk.classList.remove('more'); fsc.style.width = all + 'px'; }
           else { n = Math.max(1, Math.floor((room - 2 * (48 + GAP) + GAP) / (slot + GAP))); folk.classList.add('more'); fsc.style.width = (n * (slot + GAP) - GAP) + 'px'; }
           ends();
         };
       }
-      vilEntry(folk); // task "village": the door to the village of all the trolls, at the end of the strip
       grid.appendChild(folk);
       el.appendChild(grid);
       if (lay && sandbox && /[#&]fend=1/.test(hash)) { lay(); fsc.style.scrollSnapType = 'none'; fsc.scrollLeft = -99999; if (!fsc.scrollLeft) fsc.scrollLeft = 99999; } // layout check: the strip of the residents at its far end
@@ -9863,10 +9920,10 @@ var TrollModels = (function () {
   }
   // The one big button of the home screen: the next step of this player, started by one tap (the same call as a tap on
   // a house in the map of the topic). An icon and three short lines: what, where, which round.
-  function goStep(nx) {
+  function goStep(nx, from) { // from: where the step is started ('home', 'journal'): the back arrow of the round returns there (L.roundBack)
     curSub = nx.sub;
     if (nx.challenge) topics(true);
-    else startRound(nx.topic, nx.boss ? { boss: nx.boss } : { level: nx.level });
+    else startRound(nx.topic, nx.boss ? { boss: nx.boss, from: from } : { level: nx.level, from: from });
   }
   function nextBtn(nx) {
     if (!nx) return null;
@@ -9885,7 +9942,7 @@ var TrollModels = (function () {
       txt.appendChild(h('small', { class: 'nname', text: t.levels[nx.level - 1].name }));
       txt.appendChild(h('small', { class: 'nstage' }, h('span', { text: nx.bridge ? 'עוֹד קְצָת לַגֶּשֶׁר' : 'סִבּוּב ' + (L.houseCount(state, nx.topic, nx.level) + 1) })));
     }
-    return h('button', { class: 'btn big nextb', 'data-next': nx.challenge ? 'challenge' : nx.topic + (nx.boss ? '-boss' : '-' + nx.level), on: { click: function () { sfx.pop(); goStep(nx); } } },
+    return h('button', { class: 'btn big nextb', 'data-next': nx.challenge ? 'challenge' : nx.topic + (nx.boss ? '-boss' : '-' + nx.level), on: { click: function () { sfx.pop(); goStep(nx, 'home'); } } },
       pic, txt, h('span', { class: 'ngo', 'aria-hidden': 'true' }, icon('next', 'm')));
   }
   // The street behind the trolls: houses with smoke from the chimneys, trees that sway, small animals that pass by.
@@ -10491,7 +10548,8 @@ var TrollModels = (function () {
       var tin = h('div', { class: 'enp-th' }), trollEl = h('div', { class: 'enp-troll' }, h('div', { class: 'enp-tf' }, tin)), bw = h('div', { class: 'enp-bwrap', hidden: '' });
       var nextT = h('span'), nextB = h('button', { class: 'enp-btn', on: { click: function () { sfx.pop(); onNext(); } } }, nextT);
       nextB.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M12,2 L3,8 L12,14 Z" fill="#fff"/></svg>');
-      top.appendChild(iconBtn('back', 'חֲזָרָה', function () { toMap(idx); })); top.appendChild(dots); top.appendChild(h('span', { class: 'enp-pill', text: pg.title }));
+      // (task "nav": the home icon beside the back arrow, as on every other screen)
+      top.appendChild(h('span', { class: 'enp-nav' }, iconBtn('back', 'חֲזָרָה', function () { toMap(idx); }, 'navback'), iconBtn('home', 'לַמַּחֲנֶה', home, 'navhome'))); top.appendChild(dots); top.appendChild(h('span', { class: 'enp-pill', text: pg.title }));
       [artH, top, askB, bw, trollEl, nextB].forEach(function (x) { wrap.appendChild(x); }); el.appendChild(wrap);
       var W = 0, H = 0, L2 = null, mode = build ? 'build' : 'learn', shown = pg, sel = null, heard = [], heard2 = [], found = null, askI = null, curAsk = null, first = true, busy = false, queue = [], total = 0, doneN = 0, combo = 0, bi = 0, chunks = null, built = 0, fin = false;
       function mood(m) { tin.innerHTML = A.trollSVG(buddySpec(), { mood: m, size: L2.ts }); }
@@ -10644,6 +10702,7 @@ var TrollModels = (function () {
     setMusic('home');
     show(function (el) {
       el.classList.add('map', 'rmap'); if (ch) el.classList.add('goldmap'); // the topics of the next grade wear gold: harder, and earned
+      var sub0 = curSub; reopen = function () { curSub = sub0; topics(ch); };
       el.appendChild(topBar(true, ch ? function () { topics(); } : !TOY && subsHere().length > 1 ? subjects : home)); // the subjects stand on the camp itself now: back returns to where the child came from
       el.appendChild(h('h2', { class: 'h2', text: ch ? 'אֶתְגָּר: חֹמֶר שֶׁל כִּתָּה ' + GRADE_HE[state.grade + 1] : 'לְאָן נְטַיֵּל הַיּוֹם?' }));
       var sj = SUBJ[curSub] || SUBJ.math, msg = h('div', { class: 'banner rmsg', text: sj[1] + ' · כִּתָּה ' + GRADE_HE[state.grade + (ch ? 1 : 0)] });
@@ -10711,6 +10770,7 @@ var TrollModels = (function () {
     setMusic('home');
     show(function (el) {
       el.classList.add('map', 'rmap'); if (t.g > state.grade) el.classList.add('goldmap');
+      reopen = function () { region(topicId); };
       el.appendChild(topBar(true, function () { topics(t.g !== state.grade); }));
       el.appendChild(h('h2', { class: 'h2', text: t.world }));
       var msg = h('div', { class: 'banner rmsg', text: t.en || state.intro[t.id] ? 'בַּחֲרִי בַּיִת בַּמַּפָּה' : 'הִגַּעְתְּ אֶל ' + t.world + '! הַקִּישִׁי עַל בַּיִת כְּדֵי לְשַׂחֵק' });
@@ -10832,7 +10892,7 @@ var TrollModels = (function () {
     b.setAttribute('aria-label', b.getAttribute('aria-label') + ': ' + (n === 1 ? 'דָּבָר חָדָשׁ אֶחָד' : n + ' דְּבָרִים חֲדָשִׁים'));
   }
   // focus: the key of the item to open on (default: the newest thing that was not looked at yet)
-  function journal(pg, tile, focus) {
+  function journal(pg, tile, focus, back) { // back: the screen that opened the journal (an end screen); without it the camp
     setMusic('home');
     var hot = {}, hotList = jNew(), turned = false; hotList.forEach(function (k) { hot[k] = 1; }); if (focus) hot[focus] = 1; else focus = hotList[hotList.length - 1] || '';
     jSeeAll(); // looked at: the badge of the camp is cleared; the ring stays on the new items for this visit
@@ -10840,7 +10900,7 @@ var TrollModels = (function () {
     show(function (el) {
       here = 'journal';
       el.classList.add('rmap', 'jrn');
-      el.appendChild(topBar(true, function () { home(); }));
+      el.appendChild(topBar(true, back || function () { home(); }));
       var list = [], at = 0, cols = 3, rows = 1, sized = '';
       function arrow(txt, label, d) { return h('button', { class: 'parr', text: txt, 'aria-label': label, on: { click: function () { sfx.tap(); at = Math.max(0, Math.min(list.length - 1, at + d)); turned = true; draw(); } } }); }
       var prev = arrow('▶', 'הָעַמּוּד הַקּוֹדֵם', -1), next = arrow('◀', 'הָעַמּוּד הַבָּא', 1), num = h('small', { class: 'jnum', dir: 'ltr' });
@@ -10892,7 +10952,7 @@ var TrollModels = (function () {
       function firstNew() {
         var t = nx && nx.topic ? topicOf(nx.topic) : null, name = t && nx.level ? t.levels[nx.level - 1].name : '';
         var ring = h('span', { class: 'sdisc jring', 'aria-hidden': 'true' }, mapImg(t && nx.level ? houseIco(t, nx.level) : nx && nx.boss ? JART.bridge : JART.house));
-        var go = h('button', { class: 'btn jgo', on: { click: function () { sfx.pop(); if (nx) goStep(nx); else subjects(); } } }, h('span', { text: fresh ? 'מַתְחִילִים' : 'מַמְשִׁיכִים' }), icon('next', 'm'));
+        var go = h('button', { class: 'btn jgo', on: { click: function () { sfx.pop(); if (nx) goStep(nx, 'journal'); else subjects(); } } }, h('span', { text: fresh ? 'מַתְחִילִים' : 'מַמְשִׁיכִים' }), icon('next', 'm'));
         return h('div', { class: 'jfirst new' },
           h('div', { class: 'jscene', 'aria-hidden': 'true' }, h('span', { class: 'jbud', html: A.trollSVG(noPet(buddySpec())) }), jart('fire', 'jfire')),
           h('div', { class: 'jinfo' }, ring, h('b', { class: 'jneed', text: name ? 'הַחוֹתֶמֶת הָרִאשׁוֹנָה מְחַכָּה בַּבַּיִת: ' + name : 'הַחוֹתֶמֶת הָרִאשׁוֹנָה מְחַכָּה' }), go));
@@ -10905,7 +10965,7 @@ var TrollModels = (function () {
             grid.appendChild(h('div', { class: 'stp' + (hot[c.key] ? ' jhot' : ''), 'data-key': c.key }, h('span', { class: 'sdisc', style: '--a:' + ((s.l * 37) % 11 - 5) + 'deg' }, mapImg(houseIco(t, s.l)), s.won ? mapFlag() : null, houseBadge(s.n)),
               h('span', { class: 'sname', text: t.levels[s.l - 1].name }), h('span', { class: 'sst', dir: 'ltr' }, icon('star', 's'), h('span', { class: 'num', text: s.stars + '/9' })), dayEl(s.d)));
           } else if (c.next) { // the one open slot: the next step, started by a tap
-            grid.appendChild(h('button', { class: 'stp snext', 'data-next': t.id, 'aria-label': c.next.boss ? 'מְשִׂימַת הַגֶּשֶׁר' : 'הַחוֹתֶמֶת הַבָּאָה: ' + t.levels[c.next.level - 1].name, on: { click: function () { sfx.pop(); goStep(nx); } } },
+            grid.appendChild(h('button', { class: 'stp snext', 'data-next': t.id, 'aria-label': c.next.boss ? 'מְשִׂימַת הַגֶּשֶׁר' : 'הַחוֹתֶמֶת הַבָּאָה: ' + t.levels[c.next.level - 1].name, on: { click: function () { sfx.pop(); goStep(nx, 'journal'); } } },
               h('span', { class: 'sdisc' }, mapImg(c.next.boss ? JART.bridge : houseIco(t, c.next.level))),
               h('span', { class: 'sname' }, h('span', { text: c.next.boss ? 'מְשִׂימַת הַגֶּשֶׁר' : 'הַחוֹתֶמֶת הַבָּאָה' }), icon('next', 's'))));
           } else {
@@ -11297,7 +11357,7 @@ var TrollModels = (function () {
       var fq = L.toFmt(fb, force, Math.random, function () { return L.makeQuestion(fb.topic, fb.level, Math.random); });
       if (fq) { round.qs[0] = fq; break; }
     }
-    var backTo = topicId === 'mix' ? function () { topics(); } : function () { region(topicId); };
+    var backTo = function () { goBack(L.roundBack(topicId, cfg.from)); }; // task "nav": back to where the round was started (the camp, the village, the journal; otherwise its map)
     round.qs.forEach(function (q) { state.recent[q.topic] = state.recent[q.topic].concat([q.key]).slice(-10); });
     // one memory line in a page session: at the first exercise of its first round, when that is a house that was played before
     // (worked out before anything is written; the first round of a house keeps its line about the bulb)
@@ -11311,6 +11371,7 @@ var TrollModels = (function () {
     tv.round = round; tv.done = false; tv.born1 = false; tv.born = Date.now(); // the screen opens now: a second tap of a double tap on the button that led here must not answer
     show(function (el) {
       if (cfg.race) raceRound = true; // leaving this screen while the race runs means leaving the race
+      else leaveAsk = function () { return L.roundBusy(round) ? LEAVE.round : null; }; // (the race has its own question, on its track)
       el.appendChild(topBar(true, backTo));
       // task "exercise screen" (the approved arrangement): the stones of the round, the companion with what it says ABOVE the card, ONE card
       // (the stage and the house as quiet text and the read-aloud button inside it, then the question), the answers, and under them the two helpers
@@ -11520,7 +11581,7 @@ var TrollModels = (function () {
         round.next(); tv.solvedAt = 0;
         if (!round.done()) renderQ();
         else if (cfg.race) { tv.round = null; curSub = 'math'; topics(); } // the list is finished: the results of the race come up by themselves
-        else if (cfg.boss) endBoss(round, topicId, cfg.boss);
+        else if (cfg.boss) endBoss(round, topicId, cfg.boss, cfg.from);
         else if (stageRound) endStage(round, topicId, cfg);
         else endRound(round);
       }
@@ -11587,11 +11648,14 @@ var TrollModels = (function () {
   };
   function endLine(key) { return voice(ENDL[key], 'end-' + key); }
   var END_T = { chest: 0.7, map: 1.5, btns: 2.2, block: 900, all: 2400 };
-  // o: back (function), title, tier and coins of the chest, gained (stars added to the counter), say (the companion's line)
+  // o: back (function), title, tier and coins of the chest, gained (stars added to the counter), say (the companion's line),
+  // here (task "nav": draws this end screen again, in its final state: where the dressing room, the village and the journal return when they were
+  // opened from it), again (this IS such a second drawing: no show, no sound, no party, the egg is already hatched), mem (what the first drawing did)
   function endParts(el, o) {
     el.classList.add('rmap', 'endm');
+    var quiet = reduced || !!o.again, mem = o.mem || {};
     var tb = topBar(true, o.back), coin = tb.querySelector('.coinchip'), starc = tb.querySelector('.starchip');
-    if (!reduced) { // the counters start from before the prize; they go up when the coins land (or at the skip)
+    if (!quiet) { // the counters start from before the prize; they go up when the coins land (or at the skip)
       ctSet(coin, state.coins - o.coins);
       if (o.gained) { ctSet(starc, L.succStars(state) - o.gained); }
     }
@@ -11600,29 +11664,34 @@ var TrollModels = (function () {
     P.chest = h('div', { class: 'echest ea ' + o.tier, style: '--d:' + END_T.chest + 's', 'aria-hidden': 'true' }, h('span', { class: 'ebox' }, mapImg(ART.chest)), h('b', { text: '+' + o.coins + ' 🪙' }));
     var bub = h('div', { class: 'cbub ebub', text: o.say });
     bub.addEventListener('click', function () { sayLine(bub.textContent); });
-    later(function () { if (cur === el) speakHe(o.say); }, 700); // task "hevoice": the line about what has just happened is said aloud
+    if (!o.again) later(function () { if (cur === el) speakHe(o.say); }, 700); // task "hevoice": the line about what has just happened is said aloud
     el.appendChild(h('div', { class: 'egrid' }, h('h2', { class: 'h2', text: o.title }), P.res, h('div', { class: 'epic' }, bub, P.frame), P.caps, P.btns));
     var t0 = Date.now(), fin = false, end = null;
     // what the child chose in the cart: the celebration goes off once when the map changes (or at the skip), and the companion does its move once
-    var pf = L.fxOf(state, 'party'), mv = L.fxOf(state, 'move'), partied = false, gl = L.goalOf(state), trickUp = null;
+    var pf = L.fxOf(state, 'party'), mv = L.fxOf(state, 'move'), partied = !!o.again, gl = L.goalOf(state), trickUp = null;
     function celebrate() { if (partied || !pf || cur !== el) return; partied = true; var c = center(P.frame); partyFx(pf, c[0], c[1]); }
-    function finish() { if (fin) return; fin = true; el.classList.add('fin'); bumpStars(el); celebrate(); if (end) end(); }
+    function finish() { if (fin) return; fin = true; el.classList.add('fin'); bumpStars(el); celebrate(); if (end && !o.again) end(); }
     // the savings goal: a small meter under the picture; when the coins are enough, the cart is offered once, as a small button
+    P.here = o.here || null;
     P.cart = function () {
-      if (!gl || !gl.ready || (state.fx && state.fx.told === gl.id)) return;
-      state.fx.told = gl.id; save(true);
-      P.btns.appendChild(h('button', { class: 'btn cartb offer', 'aria-label': 'לָעֲגָלָה: ' + gl.item.name, on: { click: function () { sfx.tap(); goCart(gl); } } }, icon('cart', 'm'), 'לָעֲגָלָה'));
+      if (!gl || !gl.ready || (state.fx && state.fx.told === gl.id && mem.cart !== gl.id)) return;
+      state.fx.told = gl.id; mem.cart = gl.id; save(true);
+      P.btns.appendChild(h('button', { class: 'btn cartb offer', 'aria-label': 'לָעֲגָלָה: ' + gl.item.name, on: { click: function () { sfx.tap(); sideFrom(P.here); goCart(gl); } } }, icon('cart', 'm'), 'לָעֲגָלָה'));
     };
     // task "flowfix-end": what is new, as two picture buttons right after the main button. The new troll with a t-shirt opens the dressing room on
     // THAT troll; the trophy with the new stamp or postcard opens the journal on the page of that item, with a ring around it. Both can be ignored.
+    // task "nav": a new troll always has BOTH next actions: the dressing room on it, and the village, which opens on it (its card). Each of the three
+    // returns to this end screen, so the button of the next step is still there.
     P.news = function (troll, earned) {
       var main = P.btns.querySelector('.nxt'), ref = main ? main.nextSibling : P.btns.firstChild, n = earned ? earned.length : 0;
-      if (troll) P.btns.insertBefore(h('button', { class: 'btn newb dressn', 'aria-label': 'לְהַלְבִּישׁ אֶת ' + troll.name, on: { click: function () { sfx.tap(); dress({ id: troll.id }); } } },
+      if (troll) P.btns.insertBefore(h('button', { class: 'btn newb dressn', 'aria-label': 'לְהַלְבִּישׁ אֶת ' + troll.name, on: { click: function () { sfx.tap(); sideFrom(P.here); dress({ id: troll.id }); } } },
         h('span', { class: 'npic ntroll', 'aria-hidden': 'true', html: A.trollSVG(specOf(troll.id)) }), icon('shirt', 'm'), h('span', { class: 'nl', text: 'לְהַלְבִּישׁ' })), ref);
+      if (troll && TOY) P.btns.insertBefore(h('button', { class: 'btn newb viln', 'data-id': troll.id, 'aria-label': 'לַכְּפָר: ' + troll.name, on: { click: function () { sfx.tap(); village(troll.id, P.here); } } },
+        h('span', { class: 'npic nvil', 'aria-hidden': 'true' }, h('img', { src: 'assets/toy/1f3d8.png', alt: '', draggable: 'false' })), h('span', { class: 'nl', text: 'לַכְּפָר' })), ref);
       if (n) { var key = earned[n - 1];
-        P.btns.insertBefore(h('button', { class: 'btn newb achb' + (n > 1 ? ' many' : ''), 'data-key': key, 'aria-label': n > 1 ? n + ' דְּבָרִים חֲדָשִׁים בַּיּוֹמָן' : key.charAt(0) === 'b' ? 'גְּלוּיָה חֲדָשָׁה בַּיּוֹמָן' : key.split(':').length > 3 ? 'תָּג חָדָשׁ בַּיּוֹמָן' : 'חוֹתֶמֶת חֲדָשָׁה בַּיּוֹמָן', on: { click: function () { sfx.tap(); journal(0, null, key); } } },
+        P.btns.insertBefore(h('button', { class: 'btn newb achb' + (n > 1 ? ' many' : ''), 'data-key': key, 'aria-label': n > 1 ? n + ' דְּבָרִים חֲדָשִׁים בַּיּוֹמָן' : key.charAt(0) === 'b' ? 'גְּלוּיָה חֲדָשָׁה בַּיּוֹמָן' : key.split(':').length > 3 ? 'תָּג חָדָשׁ בַּיּוֹמָן' : 'חוֹתֶמֶת חֲדָשָׁה בַּיּוֹמָן', on: { click: function () { sfx.tap(); journal(0, null, key, P.here); } } },
           icon('trophy', 'm'), jPic(key), n > 1 ? h('b', { class: 'nn', dir: 'ltr', text: String(n) }) : null, h('span', { class: 'nl', text: 'לַיּוֹמָן' })), ref); }
-      if (troll || n) el.classList.add('hasnews', 'x' + P.btns.querySelectorAll('.btn:not(.nxt):not(.navb):not(.newb)').length); // x1, x2: how many other small buttons share the row on a short phone
+      if (troll || n) el.classList.add('hasnews', 'x' + P.btns.querySelectorAll('.btn:not(.nxt):not(.navb):not(.newb)').length, 'nb' + P.btns.querySelectorAll('.newb').length); // x1, x2: how many other small buttons share the row on a short phone; nb1..nb3: how many picture buttons
       tv.ach = n; tv.dressn = !!troll;
     };
     P.at = function (ms, f) { later(function () { if (!fin && cur === el) f(); }, ms); }; // a step of the show: dropped when the show was skipped
@@ -11642,7 +11711,7 @@ var TrollModels = (function () {
         if (Date.now() - t0 >= END_T.block) finish();
       }, true);
       tv.skip = finish;
-      if (reduced) { finish(); return; }
+      if (quiet) { finish(); return; }
       P.at(END_T.map * 1000, celebrate);
       P.at(END_T.chest * 1000, function () { sfx.item(); });
       [0, 1, 2].forEach(function (k) { P.at(END_T.chest * 1000 + 150 + k * 110, function () { flyStar(P.chest.firstChild, coin, function () { if (!k && cur === el) bumpStars(el); }, '🪙'); }); });
@@ -11651,9 +11720,14 @@ var TrollModels = (function () {
     return P;
   }
   // the egg in the picture: a tap hatches it, and the new troll stands there, large, with its name
-  function eggSlot(troll, el, done) {
+  function eggSlot(troll, el, done, again) { // again (task "nav"): the end screen is drawn a second time: the troll has already hatched
     var msg = h('div', { class: 'banner ea eggmsg', style: '--d:' + (END_T.map + 0.5) + 's', text: 'קִבַּלְתְּ בֵּיצַת הַפְתָּעָה! הַקִּישִׁי עָלֶיהָ' });
     var slot = h('div', { class: 'emeet ea', style: '--d:' + (END_T.map + 0.5) + 's', html: eggSVG(troll) }), egg = slot.firstChild, hatched = false;
+    if (again) {
+      el.classList.add('hatched'); slot.innerHTML = '<div class="reveal">' + A.trollSVG(resolve(troll), { mood: 'cheer' }) + '</div>'; slot.appendChild(h('span', { class: 'mlab', text: specOf(troll.id).name }));
+      msg.classList.remove('ea'); msg.textContent = 'הַכִּירִי אֶת ' + specOf(troll.id).name + '!'; done();
+      return { msg: msg, slot: slot };
+    }
     egg.addEventListener('click', function () {
       if (hatched) return;
       hatched = true; egg.classList.add('hatching'); sfx.hatch();
@@ -11685,9 +11759,9 @@ var TrollModels = (function () {
     var gup = growBuddy(); // task "village": the companion grows with every finished round
     save(); // saved before the reveal, so closing early never loses the prizes
     tv.round = null;
-    var nx = L.nextStep(state);
-    show(function (el) {
-      var P = endParts(el, { back: function () { topics(); }, title: st >= 9 ? 'מֻשְׁלָם!' : st >= 6 ? 'כָּל הַכָּבוֹד!' : 'יָפֶה מְאוֹד, סִיַּמְתְּ!', tier: rw.tier, coins: rw.coins,
+    var nx = L.nextStep(state), mem = {};
+    (function draw(again) { show(function (el) {
+      var P = endParts(el, { again: again, mem: mem, here: function () { draw(true); }, back: function () { topics(); }, title: st >= 9 ? 'מֻשְׁלָם!' : st >= 6 ? 'כָּל הַכָּבוֹד!' : 'יָפֶה מְאוֹד, סִיַּמְתְּ!', tier: rw.tier, coins: rw.coins,
         say: st + ' מִתּוֹךְ ' + round.qs.length + ' בַּנִּסָּיוֹן הָרִאשׁוֹן' + (state.grade >= 3 ? '.' : '') });
       var stars = h('div', { class: 'stars' });
       for (var i = 0; i < round.qs.length; i++) (function (k) {
@@ -11701,20 +11775,20 @@ var TrollModels = (function () {
         ups.forEach(function (u) {
           P.caps.appendChild(h('div', { class: 'banner', text: 'עָלִית רָמָה: ' + u.t.name + ', ' + u.lv.name + (u.newGrade ? " · זֶה כְּבָר חֹמֶר שֶׁל כִּתָּה ג'!" : '') }));
         });
-        if (ups.length) later(function () { sfx.levelup(); }, 600);
+        if (ups.length && !again) later(function () { sfx.levelup(); }, 600);
         if (nx) P.btns.appendChild(btn(stepText(nx), 'nxt', function () { goStep(nx); }));
         P.btns.appendChild(ibtn('repeat', 'עוֹד סִבּוּב', nx ? '' : 'nxt', function () { startRound(round.topic); }));
         P.btns.appendChild(ibtn('map', 'לַמַּפָּה', 'navb', function () { topics(); }));
-        P.btns.appendChild(ibtn('cart', 'לָעֲגָלָה', 'cartb', function () { var g = L.goalOf(state); if (g && g.ready) goCart(g); else dress(null, 4); }));
+        P.btns.appendChild(ibtn('cart', 'לָעֲגָלָה', 'cartb', function () { var g = L.goalOf(state); sideFrom(P.here); if (g && g.ready) goCart(g); else dress(null, 4); }));
         P.news(troll, null);
         growShow(P, el, gup);
         tv.done = true; tv.ups = ups.length; tv.tier = rw.tier;
       }
-      if (troll) { var eg = eggSlot(troll, el, after); P.caps.appendChild(eg.msg); P.frame.appendChild(eg.slot); P.frame.parentNode.classList.add('small'); }
+      if (troll) { var eg = eggSlot(troll, el, after, again); P.caps.appendChild(eg.msg); P.frame.appendChild(eg.slot); P.frame.parentNode.classList.add('small'); }
       else { P.caps.appendChild(h('div', { class: 'banner ea', style: '--d:' + (END_T.map + 0.5) + 's', text: Math.ceil(0.7 * round.qs.length) + ' נְכוֹנוֹת בַּנִּסָּיוֹן הָרִאשׁוֹן מְבִיאוֹת טְרוֹל חָדָשׁ' })); after(); }
       P.cap(CHEST[rw.tier] + ': ' + rw.coins + '+ 🪙', 'chest ' + rw.tier, END_T.chest);
       P.start(null);
-    });
+    }); })(false);
   }
 
   // ---------- end of a round of a house, end of a milestone mission ----------
@@ -11750,16 +11824,16 @@ var TrollModels = (function () {
     var bossG = readyBoss(topicId), earned = jEarned(jb0); // earned: what has just entered the journal (a new look of the badge is an achievement)
     // the friendship level rose with this house; or: this house had a miss in every earlier round (1 or 2 stars) and none now
     var f1 = L.friend(state).level, clean = (best0 === 1 || best0 === 2) && r.stars === 3 && round.results.every(function (x) { return x; });
-    var nx = t.g === state.grade ? L.nextStep(state) : null; // the same step the home button offers; a tile of the challenge map keeps its own order
-    show(function (el) {
-      var back = function () { region(topicId); };
-      var P = endParts(el, { back: back, title: r.stars === 3 ? 'מֻשְׁלָם!' : r.stars === 2 ? 'כָּל הַכָּבוֹד!' : 'יָפֶה מְאוֹד, סִיַּמְתְּ!', tier: rw.tier, coins: rw.coins, gained: rw.ss,
-        say: bossG && r.firstWin ? endLine('bridge') : f1 > f0 ? voice(L.MEMO.friendH, 'end-friendH') : clean ? voice(L.MEMO.clean, 'end-clean') : endLine(r.opened ? 'opened' : r.firstWin ? 'done' : 's' + r.stars) });
+    var nx = t.g === state.grade ? L.nextStep(state) : null, mem = {}; // the same step the home button offers; a tile of the challenge map keeps its own order
+    (function draw(again) { show(function (el) {
+      var back = function () { region(topicId); }, from = cfg.from; // task "nav": the back arrow leads where the round was started; "to the map" is always the map
+      var P = endParts(el, { again: again, mem: mem, here: function () { draw(true); }, back: function () { goBack(L.roundBack(topicId, from)); }, title: r.stars === 3 ? 'מֻשְׁלָם!' : r.stars === 2 ? 'כָּל הַכָּבוֹד!' : 'יָפֶה מְאוֹד, סִיַּמְתְּ!', tier: rw.tier, coins: rw.coins, gained: rw.ss,
+        say: mem.say || (mem.say = bossG && r.firstWin ? endLine('bridge') : f1 > f0 ? voice(L.MEMO.friendH, 'end-friendH') : clean ? voice(L.MEMO.clean, 'end-clean') : endLine(r.opened ? 'opened' : r.firstWin ? 'done' : 's' + r.stars)) }); // (drawn again: the same line)
       if (f1 > f0) P.friend(f1);
       var big = h('div', { class: 'stars bigstars' });
       [0, 1, 2].forEach(function (k) {
         big.appendChild(h('span', { class: 'star' + (k < r.stars ? ' on' : ''), style: '--d:' + (0.1 + k * 0.2).toFixed(1) + 's' }, icon('star')));
-        if (k < r.stars) P.at(100 + k * 200, function () { sfx.star(k * 2 + 2); });
+        if (k < r.stars && !again) P.at(100 + k * 200, function () { sfx.star(k * 2 + 2); });
       });
       P.res.appendChild(big); P.res.appendChild(P.chest);
 
@@ -11794,21 +11868,21 @@ var TrollModels = (function () {
       if (r.opened) P.cap('נִפְתַּח בַּיִת חָדָשׁ: ' + t.levels[r.opened - 1].name, '', D + 0.25);
       else if (r.tierUp && !bossG) P.cap(r.count === 1 ? 'דֶּגֶל רִאשׁוֹן עַל הַבַּיִת!' : 'תָּג חָדָשׁ: ' + r.count + ' סִבּוּבִים בַּבַּיִת הַזֶּה', 'ebadge', D + 0.1);
       if (bossG) P.cap('מְשִׂימַת הַגֶּשֶׁר מוּכָנָה!', '', D + 0.4);
-      if (r.opened) P.at((D + 0.25) * 1000, function () { sfx.levelup(); });
+      if (r.opened && !again) P.at((D + 0.25) * 1000, function () { sfx.levelup(); });
       function buttons() {
         var same = !!nx && !nx.challenge && !nx.boss && nx.topic === topicId && nx.level === cfg.level; // the next step is one more round of this house
-        if (nx) P.btns.appendChild(btn(nx.challenge || nx.boss ? stepText(nx) : same ? 'עוֹד סִבּוּב ◀' : nx.topic === topicId && nx.level === r.opened ? 'לַבַּיִת הַבָּא ◀' : stepText(nx), 'nxt', function () { goStep(nx); }));
+        if (nx) P.btns.appendChild(btn(nx.challenge || nx.boss ? stepText(nx) : same ? 'עוֹד סִבּוּב ◀' : nx.topic === topicId && nx.level === r.opened ? 'לַבַּיִת הַבָּא ◀' : stepText(nx), 'nxt', function () { goStep(nx, from); }));
         else if (t.g === state.grade) { /* nothing left in the grade and no challenge map */ }
-        else if (bossG) P.btns.appendChild(btn('לִמְשִׂימַת הַגֶּשֶׁר', 'nxt', function () { startRound(topicId, { boss: bossG }); }));
-        else if (r.opened) P.btns.appendChild(btn('לַבַּיִת הַבָּא ◀', 'nxt', function () { startRound(topicId, { level: r.opened }); }));
-        if (r.stars < 3 && !same) P.btns.appendChild(ibtn('repeat', 'שׁוּב, לְעוֹד כּוֹכָבִים', '', function () { startRound(topicId, { level: cfg.level }); }));
+        else if (bossG) P.btns.appendChild(btn('לִמְשִׂימַת הַגֶּשֶׁר', 'nxt', function () { startRound(topicId, { boss: bossG, from: from }); }));
+        else if (r.opened) P.btns.appendChild(btn('לַבַּיִת הַבָּא ◀', 'nxt', function () { startRound(topicId, { level: r.opened, from: from }); }));
+        if (r.stars < 3 && !same) P.btns.appendChild(ibtn('repeat', 'שׁוּב, לְעוֹד כּוֹכָבִים', '', function () { startRound(topicId, { level: cfg.level, from: from }); }));
         P.btns.appendChild(ibtn('map', 'לַמַּפָּה', P.btns.firstChild ? 'navb' : 'nxt', back));
         P.cart(); P.news(troll, earned);
         growShow(P, el, gup);
         tv.done = true; tv.tier = rw.tier; tv.sstars = r.stars; tv.opened = r.opened; tv.egg = !!troll; tv.count = r.count; tv.won = r.won;
       }
       var relay = null; // the buttons that come after the egg take room from the picture: the trail is laid out again at once
-      if (troll) { var eg = eggSlot(troll, el, function () { buttons(); if (relay) relay(); }); P.caps.insertBefore(eg.msg, P.caps.firstChild); P.frame.appendChild(eg.slot); } else buttons();
+      if (troll) { var eg = eggSlot(troll, el, function () { buttons(); if (relay) relay(); }, again); P.caps.insertBefore(eg.msg, P.caps.firstChild); P.frame.appendChild(eg.slot); } else buttons();
       relay = trailLayout(el, box, trail, items, null);
       // the companion walks from the house that was played to the stop where it stands now
       var bud = box.querySelector('.mbud'), stop = bud && bud.closest('.mnode');
@@ -11819,9 +11893,9 @@ var TrollModels = (function () {
         bud.style.setProperty('--dy', (played.el.offsetTop + m.offsetTop - stop.offsetTop - bud.offsetTop).toFixed(0) + 'px');
       }
       P.start(null);
-    });
+    }); })(false);
   }
-  function endBoss(round, topicId, g) {
+  function endBoss(round, topicId, g, from) { // from: where the mission was started (L.roundBack)
     var hero = resolve(L.trollFromId(L.heroId(topicId, g))), t = topicOf(topicId), f0 = L.friend(state).level, jb0 = jBefore(), got = state.owned.indexOf(hero.id) < 0;
     state.boss[topicId][g] = true;
     if (state.owned.indexOf(hero.id) < 0) state.owned.push(hero.id);
@@ -11832,10 +11906,10 @@ var TrollModels = (function () {
     var gup = growBuddy(); // task "village": the companion grows with every finished round
     save(); tv.round = null;
     var f1 = L.friend(state).level, earned = jEarned(jb0);
-    var nx = t.g === state.grade ? L.nextStep(state) : null;
-    show(function (el) {
+    var nx = t.g === state.grade ? L.nextStep(state) : null, mem = {};
+    (function draw(again) { show(function (el) {
       var back = function () { region(topicId); };
-      var P = endParts(el, { back: back, title: 'הַגֶּשֶׁר מוּכָן!', tier: 'gold', coins: 30, say: f1 > f0 ? voice(L.MEMO.friendB, 'end-friendB') : endLine('boss') });
+      var P = endParts(el, { again: again, mem: mem, here: function () { draw(true); }, back: function () { goBack(L.roundBack(topicId, from)); }, title: 'הַגֶּשֶׁר מוּכָן!', tier: 'gold', coins: 30, say: mem.say || (mem.say = f1 > f0 ? voice(L.MEMO.friendB, 'end-friendB') : endLine('boss')) });
       if (f1 > f0) P.friend(f1);
       P.res.appendChild(P.chest);
       // the picture: the last house of this region, the bridge with its flag, the landmark of the next region of the world
@@ -11856,7 +11930,7 @@ var TrollModels = (function () {
         node('ebr', ART.bridge, D, null), far));
       P.frame.parentNode.classList.add('small');
       P.cap(CHEST.gold + ': 30+ 🪙', 'chest gold', END_T.chest);
-      P.cap('הִצַּלְתְּ אֶת ' + hero.name + '! עַכְשָׁו ' + hero.name + ' בַּמַּחֲנֶה שֶׁלָּךְ', '', D + 0.2);
+      P.cap('הִצַּלְתְּ אֶת ' + hero.name + '! עַכְשָׁו ' + hero.name + ' בַּכְּפָר שֶׁלָּךְ', '', D + 0.2); // (task "nav": the trolls live in the village, and the button beside "dress" leads there)
       // What opens the next grade is said here (Yaniv, 2026-12-13: a child crossed a bridge and "nothing happened"): in a grade with a summary test
       // the bridge does not open it, the test does. The banner is a door to the test.
       if (t.g === state.grade && L.examOn(state) && !L.examPassed(state) && L.challengeFor(state, sub).length) {
@@ -11864,17 +11938,17 @@ var TrollModels = (function () {
         xb.appendChild(icon('next', 's')); xb.setAttribute('role', 'button'); xb.tabIndex = 0;
         xb.addEventListener('click', function () { sfx.pop(); examMap(); });
       }
-      if (nx) P.btns.appendChild(btn(stepText(nx), 'nxt', function () { goStep(nx); }));
+      if (nx) P.btns.appendChild(btn(stepText(nx), 'nxt', function () { goStep(nx, from); }));
       P.btns.appendChild(ibtn('home', 'לַמַּחֲנֶה שֶׁלִּי', nx ? 'navb' : 'nxt', home));
       P.btns.appendChild(ibtn('map', 'לַמַּפָּה', 'navb', back));
       P.cart(); P.news(got ? hero : null, earned);
       growShow(P, el, gup);
       var feast = false;
       function party() { if (feast || cur !== el) return; feast = true; var c = center(P.frame); burst(c[0], c[1], 20); confetti(120); sfx.win(); fireworks(6); }
-      P.at((D + 0.2) * 1000, party);
+      if (!again) P.at((D + 0.2) * 1000, party);
       tv.done = true; tv.hero = hero.name;
       P.start(party);
-    });
+    }); })(false);
   }
 
   // ---------- who is playing ----------
@@ -12293,7 +12367,10 @@ var TrollModels = (function () {
     var id = ids[idx], base = L.trollFromId(id), pick = null, page = 0, per = 0, cols = 1, tpage = -1, tper = 0; // pick: the card that was tapped
     show(function (el) {
       el.classList.add('rmap', 'cart');
-      el.appendChild(topBar(true, dressBack()));
+      var ret = sideBack(); // task "nav": back to the screen that opened the room (an end screen, the gold troll, the card of a troll in the village); without one, the camp
+      el.appendChild(topBar(true, ret));
+      // "to the village": the village opens on the troll that is being dressed; from there the back arrow returns to this room, which still returns where it came from
+      function toVil() { var tid = id; if (ret.vil) { ret.vil(tid); return; } village(tid, function () { sideFrom(ret === home ? null : ret); dress({ id: tid }); }); }
       var prev = h('div', { class: 'cprev' }), nameEl = h('button', { class: 'cname cnameb', on: { click: function () { sfx.tap(); nameEdit(id, function () { drawPrev(); drawThumbs(); }); } } }), ths = h('div', { class: 'cths' });
       var tabs = h('div', { class: 'ctabs' }), subs = h('div', { class: 'csubr' }), top0 = true, gridw = h('div', { class: 'cgridw' }), grid = h('div', { class: 'cgridc' }), msg = h('div', { class: 'kmsg' }), pgEl = h('span', { class: 'cpg' }), act = h('div', { class: 'cact' });
       gridw.appendChild(grid);
@@ -12493,7 +12570,8 @@ var TrollModels = (function () {
         h('div', { class: 'cstage' + (ids.length > 1 ? '' : ' solo') },
           h('div', { class: 'chead' }, h('b', { class: 'ctitle', text: 'הָעֲגָלָה' }), nameEl), prev,
           ids.length > 1 ? h('div', { class: 'cpickr' }, tPrev, ths, tNext) : null,
-          h('div', { class: 'cacts' }, pickB, h('button', { class: 'btn pick', on: { click: surprise } }, icon('shuffle', 't'), ' הַפְתָּעָה!'))),
+          h('div', { class: 'cacts' }, pickB, h('button', { class: 'btn pick', on: { click: surprise } }, icon('shuffle', 't'), ' הַפְתָּעָה!'),
+            TOY ? h('button', { class: 'btn pick tovil', 'aria-label': 'לַכְּפָר', on: { click: function () { sfx.tap(); toVil(); } } }, h('img', { src: 'assets/toy/1f3d8.png', alt: '', draggable: 'false' }), ' לַכְּפָר') : null)),
         h('div', { class: 'kpanel' }, tabs, subs, gridw, h('div', { class: 'cmsgr' }, msg), h('div', { class: 'cfoot' }, act))));
       if (sel) options().forEach(function (o) { if (o.item && o.item.id === sel) pick = o; }); // opened on one item (the savings goal, a gift)
       drawPrev(false); drawGrid(); drawAct(); drawThumbs();
@@ -12531,7 +12609,12 @@ var TrollModels = (function () {
     ovl = h('div', { class: 'ovl tnovl', on: { click: function (e) { if (e.target === ovl) close(); } } }, card);
     document.body.appendChild(ovl);
   }
-  function newTrollChip(id) { var s = specOf(id); return h('div', { class: 'ntr', 'data-id': id, role: 'img', 'aria-label': 'טְרוֹל חָדָשׁ: ' + s.name }, h('span', { class: 'ntp', 'aria-hidden': 'true', html: A.trollSVG(noPet(s), { size: 48 }) }), h('span', { class: 'ntl', text: 'טְרוֹל חָדָשׁ!' })); }
+  // the chip of a troll that came as a gift. go (task "nav"): the chip is a button that leads to the troll: its card in the village, with "dress" on it
+  function newTrollChip(id, go) {
+    var s = specOf(id), pic = h('span', { class: 'ntp', 'aria-hidden': 'true', html: A.trollSVG(noPet(s), { size: 48 }) }), lab = h('span', { class: 'ntl', text: 'טְרוֹל חָדָשׁ!' });
+    if (!go) return h('div', { class: 'ntr', 'data-id': id, role: 'img', 'aria-label': 'טְרוֹל חָדָשׁ: ' + s.name }, pic, lab);
+    return h('button', { class: 'ntr ntb', 'data-id': id, 'aria-label': 'טְרוֹל חָדָשׁ: ' + s.name + '. לַכְּפָר', on: { click: function () { sfx.tap(); go(); } } }, pic, lab, h('span', { class: 'ntgo', 'aria-hidden': 'true' }, icon('next', 's')));
+  }
   function makeBuddy(id) { state.buddy = id; save(); sfx.giggle(); } // the one way a troll becomes the companion
   // A round has just ended on an end screen: the companion gets its point. Returns { id, level } when its level rose, otherwise null.
   function growBuddy() {
@@ -12570,23 +12653,12 @@ var TrollModels = (function () {
     P.caps.appendChild(h('div', { class: 'banner ea egrow' + (up.plate ? ' eplate' : ''), style: '--d:' + (END_T.map + 0.3) + 's', role: 'img', 'aria-label': growSay(s, up.level, up.plate ? up.pts : 0) },
       h('span', { class: 'gtp', 'aria-hidden': 'true', html: A.trollSVG(noPet(s), { size: 44 }) }), up.plate ? growPlate(up.pts, '', true) : growStars(up.level, true, 'm'))); // (a new look of the plate: the plate itself is the news)
     if (news.length < 2) { // two picture buttons already (a new troll and a new stamp): the row is full, the caption is enough
-      P.btns.insertBefore(h('button', { class: 'btn newb growb', 'aria-label': 'לַכְּפָר: ' + growSay(s, up.level, up.plate ? up.pts : 0), on: { click: function () { sfx.tap(); village(up.id); } } },
+      P.btns.insertBefore(h('button', { class: 'btn newb growb', 'aria-label': 'לַכְּפָר: ' + growSay(s, up.level, up.plate ? up.pts : 0), on: { click: function () { sfx.tap(); village(up.id, P.here); } } },
         h('span', { class: 'npic ntroll', 'aria-hidden': 'true', html: A.trollSVG(noPet(s)) }), icon('star', 'm'), h('span', { class: 'nl', text: 'לַכְּפָר' })), after ? after.nextSibling : P.btns.firstChild);
       if (!el.classList.contains('hasnews')) el.classList.add('hasnews', 'x' + P.btns.querySelectorAll('.btn:not(.nxt):not(.navb):not(.newb)').length);
     }
     tv.grow = up.level; tv.gtier = up.plate ? L.growTier(up.pts).n : 0;
   }
-  // the camp: the door to the village, at the end of the strip of the residents (vilRoom: the room it takes from the strip)
-  function vilEntry(folk) {
-    if (!TOY || !state.owned.length) return null;
-    var b = h('button', { class: 'vilb', 'aria-label': 'כְּפַר הַטְּרוֹלִים שֶׁלִּי', on: { click: function () { sfx.tap(); village(); } } },
-      h('img', { src: 'assets/toy/1f3d8.png', alt: '', draggable: 'false' }), h('span', { class: 'cl', text: 'הַכְּפָר' }));
-    folk.appendChild(b);
-    return b;
-  }
-  function vilRoom(folk) { var b = folk.querySelector('.vilb'); return b ? b.offsetWidth + 8 : 0; }
-  var dressFrom = null; // the dressing room was opened from the card of this troll: its back button returns to the village
-  function dressBack() { var id = dressFrom; dressFrom = null; return id == null ? home : function () { village(id); }; }
   var VIL_F = [1, 1.16, 1.34, 1.54, 1.78]; // how much wider a troll of level 1..5 stands
   var VIL_BACK = ['1f3e1', '1f333', '1f3e0', '1f332', '1f6d6', '1f333', '1f3d8', '1f334', '1f3e1'], VIL_IN = ['1f333', '1f3e0', '1f334', '1f6d6', '1f332', '1f3e1'];
   // ---------- task "village3d": the village as a living 3D land (assets/map3d/village3d.js) ----------
@@ -12631,7 +12703,7 @@ var TrollModels = (function () {
     zIn.classList.add('off'); zIn.setAttribute('aria-disabled', 'true');
     miniB.addEventListener('click', function (e) { var r = mini.getBoundingClientRect(); sfx.tap(); if (inst && r.width) inst.miniGo((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, mini); });
     function sub(label, pic, col, go) { subs.appendChild(h('button', { class: 'v3sub', style: '--c:' + col, 'aria-label': label, on: { click: function () { sfx.tap(); if (inst) go(); } } }, h('img', { src: ART.dir + pic + '.png', alt: '', draggable: 'false' }))); }
-    sub('לַמַּחֲנֶה', ART.tent, '#fff', function () { inst.goWork(0); });
+    sub('הַמַּחֲנֶה שֶׁבַּכְּפָר', ART.tent, '#fff', function () { inst.goWork(0); }); // (it moves the window to the camp of the village; the camp screen is the home icon)
     L.SUBS.forEach(function (s) { var l = hams.filter(function (x) { return x.sub === s; }).sort(function (a, b) { return Math.abs(a.g - state.grade) - Math.abs(b.g - state.grade); }), k = 0;
       if (l.length) sub(SUBJ[s][1], ART.land[s], VIL_COL[s], function () { inst.goHamlet(l[k++ % l.length].key); }); });
     if (plan.next) { chipN.textContent = String(plan.next.more); chip.setAttribute('aria-label', VIL_WORK[plan.next.i][0] + ': ' + need(plan.next.more)); } else chip.style.display = 'none';
@@ -12666,7 +12738,7 @@ var TrollModels = (function () {
       card('v3h' + (asleep ? ' zz' : ''), t.levels[l - 1].name, [h('div', { class: 'v3pw' }, h('img', { class: 'v3pic', src: inst.picture({ pic: houseIco(t, l) }), alt: '', draggable: 'false' }), bd),
         h('div', { class: 'vinfo' }, h('b', { class: 'vname v3hn', text: t.levels[l - 1].name }), h('span', { class: 'v3tn', text: t.name + ' · כִּתָּה ' + GRADE_HE[t.g] }),
           asleep ? h('button', { class: 'btn', 'data-go': 'map', on: { click: function () { sfx.tap(); closeExplain(); region(tid); } } }, icon('next'), 'לַמַּפָּה')
-            : can ? h('button', { class: 'btn', 'data-go': 'play', on: { click: function () { sfx.tap(); closeExplain(); startRound(tid, { level: l }); } } }, icon('next'), 'לְשַׂחֵק שׁוּב') : null)]);
+            : can ? h('button', { class: 'btn', 'data-go': 'play', on: { click: function () { sfx.tap(); closeExplain(); startRound(tid, { level: l, from: 'village' }); } } }, icon('next'), 'לְשַׂחֵק שׁוּב') : null)]);
     }
     var pics = {}; function pic(k) { return pics[k] || (pics[k] = inst.picture({ work: k })); }
     var hook = { jobRow: function (id) { var k = jobOf[id]; return k == null || !inst ? null : h('button', { class: 'v3job', 'aria-label': 'לִרְאוֹת בַּכְּפָר: ' + VIL_WORK[k][1], on: { click: function () { sfx.tap(); closeExplain(); if (!inst.find(id)) inst.goWork(k); } } }, h('img', { src: pic(k), alt: '', draggable: 'false' }), h('span', { text: VIL_WORK[k][1] }), icon('search', 's')); }, // "show me in the village": the window goes to the troll at its work
@@ -12880,7 +12952,7 @@ var TrollModels = (function () {
         var art = h('div', { class: 'vart', html: A.trollSVG(s, { mood: 'happy' }) }), big = h('div', { class: 'vbig' + fx(g.level) + growHalo(g.points) }, art);
         sparks(g.level).forEach(function (x) { art.appendChild(x); });
         function nav(d, ic, label) { return h('button', { class: 'vnav', 'aria-label': label, on: { click: function () { sfx.tap(); openCard(order[(i + d + order.length) % order.length], false, true); } } }, icon(ic)); }
-        var dressB = h('button', { class: 'btn vdress' + (is ? '' : ' b2'), on: { click: function () { sfx.tap(); closeExplain(); dressFrom = id; dress({ id: id }); } } }, icon('dress'), 'לְהַלְבִּישׁ');
+        var dressB = h('button', { class: 'btn vdress' + (is ? '' : ' b2'), on: { click: function () { sfx.tap(); closeExplain(); var rv = function () { village(id, back); }; rv.vil = function (tid) { village(tid, back); }; sideFrom(rv); dress({ id: id }); } } }, icon('dress'), 'לְהַלְבִּישׁ');
         var acts = h('div', { class: 'vacts' },
           is ? h('div', { class: 'vmineb' }, icon('heart'), 'הַמְּלַוֶּה שֶׁלִּי')
             : h('button', { class: 'btn vmain', on: { click: function () { makeBuddy(id); markMain(); openCard(id, true, true); } } }, icon('heart'), 'שֶׁיִּהְיֶה הַמְּלַוֶּה שֶׁלִּי'), dressB);
@@ -13622,7 +13694,7 @@ var TrollModels = (function () {
     function askQuit() {
       if (ask) return;
       ask = h('div', { class: 'ask' }, h('span', { text: 'לָצֵאת מֵהַמֵּרוֹץ?' }),
-        h('button', { class: 'y', text: 'כֵּן', on: { click: function () { sfx.tap(); quitRace(); } } }),
+        h('button', { class: 'y', text: 'כֵּן', on: { click: function () { sfx.tap(); var inRound = raceRound && cur && cur.classList.contains('xrace'); quitRace(); if (inRound) home(); } } }), // task "nav": out of the race is out of its list of exercises too (it used to stay on the screen, with no track and no end)
         h('button', { text: 'לֹא', on: { click: function () { sfx.tap(); ask.remove(); ask = null; lane.style.display = ''; } } }));
       lane.style.display = 'none'; trackEl.appendChild(ask);
     }
@@ -13920,9 +13992,9 @@ var TrollModels = (function () {
     var o = from && from < n && !reduced ? from : 0, r0 = o || n, dots = [], i;
     var fr = rankFrame(r0, myTroll('cheer'), step ? sub - 1 : o ? (L.RANKS[r0 - 1].subs ? 3 : 0) : sub), strip = h('div', { class: 'rkstrip', 'aria-hidden': 'true' }), name = h('div', { class: 'rkname', text: rankName(r0, step ? sub - 1 : o && L.RANKS[r0 - 1].subs ? 3 : o ? 0 : sub) });
     for (i = 1; i <= L.RANKS.length; i++) { dots.push(rankBadge(i)); if (i === r0) dots[i - 1].classList.add('at'); strip.appendChild(dots[i - 1]); } // the whole ladder in one line: where I am, and what comes next
-    var burst = h('i', { class: 'rkburst' });
+    var burst = h('i', { class: 'rkburst' }), back0 = reopen || home; // task "nav": the ladder and the village return to the screen under this overlay
     var ov = h('div', { class: 'rov rk' + n, id: 'rankup', 'data-fit': '1', 'data-rk': n },
-      h('div', { class: 'rkbg' }, h('i', { class: 'rkrays' })), h('h2', { class: 'h2', text: step ? 'עוֹד צַעַד בַּדַּרְגָּה!' : 'דַּרְגָּה חֲדָשָׁה!' }), h('div', { class: 'rkstage' }, burst, fr), name, gift != null ? newTrollChip(gift) : null, strip);
+      h('div', { class: 'rkbg' }, h('i', { class: 'rkrays' })), h('h2', { class: 'h2', text: step ? 'עוֹד צַעַד בַּדַּרְגָּה!' : 'דַּרְגָּה חֲדָשָׁה!' }), h('div', { class: 'rkstage' }, burst, fr), name, gift != null ? newTrollChip(gift, function () { close(); village(gift, back0); }) : null, strip);
     function close() { ov.remove(); }
     function boom() { // the new rank is here: light, sound, paper, and the companion jumps
       fr.className = 'rkf rk' + n; fr.setAttribute('data-rk', n);
@@ -13933,7 +14005,7 @@ var TrollModels = (function () {
       sfx.levelup(); confetti(step ? 60 : 120); if (!step) fireworks(n >= 10 ? 7 : 4);
     }
     ov.appendChild(h('div', { class: 'row' },
-      h('button', { class: 'btn b2', on: { click: function () { sfx.tap(); close(); ranks(); } } }, icon('trophy', 't'), ' כָּל הַדְּרָגוֹת'),
+      h('button', { class: 'btn b2', on: { click: function () { sfx.tap(); close(); ranks(back0); } } }, icon('trophy', 't'), ' כָּל הַדְּרָגוֹת'),
       btn('יֹפִי!', '', close)));
     document.body.appendChild(ov);
     // with a rank before it: the old plate trembles for a moment, then it turns into the new one
@@ -14245,6 +14317,7 @@ var TrollModels = (function () {
     walkAt.stop = null; tv.lv = lv; tv.round = round; tv.done = false; tv.born = Date.now();
     show(function (el) {
       el.classList.add('gft', 'ground');
+      leaveAsk = function () { return L.roundBusy(round) ? LEAVE.round : null; };
       el.appendChild(topBar(true, giftMap));
       var nodes = [], path = h('div', { class: 'path ds-stones' }), bud = h('button', { class: 'gfbud', 'aria-label': buddy.name }), say = h('div', { class: 'gline' }), i;
       for (i = 0; i < round.qs.length; i++) { nodes.push(h('i', { class: 'node ds-stone' })); path.appendChild(nodes[i]); }
@@ -14314,6 +14387,7 @@ var TrollModels = (function () {
     var T = GFT; tv.round = null; setMusic('play');
     show(function (el) {
       el.classList.add('gft', 'gtest');
+      leaveAsk = function () { return T.phase !== 'cover' && GFT === T && T.parts.some(function (P) { return P.ans.some(function (a) { return a != null; }); }) ? LEAVE.kept : null; };
       el.appendChild(topBar(true, giftMap));
       var body = h('div', { class: 'gtbody' }); el.appendChild(body);
       var book = null;
@@ -14399,14 +14473,17 @@ var TrollModels = (function () {
     if (res.gold) giftGold(function () { giftSummary(res); }); else giftSummary(res);
   }
   function giftGold(then, text, back, title) {
+    function again() { giftGold(then, text, back, title); }
     setMusic('home');
     show(function (el) {
       el.classList.add('gft', 'ggold');
       el.appendChild(topBar(true, back || giftMap));
       var pic = h('div', { class: 'ggpic', html: A.trollSVG(goldSpec(), { mood: sandbox && !/auto/.test(hash) ? 'wave' : 'cheer' }) });
-      el.appendChild(h('div', { class: 'ggbox' }, h('div', { class: 'ggrays', 'aria-hidden': 'true' }), pic, h('h2', { class: 'h2', text: title || 'טְרוֹל הַזָּהָב הִצְטָרֵף לַמַּחֲנֶה!' }),
+      el.appendChild(h('div', { class: 'ggbox' }, h('div', { class: 'ggrays', 'aria-hidden': 'true' }), pic, h('h2', { class: 'h2', text: title || 'טְרוֹל הַזָּהָב הִצְטָרֵף לַכְּפָר!' }),
         h('div', { class: 'cbub', text: text || 'זֶה הַפְּרָס עַל מִבְחַן נִסָּיוֹן שָׁלֵם, מֵהַהַתְחָלָה וְעַד הַסּוֹף.' }),
-        h('div', { class: 'row gnav' }, h('button', { class: 'btn b2 gdress', on: { click: function () { sfx.tap(); dress({ id: L.GOLD_ID }); } } }, icon('dress', 'm'), 'לְהַלְבִּישׁ'),
+        // task "nav": the dressing room and the village return to this screen, so "to the results" (and the mistakes behind it) is never lost
+        h('div', { class: 'row gnav' }, h('button', { class: 'btn b2 gdress', on: { click: function () { sfx.tap(); sideFrom(again); dress({ id: L.GOLD_ID }); } } }, icon('dress', 'm'), 'לְהַלְבִּישׁ'),
+          TOY && state.owned.indexOf(L.GOLD_ID) >= 0 ? h('button', { class: 'btn b2 gvil', on: { click: function () { sfx.tap(); village(L.GOLD_ID, again); } } }, h('img', { src: 'assets/toy/1f3d8.png', alt: '', draggable: 'false' }), 'לַכְּפָר') : null,
           h('button', { class: 'btn gnext', on: { click: function () { sfx.tap(); then(); } } }, 'לַתּוֹצָאוֹת', icon('next', 'm')))));
       later(function () { if (cur !== el) return; sfx.win(); confetti(90, [36, 56]); var c = center(pic); burst(c[0], c[1], 18); }, 250);
       later(function () { if (cur === el) pic.innerHTML = A.trollSVG(goldSpec(), { mood: 'wave' }); }, 1600);
@@ -14619,6 +14696,7 @@ var TrollModels = (function () {
     tv.round = null; setMusic('play');
     show(function (el) {
       el.classList.add('gft', 'gtest', 'xtest');
+      leaveAsk = function () { return T.phase !== 'cover' && XMT === T && T.parts.some(function (P) { return P.ans.some(function (a) { return a != null; }); }) ? LEAVE.kept : null; }; // task "nav": the test waits, and says so
       el.appendChild(topBar(true, examMap));
       var body = h('div', { class: 'gtbody' }); el.appendChild(body);
       var book = null;
@@ -14883,6 +14961,7 @@ var TrollModels = (function () {
     tv.round = null; setMusic('play');
     show(function (el) {
       el.classList.add('gft', 'gtest', 'xtest', 'qtest');
+      leaveAsk = function () { return T.phase === 'q' && T.ans.some(function (a) { return a != null; }) ? LEAVE.test : null; }; // task "nav": a self-test that is left is gone
       el.appendChild(topBar(true, quizMap));
       var body = h('div', { class: 'gtbody' }), book = null, bar = h('i'), n = T.items.length; el.appendChild(body);
       function cover() {
@@ -14982,7 +15061,7 @@ var TrollModels = (function () {
       el.appendChild(tab);
       var won = h('div', { class: 'qwrow' }); // the bonus and the new troll: side by side where the screen is wide and low
       if (res.tier) won.appendChild(h('div', { class: 'banner qwon t' + res.tier, text: (res.tier === 2 ? 'בּוֹנוּס גָּדוֹל' : 'בּוֹנוּס') + (res.stars ? ' +' + res.stars + ' ⭐' : '') + ' +' + res.coins + ' 🪙' }));
-      if (res.troll != null && state.owned.indexOf(res.troll) >= 0) won.appendChild(newTrollChip(res.troll));
+      if (res.troll != null && state.owned.indexOf(res.troll) >= 0) won.appendChild(newTrollChip(res.troll, function () { village(res.troll, function () { quizSummary(res); }); }));
       if (won.firstChild) el.appendChild(won);
       el.appendChild(h('div', { class: 'row gnav' },
         wrong.length ? h('button', { class: 'btn gnext grevb', on: { click: function () { sfx.tap(); examReview(res, 0); } } }, 'לִרְאוֹת אֶת הַטָּעֻיּוֹת', icon('next', 'm')) : null,
@@ -15226,6 +15305,23 @@ var TrollModels = (function () {
   } else if (scr === 'who' || !profiles.cur) who();
   else { home(); syncNow(); presence.start(); }
   raceDebug();
+  // task "nav": the phone's own back. One entry of history is put over the page at the child's first touch (a browser skips an entry that was added
+  // without a touch); every step back lands under it, acts as the back arrow of the game (sysBack) and steps forward onto it again, so the page is
+  // never left by a swipe. The address does not change.
+  (function () {
+    var armed = false;
+    function arm() { if (armed) return; armed = true; try { if (!(history.state && history.state.troll)) history.pushState({ troll: 1 }, ''); } catch (e) {} }
+    try { if (history.state && history.state.troll) armed = true; } catch (e) {} // (the page was loaded again while on the entry)
+    ['pointerdown', 'keydown'].forEach(function (n) { document.addEventListener(n, arm, true); });
+    window.addEventListener('popstate', function (e) {
+      if (!armed || (e.state && e.state.troll)) return; // (the step forward of the line below)
+      try { history.forward(); } catch (x) {}
+      setTimeout(function () { try { if (!(history.state && history.state.troll)) history.pushState({ troll: 1 }, ''); } catch (x) {} }, 400); // (no entry to step onto: a new one)
+      try { tv.back = sysBack(); } catch (x) { report('sysBack: ' + (x && x.stack || x)); }
+    });
+    tv.arm = arm;
+  })();
+  window.trollBusy = function () { try { return !!(leaveAsk && leaveAsk()) || !!(race && race.on && !race.over); } catch (e) { return false; } };
   if (sandbox && /[#&]tname=1/.test(hash) && state.owned.length) later(function () { nameEdit(buddyId()); }, 300); // layout check: the card that names a troll
   if (/[#&]rankup=(\d+)/.test(hash)) rankUp(Math.max(1, Math.min(L.RANKS.length, +/[#&]rankup=(\d+)/.exec(hash)[1])), /[#&]rkfrom=1/.test(hash) ? +/[#&]rankup=(\d+)/.exec(hash)[1] - 1 : 0, +(/[#&]rksub=(\d)/.exec(hash) || [])[1] || 0, /[#&]rkstep=1/.test(hash), /[#&]rkstep=1/.test(hash) || !state.owned.length ? null : state.owned[state.owned.length - 1]); // layout check of the celebration of a rank
   if (/pad=1/.test(hash) && tv.round) padDebug(); // layout check of the calculation sheet

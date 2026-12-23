@@ -129,7 +129,7 @@ var H3 = /3d/.test(location.hash), R = 'demo&s=region&t=add' + (H3 ? (/soft/.tes
     // ---- leaving the screen in the middle of a walk starts nothing ----
     x = await frame(WALK); await wait(1800);
     house(x, 1).click(); await wait(150);
-    x.d.querySelector('.screen:not(.out) .top .icon[aria-label="חֲזָרָה לַכְּפָר"]').click();
+    x.d.querySelector('.screen:not(.out) .top .icon[aria-label="לַמַּחֲנֶה"]').click();
     await wait(1800);
     check(!x.tv.round && !!q(x, '.nextb') && !x.tv.walked, 'home in the middle of a walk: the camp, and no round starts later');
     done(x);
