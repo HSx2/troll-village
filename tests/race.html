@@ -147,7 +147,7 @@ function put(path, v) { return fetch(U + path + '.json', { method: 'PUT', body: 
     doc('A').querySelector('.screen:not(.out) .top .icon[aria-label="לַמַּחֲנֶה"]').click();
     (await until(function () { return doc('A').querySelector('#track .ask .y'); }, 'the game asks before A leaves the race', 50)).click();
     await until(function () { return !doc('A').getElementById('track'); }, 'A is out of the race');
-    doc('A').querySelector('.screen:not(.out) .top .icon[aria-label="לַמַּחֲנֶה"]').click();
+    var hb8 = doc('A').querySelector('.screen:not(.out) .top .icon[aria-label="לַמַּחֲנֶה"]'); if (hb8) hb8.click(); // (since 1.19.0 leaving a race lands on the camp by itself: no leftover round)
     await until(function () { return q('A', '.btn.big') && !doc('A').getElementById('track'); }, 'A went home and is out of the race');
     q('A', '.btn.big').click();
     await until(function () { return q('A', '.answers,.land,.mnode[data-t]'); }, 'A can play on');
