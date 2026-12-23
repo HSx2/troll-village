@@ -64,7 +64,31 @@ var EnPage = (function () {
     return K.use(q.obj, x, y, s * z);
   }
   var REL = { on: [50, 35], under: [50, 91], 'in': [50, 60], next: [124, 91] };
-  function anchor(of, rel) { var m = K.meta(of) || {}, on = m.on || REL.on; return m[rel] || (rel === 'over' ? [on[0], on[1] - 30] : rel === 'behind' ? [on[0] + 14, on[1] + 12] : REL[rel] || REL.on); }
+  // ---- where a thing stands by another (task "enteach"). f: the other thing { x, y: the middle of its foot, k: px for a unit of its box },
+  // u: the unit of the picture. One size for a thing by a piece of furniture, whatever the place, so the pictures of one question differ
+  // in the place only. -> { x, y: the foot of the thing, s, z: 'before' | 'mid' | 'after' (drawn before the furniture, between its back
+  // and its fore part, after it), box: [x0, y0, x1, y1] of the thing, and the lines of the furniture that the place is measured by }
+  function stand(q, f, u) {
+    var m = K.meta(q.of) || {}, r = q.rel, k = f.k, X = function (v) { return f.x + (v - 50) * k; }, Y = function (v) { return f.y + (v - 92) * k; };
+    var x0 = m.x0 == null ? 6 : m.x0, x1 = m.x1 == null ? 94 : m.x1, top = m.top == null ? 35 : m.top, hi = m.hi == null ? top : m.hi, gap = m.gap, side = m.side || 1, hide = m.hide || [x0, x1];
+    var s = Math.min(u * .62, gap ? (90 - gap[2]) * k / .86 : 1e9), hw = s * .4, hh = s * .86, x = X(50), y = Y(91), z = 'after';
+    if (r === 'on') { x = X(m.onx == null ? 50 : m.onx); y = Y(top + 1); }
+    else if (r === 'under' && gap) { x = X((gap[0] + gap[1]) / 2); y = Y(90); z = 'mid'; }
+    else if (r === 'in') { y = Y(m.iny || 70); z = 'mid'; }
+    else if (r === 'next') x = side > 0 ? X(x1) + u * .14 + hw : X(x0) - u * .14 - hw;
+    else if (r === 'behind') { x = side > 0 ? X(hide[0]) - hw * .25 : X(hide[1]) + hw * .25; y = Y(86); z = 'before'; } // more than half of it shows at the side, the rest is hidden
+    else if (r === 'over') y = Y(hi) - u * .16;
+    return { x: x, y: y, s: s, z: z, box: [x - hw, y - hh, x + hw, y], top: Y(top), hi: Y(hi), floor: Y(91), x0: X(x0), x1: X(x1), hide: [X(hide[0]), X(hide[1])], gap: gap ? [X(gap[0]), X(gap[1]), Y(gap[2])] : null, side: side, rel: r };
+  }
+  // the room a piece of furniture needs with a thing next to it and behind it: [left, right] from its middle, for the unit u
+  function reach(of, u) {
+    var m = K.meta(of) || {}, f = { x: 0, y: 0, k: u * (m.w || 1.5) / 100 }, a = stand({ of: of, rel: 'on' }, f, u), lo = a.x0, hi = a.x1;
+    (m.mid ? [] : ['next']).concat(m.hide ? ['behind'] : []).forEach(function (r) { var b = stand({ of: of, rel: r }, f, u).box; lo = Math.min(lo, b[0]); hi = Math.max(hi, b[2]); });
+    return [lo, hi];
+  }
+  function fgroup(f, inner) { return '<g transform="translate(' + n1(f.x - 50 * f.k) + ' ' + n1(f.y - 92 * f.k) + ') scale(' + n1(f.k * 100) / 100 + ')">' + inner + '</g>'; }
+  function fore(q, f) { var ob = K.OBJ[q.of]; return q.rel === 'in' ? (ob.front ? fgroup(f, ob.front()) : '') : q.rel === 'under' && ob.fore ? fgroup(f, ob.fore()) : ''; } // the part of the furniture in front of the thing
+
 
   function art(pg, W, H, st) {
     st = st || {}; var L = layout(W, H, { top: st.top, build: pg.kind === 'build' }), practice = st.mode === 'practice', sel = st.sel, heard = st.heard || [], items = pg.items, n = items.length, i, q, P = [];
@@ -76,7 +100,7 @@ var EnPage = (function () {
       Object.keys(w.F).forEach(function (f) { var a = w.F[f], ob = K.OBJ[f]; back += ob.back ? '<g transform="translate(' + n1(a.x - 50 * a.k) + ' ' + n1(a.y - 92 * a.k) + ') scale(' + n1(a.k * 100) / 100 + ')">' + ob.back() + ob.front() + '</g>' : K.use(f, a.x, a.y, a.k * 100); });
       for (i = 0; i < n; i++) { q = items[i]; P.push(w.P[i]); objs += it(i, relObj(q, w.P[i], w.F[q.of], i)); }
       // what stands behind a thing is drawn before it
-      var beh = ''; for (i = 0; i < n; i++) if (items[i].rel === 'behind') beh += it(i, K.use(items[i].obj, w.P[i].x, w.P[i].y, w.P[i].s));
+      var beh = ''; for (i = 0; i < n; i++) if (w.P[i].z === 'before') beh += it(i, K.use(items[i].obj, w.P[i].x, w.P[i].y, w.P[i].s));
       body = beh + back + objs;
     } else if (pg.kind === 'body') {
       var m = K.meta(pg.figure), fh = L.zb + 20 - L.z0, fk = Math.min(fh / 96, (L.x1 - L.x0 - 150) / 70), fx = (L.x0 + L.x1) / 2, fy = L.zb + 20;
@@ -123,25 +147,21 @@ var EnPage = (function () {
     if (floor.length > 2) u = Math.min(u, wd * (floor.length > 3 ? .13 : .17));
     wall.forEach(function (f, j) { F[f] = { x: L.x0 + wd * (wall.length > 1 ? [.26, .74][j] : floor.length ? .27 : .5), y: L.land || zh < 230 ? L.z0 + zh * .46 : Math.max(L.z0 + u * 1.2, L.zb - 4 - u * 2.5), k: u * (K.meta(f).w || 1.5) / 100 }; });
     floor.forEach(function (f, j) { var xs = floor.length === 1 ? [wall.length ? .62 : .5] : floor.length === 2 ? [.27, .8] : floor.length === 3 ? [.18, .5, .83] : [.12, .37, .63, .88]; F[f] = { x: L.x0 + wd * xs[j], y: L.zb - 2, k: u * (K.meta(f).w || 1.5) / 100 }; });
-    for (i = 0; i < items.length; i++) { var q = items[i], fq = F[q.of], a = anchor(q.of, q.rel), sz = u * (q.rel === 'in' ? .84 : .94) * ((K.meta(q.obj) || {}).zoom ? 1.12 : 1); P.push({ x: fq.x + (a[0] - 50) * fq.k, y: fq.y + (a[1] - 92) * fq.k, s: sz }); }
+    for (i = 0; i < items.length; i++) P.push(stand(items[i], F[items[i].of], u));
     return { F: F, P: P, u: u };
   }
   var CLIPN = 0;
-  function relObj(q, p, fq, i) {
-    var ob = K.OBJ[q.of];
-    if (q.rel === 'behind') return '';
-    if (q.rel === 'in' && ob.front) return mv(K.use(q.obj, p.x, p.y, p.s)) + '<g transform="translate(' + n1(fq.x - 50 * fq.k) + ' ' + n1(fq.y - 92 * fq.k) + ') scale(' + n1(fq.k * 100) / 100 + ')">' + ob.front() + '</g>';
-    if (q.rel === 'in') { var id = 'enpc' + (++CLIPN); return '<clipPath id="' + id + '"><rect x="' + n1(p.x - p.s) + '" y="' + n1(p.y - p.s * 1.2) + '" width="' + n1(p.s * 2) + '" height="' + n1(p.s * 1.2 - p.s * .1) + '"/></clipPath><g clip-path="url(#' + id + ')">' + mv(K.use(q.obj, p.x, p.y + p.s * .34, p.s)) + '</g>'; }
-    return mv(K.use(q.obj, p.x, p.y, p.s));
-  }
+  function relObj(q, p, fq, i) { return p.z === 'before' ? '' : mv(K.use(q.obj, p.x, p.y, p.s)) + (p.z === 'mid' ? fore(q, fq) : ''); }
   function mv(s) { return '<g class="enp-mv">' + s + '</g>'; } // the thing that changes its place from one picture of a lesson to the next
   // the picture of one sentence of a building page: one item of a say page or of a where page, big, in the middle
   function single(q, L, done) {
     var cx = (L.x0 + L.x1) / 2, zh = L.zb - L.z0, s = '';
-    if (q.rel) { var w = whereLay([q], L), a = w.F[q.of], ob = K.OBJ[q.of], p = w.P[0]; a.x = cx - (p.x - a.x) / 2; w = { F: w.F, P: [{ x: a.x + (anchor(q.of, q.rel)[0] - 50) * a.k, y: p.y, s: p.s }] }; p = w.P[0];
-      var thing = ob.back ? '<g transform="translate(' + n1(a.x - 50 * a.k) + ' ' + n1(a.y - 92 * a.k) + ') scale(' + n1(a.k * 100) / 100 + ')">' + ob.back() + ob.front() + '</g>' : K.use(q.of, a.x, a.y, a.k * 100);
-      s = (q.rel === 'behind' ? mv(K.use(q.obj, p.x, p.y, p.s)) : '') + thing + relObj(q, p, a, 0); single.at = [p.x, p.y];
-    } else { single.at = null; var sz = L.big ? Math.min(zh * (q.k < 1 ? 1.3 : q.k > 1 ? .78 : .92), (L.x1 - L.x0) * (q.n > 1 ? .94 : q.hold ? .8 : .7)) * (q.n > 3 ? 1.25 : 1) : Math.min(zh * .8, (L.x1 - L.x0) * .5, 170), y = L.zb - 4; s = spot(cx, y, sz, done ? '#3ec46d' : '#ffffff') + drawItem(q, cx, y, sz) + (q.mark ? sign(q.mark === 'like' ? 'heart' : q.mark === 'yes' ? 'check' : 'no', cx - sz * .5, y - sz * .8, 1.7) : ''); }
+    if (q.rel) { // the furniture stands at the same place in every picture: room is kept at the side where "next to" is
+      var m = K.meta(q.of) || {}, u = L.u || Math.min((L.x1 - L.x0) * .225, zh * .34), a = { x: cx, y: L.zb - 2, k: u * (m.w || 1.5) / 100 }, p = stand(q, a, u);
+      var rc = reach(q.of, u); a.x = cx - (rc[0] + rc[1]) / 2; p = stand(q, a, u);
+      var ob = K.OBJ[q.of], thing = ob.back ? fgroup(a, ob.back() + ob.front()) : K.use(q.of, a.x, a.y, a.k * 100);
+      s = (p.z === 'before' ? mv(K.use(q.obj, p.x, p.y, p.s)) : '') + thing + relObj(q, p, a, 0); single.at = [p.x, p.y]; single.geo = p;
+    } else { single.at = null; single.geo = null; var sz = L.big ? Math.min(zh * (q.k < 1 ? 1.3 : q.k > 1 ? .78 : .92), (L.x1 - L.x0) * (q.n > 1 ? .94 : q.hold ? .8 : .7)) * (q.n > 3 ? 1.25 : 1) : Math.min(zh * .8, (L.x1 - L.x0) * .5, 170), y = L.zb - 4; s = spot(cx, y, sz, done ? '#3ec46d' : '#ffffff') + drawItem(q, cx, y, sz) + (q.mark ? sign(q.mark === 'like' ? 'heart' : q.mark === 'yes' ? 'check' : 'no', cx - sz * .5, y - sz * .8, 1.7) : ''); }
     return '<g class="enp-it enp-pic">' + s + '</g>';
   }
   // ---- task "enteach": one item alone on a card of its own (a picture of a lesson, an answer of a question). The card is drawn in a
@@ -149,9 +169,9 @@ var EnPage = (function () {
   var CARD = [['#fff6dc', '#ffe3b0'], ['#e6f6ff', '#cfeaff'], ['#eaf9ee', '#d2f0dc'], ['#f3ecff', '#e2d6ff']];
   function panel(q, w, h, o) {
     o = o || {}; var VW = 300, VH = Math.round(300 * h / w), c = CARD[(o.tone || 0) % CARD.length], fl = Math.round(VH * .7), L = { W: VW, H: VH, x0: 0, x1: VW, z0: 14, zb: VH - Math.max(14, VH * .1), land: false, big: 1 }; L.u = Math.min(VW * .34, (L.zb - L.z0) * .44);
-    if (q.rel && (q.rel === 'next' || q.rel === 'behind')) { L.x0 = VW * .1; } // room at the side of the thing
+    if (q.rel) { var fm = K.meta(q.of) || {}, fw = (fm.w || 1.5) / 100; var r1 = reach(q.of, 1); L.u = Math.min((VW - 20) / (r1[1] - r1[0]), (L.zb - L.z0 - 6) / ((92 - (fm.hi == null ? 10 : fm.hi)) * fw + (fm.air ? .72 : .12))); } // the furniture fills the card, with room for the thing beside it and over it
     var s = '<rect width="' + VW + '" height="' + VH + '" fill="' + c[0] + '"/><rect y="' + fl + '" width="' + VW + '" height="' + (VH - fl) + '" fill="' + c[1] + '"/>' + single(q, L, false).replace('fill="#ffffff" opacity=".5"', 'fill="#ffffff" opacity="0"').replace('stroke="#ffffff" stroke-width="4"', 'stroke="none"');
-    return { svg: '<svg class="enl-pic" viewBox="0 0 ' + VW + ' ' + VH + '" width="' + Math.round(w) + '" height="' + Math.round(h) + '" direction="ltr" preserveAspectRatio="xMidYMid slice">' + s + '</svg>', at: single.at };
+    return { svg: '<svg class="enl-pic" viewBox="0 0 ' + VW + ' ' + VH + '" width="' + Math.round(w) + '" height="' + Math.round(h) + '" direction="ltr" preserveAspectRatio="xMidYMid slice">' + s + '</svg>', at: single.at, geo: single.geo, vw: VW, vh: VH };
   }
   // the scene of a page with nothing on it: the lesson and the questions of pictures stand on it as cards
   function back(pg, W, H, st) { var L = layout(W, H, { top: (st || {}).top }); return wrap(W, H, K.scene(pg.scene, W, H, L, pg.sceneOpt)); }
@@ -225,7 +245,7 @@ var EnPage = (function () {
     '.enl-mic{width:50px;height:50px;border-radius:50%;border:0;background:#fff;box-shadow:0 4px 0 #b9b2c8;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer;position:relative}.enl-mic.on{background:#ffcc3d;box-shadow:0 4px 0 #d9a016;animation:enppulse 1.2s ease-in-out infinite}.enl-mic.ask:after{content:"";position:absolute;right:-2px;top:-2px;width:16px;height:16px;border-radius:50%;background:#1e6fe0;border:2px solid #fff}' +
     '.enl-fb{position:absolute;left:50%;transform:translateX(-50%);max-width:calc(100% - 16px);background:#2e2350;color:#fff;border-radius:16px;padding:8px 14px;font-size:17px;line-height:1.25;font-weight:700;text-align:center;box-shadow:0 4px 0 rgba(26,18,56,.35);z-index:3;white-space:nowrap}.enl-fb.ok{background:#2f9a4a}.enl-fb bdi{color:#ffd23f}' +
     '.enl-grid{display:grid;gap:10px;justify-content:center;align-content:center}.enl-opt{position:relative;padding:0;border:0;border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 5px 0 rgba(46,35,80,.22),0 0 0 4px #fff;cursor:pointer;line-height:0;font:inherit}.enl-opt.no{animation:enpno .45s}.enl-opt.was{box-shadow:0 2px 0 rgba(46,35,80,.2),0 0 0 4px #c9c2dc;transform:translateY(3px)}.enl-opt.was .enl-pic{opacity:.6}.enl-opt.yes{box-shadow:0 5px 0 #23803b,0 0 0 5px #3ec46d;animation:enpyes .6s}' +
-    '.enl-chip{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);background:#2e2350;color:#fff;border-radius:999px;padding:4px 12px;font-size:17px;line-height:1.3;font-weight:700;white-space:nowrap;display:flex;gap:6px;align-items:center;direction:ltr}.enl-opt.yes .enl-chip{background:#2f9a4a}.enl-chip span{direction:rtl}.enl-chip svg{width:16px;height:16px}' +
+    '.enl-chip{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);background:#2e2350;color:#fff;border-radius:999px;padding:4px 12px;font-size:17px;line-height:1.3;font-weight:700;white-space:nowrap;display:flex;gap:6px;align-items:center;direction:ltr}.enl-chip.up{bottom:auto;top:6px}.enl-opt.yes .enl-chip{background:#2f9a4a}.enl-chip span{direction:rtl}.enl-chip svg{width:16px;height:16px}' +
     '.enl-skip{position:absolute;right:12px;bottom:16px;height:48px;padding:0 16px;border-radius:999px;border:0;background:rgba(255,255,255,.96);color:#2e2350;font:inherit;font-size:16px;font-weight:700;box-shadow:0 3px 0 rgba(46,35,80,.18);cursor:pointer}.enp.land .enl-skip{right:auto;left:12px;bottom:10px}' +
     '.enmicb{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}.enmicb .btn{min-height:52px;font-size:18px;padding:8px 22px}.btn.enmicn{background:#fff;color:#5b4a3a;box-shadow:0 4px 0 rgba(0,0,0,.2);text-shadow:none}.enp-pill{cursor:default}' +
     '@media (prefers-reduced-motion:reduce){.enl-card .enp-pic,.enl-card .enp-mv,.enl-opt,.enl-mic,' +

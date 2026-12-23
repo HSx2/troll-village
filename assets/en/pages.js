@@ -439,6 +439,7 @@ var TrollEnPages = (function () {
   //   gloss(q)    the short Hebrew of what cannot be seen in a picture: { en: 'under', he: '...' } or null (a thing needs none).
   // =====================================================================================================================
   var REL_OK = { table: 'on under next over', bed: 'on under next', chair: 'on under next', box: 'in next over', tree: 'behind over next', house: 'behind over next', sofa: 'on behind next', desk: 'on under over' };
+  var FLY = set('bird butterfly balloon bee plane kite');
   var REL_HE = { on: 'עַל', under: 'מִתַּחַת', 'in': 'בְּתוֹךְ', next: 'לְיַד', over: 'מֵעַל', behind: 'מֵאֲחוֹרֵי' };
   var COL_HE = { red: 'אָדֹם', blue: 'כָּחֹל', yellow: 'צָהֹב', green: 'יָרֹק', orange: 'כָּתֹם', purple: 'סָגֹל', pink: 'וָרֹד', black: 'שָׁחֹר', white: 'לָבָן', brown: 'חוּם', grey: 'אָפֹר' };
   var FR_HE = { 'this': ['This is', 'זֶה / זֹאת'], like: ['I like', 'אֲנִי אוֹהֵב / אוֹהֶבֶת'], have: ['I have', 'יֵשׁ לִי'], see: ['I can see', 'אֲנִי רוֹאֶה / רוֹאָה'], see3: ['I can see', 'אֲנִי רוֹאֶה / רוֹאָה'], can: ['I can', 'אֲנִי יָכוֹל / יְכוֹלָה'], am: ['I am', 'אֲנִי'],
@@ -462,7 +463,7 @@ var TrollEnPages = (function () {
     var fr = q.fr, t = q.t, S = sibs(q), toks = [], out = [q], seen = {}, a, m, c, n, k;
     function base(x) { return x.replace(/\*\d+$/, '').replace(/[+-]$/, ''); }
     if (fr === 'where') {
-      a = t.split(' '); var kn = KNOWN[q.pg] || {}, rels = (REL_OK[a[2]] || '').split(' ').filter(function (r) { return r && r !== a[1] && kn[r]; });
+      a = t.split(' '); var kn = KNOWN[q.pg] || {}, rels = (REL_OK[a[2]] || '').split(' ').filter(function (r) { return r && r !== a[1] && kn[r] && (r !== 'over' || FLY[a[0].split(':')[0]]) && (r !== 'behind' || a[0].split(':')[0] !== 'balloon'); }); // (only what flies is shown over a thing)
       rels.slice(0, 2).forEach(function (r) { toks.push(a[0] + ' ' + r + ' ' + a[2]); });
       if (toks.length < 2) S.forEach(function (x) { var o = x.t.split(' ')[0]; if (toks.length < 2 && o !== a[0]) toks.push(o + ' ' + a[1] + ' ' + a[2]); });
     } else if (fr === 'size') {
