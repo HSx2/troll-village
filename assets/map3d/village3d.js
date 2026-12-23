@@ -19,7 +19,7 @@
 //        col, topics: [{ id, x, z, mark, on }] }] (the ones that are shown), sites: [{ t, l | boss, x, z, ry, pic, rec }] (task "village centre": the places that are offered now, each
 //        asleep in mist; a bridge has no house of its own, it is the landmark of its topic; rec: the recommended one of its subject), nextHouse (before the sites: one of them), visit, q, soft, auto, rm, t0,
 //        onReady(inst), onFlat(why), onHide(), onTap({ troll: id } | { work: k, asleep } | { house: { t, l }, asleep, site: i } | { site: i, asleep }), onFrame(F: ..., sites: [{ on, x, y }]) }
-//   instance: { layout(), glide(x, z), goWork(k), goHamlet(key), goTroll(id), setBuddy(id), picture(what), drawMini(canvas), miniGo(fx, fy), project(x, y, z),
+//   instance: { layout(), glide(x, z), goWork(k), pick(ks, pad) and setJob(id, k) (stage 5: the child chooses where a troll works), goHamlet(key), goTroll(id), setBuddy(id), picture(what), drawMini(canvas), miniGo(fx, fy), project(x, y, z),
 //               stats(), dispose(keep), hide(), fail(why), restored(), dead }
 // Quality steps, the measuring of the first second and the saved step ('troll-m3q') are those of the maps and the camp.
 var TrollVillage3D = (function () {
@@ -337,7 +337,8 @@ var TrollVillage3D = (function () {
     // The zoom keeps the ground under a point of the window (the fingers, the pointer) in its place.
     function zoomAt(z, px, py, g) { z = Math.max(0, Math.min(1, z)); if (px != null && !g) g = ground(px, py); if (z === ZM && !g) return; ZM = z; zoomSet(); setCam();
       if (g && px != null) { var g1 = ground(px, py); if (g1) { CX += g[0] - g1[0]; CZ += g[1] - g1[1]; } } boxLim(); if (!drag && !pinch) limit(false); setCam(); dirty = true; }
-    function boxLim() { if (!ZM || OVER) return; var b = miniBox(), t = Math.tan(FOV * PI / 360) * D, hw = t * W / H * 0.85, hh = t / Math.sin(PITCH) * 0.85, lo = b[0] + hw, hi = b[2] - hw;   // the limits of the window follow the zoom
+    function boxLim() { if (!ZM || OVER || pickG) return;   // (while a place is being chosen the window is held on the workplaces, wherever they are in the land)
+      var b = miniBox(), t = Math.tan(FOV * PI / 360) * D, hw = t * W / H * 0.85, hh = t / Math.sin(PITCH) * 0.85, lo = b[0] + hw, hi = b[2] - hw;   // the limits of the window follow the zoom
       CX = lo > hi ? (b[0] + b[2]) / 2 : Math.max(lo, Math.min(hi, CX)); lo = b[1] + hh; hi = b[3] - hh; CZ = lo > hi ? (b[1] + b[3]) / 2 : Math.max(lo, Math.min(hi, CZ)); }
     function setCam() { var ty = 0.7 + CY; cam.position.set(CX, ty + D * Math.sin(PITCH), CZ + D * Math.cos(PITCH)); cam.lookAt(CX, ty, CZ); cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); upV.set(0, 1, 0).transformDirection(cam.matrixWorldInverse); viewBox(); }
     function project(x, y, z) { pv.set(x, y, z).applyMatrix4(cam.matrixWorldInverse); var dp = -pv.z, bd = Math.max(0, dp - uBend.value.x); pv.addScaledVector(upV, -uBend.value.y * bd * bd); pv.applyMatrix4(cam.projectionMatrix); return [(pv.x + 1) / 2 * W, (1 - pv.y) / 2 * H, dp]; }
@@ -710,6 +711,7 @@ var TrollVillage3D = (function () {
       for (i = bubs.length - 1; i >= 0; i--) { var b = bubs[i], age = time - b.t; if (age > 2.1 || !b.a.on || b.a.hid) { world.remove(b.s); bubs.splice(i, 1); continue; } var k = Math.min(1, age * 6) * (age > 1.8 ? Math.max(0, (2.1 - age) / 0.3) : 1), s = 1.25 * k * Math.max(1, Math.min(2.2, upx() / 0.03)); b.s.scale.set(s, s, 1); b.s.position.set(b.a.T.x, b.a.T.root.position.y + 3.5 * b.a.sc + 0.3 + s * 0.5, b.a.T.z); }
       for (i = 0; i < toys.length; i++) { var t = toys[i], onB = t.sa.who && t.sb.who && t.sa.who.on && t.sb.who.on && !FARA; if (!onB) { if (t.m) t.m.visible = false; continue; } if (!t.m) t.m = ballMake(); var ph = (time / t.per) % 2, f = ph < 1 ? ph : 2 - ph, bx = t.a[0] + (t.b[0] - t.a[0]) * f, bz = t.a[1] + (t.b[1] - t.a[1]) * f, f1 = ph % 1; t.m.visible = true; t.m.position.set(bx, hgt(bx, bz) + 1.05 + Math.sin(f1 * PI) * 1.5, bz); t.m.rotation.z = time * 4; }
       if (mark) { var a = mark.a, u = markG.userData; if (time > mark.until || actors.indexOf(a) < 0) markOff(); else { markG.position.set(a.T.x, a.T.root.position.y, a.T.z); var pu = RM ? 1 : 1 + 0.12 * Math.sin(time * 6); u.ring.scale.set(pu * a.sc * 2.6, 1, pu * a.sc * 2.6); u.arr.position.y = 3.6 * a.sc + 0.95 + (RM ? 0 : 0.4 * Math.abs(Math.sin(time * 4.5))); u.arr.scale.setScalar(1.9 * Math.max(1, Math.min(2.5, upx() / 0.03))); if (mark.follow && !drag && !pinch && Math.hypot(a.T.x - CX, a.T.z + 2 - CZ) > 0.4) glideTo = [a.T.x, a.T.z + 2]; } }
+      if (pickG && pickG.visible) { var pk = RM ? 1 : 1 + 0.07 * Math.sin(time * 5), pt = Math.max(1, Math.min(3.2, upx() / 0.05)); pickG.children.forEach(function (m) { var r = m.userData.r * pk; m.scale.set(r, pt, r); }); if (!RM) dirty = true; }   // (stage 5) the rings of the workplaces that may be chosen breathe
       if (!RM && !FARA) { events(dt); if (time > greetT) { greetT = time + 0.3; greet(); } }
       if (boat) { boat.m.position.set(boat.x + Math.sin(time * 0.11) * 2.2, WATER + 0.1 + Math.sin(time * 1.3) * 0.05, boat.z); boat.m.rotation.z = Math.sin(time * 1.1) * 0.06; }
       if (ready0 && (RM || TIER >= 4 ? frameN % 8 === 0 : time > castT)) { castT = time + (actors.length < CAP * 0.7 ? 0.2 : 0.5); casting(); } }
@@ -784,6 +786,7 @@ var TrollVillage3D = (function () {
     var drag = null, pinch = null, ptrs = {}, nP = 0;
     function pick(px, py) { var best = null, bd = 1e9, i, p, d;
       function tryAt(x, y, z, rad, what) { p = project(x, y, z); if (p[2] < 1) return; var r = Math.max(22, rad / (upx() * Math.max(0.5, p[2] / D))); d = Math.hypot(px - p[0], py - p[1]); if (d < r && d / r < bd) { bd = d / r; best = what; } }
+      if (pickG) { pickG.children.forEach(function (m) { var w = WORK[m.userData.k]; tryAt(w.x, w.y + w.top * 0.45, w.z, m.userData.r, { work: w.i, asleep: false }); tryAt(w.x, w.y, w.z, m.userData.r, { work: w.i, asleep: false }); }); return best; }   // (stage 5) a place is being chosen: only the lit workplaces answer, each over its whole ring, and a troll that stands before one does not take the tap
       actors.forEach(function (a) { if (a.on && seen(a.T.x, a.T.z)) tryAt(a.T.x, a.T.root.position.y + 1.7 * a.sc, a.T.z, 2.0 * a.sc, { troll: a.id }); });
       if (best) return best; bd = 1e9;
       works.forEach(function (w) { if (seen(w.x, w.z)) tryAt(w.x, w.y + w.top * 0.45, w.z, 2.4, { work: w.i, asleep: !w.open }); });
@@ -845,12 +848,38 @@ var TrollVillage3D = (function () {
       scene.traverse(function (x) { if ((x.isMesh || x.isPoints) && x.geometry !== M.plane) x.geometry.dispose(); if (x.isSprite && x.material !== M.mist && x.material !== M.mist2 && x.material !== M.glow && x.material !== M.zz) x.material.dispose(); });
       if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } R.renderLists.dispose(); R.setSize(1, 1, false);
     }
-    var self = { view: view, box: view, hide: hide, fail: fail, dispose: dispose, glide: glide, picture: picture, drawMini: drawMini, miniGo: miniGo, project: project, wake: wake,
+    // -- village centre, stage 5: the child chooses where a troll works --
+    // pickSet(ks, pad): the workplaces ks light up (a ring on the ground under each, seen through anything) and the window moves back until all of them are in
+    // the picture, inside the part of the window that the page leaves free (pad: { top, bottom, left, right } px that it covers). pickSet(null): the rings go out (the window stays; find() brings it to the troll).
+    // setJob(id, k): the troll works at workplace k from now on: it leaves the seat it had, and the next find(id) brings it out at its new place.
+    var pickG = null;
+    function pickSet(ks, pad) { var i;
+      if (pickG) { world.remove(pickG); pickG.children.forEach(function (m) { m.geometry.dispose(); }); pickG = null; dirty = true; }
+      ks = (ks || []).filter(function (k) { return WORK[k] && WORK[k].open; }); if (!ks.length) { kick(); return; }
+      if (!M.over) M.over = bendify(new THREE.MeshBasicMaterial({ vertexColors: true, depthTest: false, depthWrite: false, transparent: true }), 'over');
+      pickG = new THREE.Group(); ks.forEach(function (k) { var w = WORK[k], ac = new Toy.Acc(); ac.add(new THREE.TorusGeometry(1.0, 0.055, 6, 44), TR(0, 0, 0, 0, 1, 1, 1, PI / 2), '#ffd23f', NA); ac.add(new THREE.TorusGeometry(0.9, 0.022, 6, 44), TR(0, 0, 0, 0, 1, 1, 1, PI / 2), '#ffffff', NA);
+        var m = new THREE.Mesh(ac.geom(false), M.over); m.renderOrder = 5; m.frustumCulled = false; m.position.set(w.x, w.y + 0.2, w.z); m.userData.r = 2.7 * SCALE[w.k]; m.userData.k = k; m.scale.set(m.userData.r, 1, m.userData.r); pickG.add(m); });
+      world.add(pickG);
+      // the window: the nearest one that shows every one of them whole (tried on the real camera, then put back). A window that looks from far in the south
+      // would show all of them too, as specks at the horizon: so the nearest workplace is held at the bottom of the free part, and none may be behind the haze
+      pad = pad || {}; var pT = (pad.top || 0) + 8, pB = H - (pad.bottom || 0) - 10, pL = (pad.left || 0) + 10, pR = W - (pad.right || 0) - 10, z0 = ZM, cx0 = CX, cz0 = CZ, x0 = 1e9, x1 = -1e9, a0 = 1e9, a1 = -1e9, best = null, z, n;
+      ks.forEach(function (k) { var w = WORK[k]; x0 = Math.min(x0, w.x); x1 = Math.max(x1, w.x); a0 = Math.min(a0, w.z); a1 = Math.max(a1, w.z); });
+      function box() { var l = 1e9, r = -1e9, t = 1e9, b = -1e9, ok = true; ks.forEach(function (k) { var w = WORK[k], rr = 2.7 * SCALE[w.k], q = [project(w.x - rr, w.y, w.z), project(w.x + rr, w.y, w.z), project(w.x, w.y + w.top + 0.4, w.z), project(w.x, w.y, w.z + rr)]; if (!seen(w.x, w.z)) ok = false; q.forEach(function (p) { if (p[2] < 1) ok = false; l = Math.min(l, p[0]); r = Math.max(r, p[0]); t = Math.min(t, p[1]); b = Math.max(b, p[1]); }); }); return [l, t, r, b, ok]; }
+      for (z = 0; z <= 1.0001 && !best; z += 0.025) { ZM = Math.min(1, z); zoomSet(); CX = (x0 + x1) / 2; CZ = (a0 + a1) / 2 + 2; boxLim(); setCam();
+        for (n = 0; n < 4; n++) { var q = box(), u = upx(); CX += ((q[0] + q[2]) / 2 - (pL + pR) / 2) * u * 0.9; CZ = Math.max(a0 - 4, Math.min(a1 + D, CZ + (q[3] - (pB - 4)) * u / Math.sin(PITCH) * 0.9)); boxLim(); setCam(); }   // (the nearest of them stands just above the tray of the page: the window stays as close as it can)
+        q = box(); if (q[4] && q[0] >= pL && q[2] <= pR && q[1] >= pT && q[3] <= pB) best = [ZM, CX, CZ]; }
+      if (!best) best = [ZM, CX, CZ];
+      ZM = z0; zoomSet(); CX = cx0; CZ = cz0; setCam(); VX = VZ = 0; markOff();
+      if (RM) { ZM = best[0]; zoomSet(); CX = best[1]; CZ = best[2]; setCam(); glideTo = null; zoomTo = null; } else { zoomTo = best[0]; glideTo = [best[1], best[2]]; }
+      dirty = true; wake(); }
+    function setJob(id, k) { var c = castOf[id], l, i, a; if (!c || !WORK[k] || !WORK[k].open || c.job === k) return false; l = byJob[c.job] || []; i = l.indexOf(c); if (i >= 0) l.splice(i, 1); c.job = k; (byJob[k] || (byJob[k] = [])).push(c);
+      a = actorOf(id); if (a && a.role !== 'bud') retire(a); dirty = true; kick(); return true; }
+    var self = { view: view, box: view, hide: hide, pick: pickSet, setJob: setJob, fail: fail, dispose: dispose, glide: glide, picture: picture, drawMini: drawMini, miniGo: miniGo, project: project, wake: wake,
       layout: function () { if (dead) return; size(); dirty = true; if (shown) { step(0, performance.now()); draw(); } kick(); },
       goWork: function (k) { var w = WORK[k]; if (w) { closeUp(); glide(w.f[0], w.f[1] + 2); } }, goHamlet: function (key) { hamlets.forEach(function (h) { if (h.key === key) { var p = hamAt(h); closeUp(); glide(p[0], p[1]); } }); }, goHouse: function (t, l) { houses.concat(siteH).forEach(function (hs) { if (hs.t === t && hs.l === l) { closeUp(); glide(hs.x, hs.z + 3); } }); }, goSite: function (i) { var s = sites[i]; if (s) { closeUp(); glide(s.x, s.z + 3); } },
       goTroll: function (id) { return find(id); }, find: function (id) { var ok = find(id); kick(); return ok; },
       launch: function () { works.forEach(function (w) { launch(w); }); kick(); },
-      life: function () { return { cap: CAP, seats: seats.length, out: actors.length, bench: benchL.length, pets: petsOn.length, mark: mark ? mark.a.id : null, bubs: bubs.length, list: actors.map(function (a) { var p = project(a.T.x, a.T.root.position.y + 1.5 * a.sc, a.T.z); return { id: a.id, kind: a.seat.kind, k: a.seat.k, op: a.op, act: a.T.S.act || '', carry: a.T.carried || '', on: a.on, x: +a.T.x.toFixed(1), z: +a.T.z.toFixed(1), px: Math.round(p[0]), py: Math.round(p[1]), in: a.on && !a.hid && p[2] > 1 && p[0] > 0 && p[0] < W && p[1] > 0 && p[1] < H }; }) }; },
+      life: function () { return { pick: pickG ? pickG.children.map(function (m) { return m.userData.k; }) : null, cap: CAP, seats: seats.length, out: actors.length, bench: benchL.length, pets: petsOn.length, mark: mark ? mark.a.id : null, bubs: bubs.length, list: actors.map(function (a) { var p = project(a.T.x, a.T.root.position.y + 1.5 * a.sc, a.T.z); return { id: a.id, kind: a.seat.kind, k: a.seat.k, op: a.op, act: a.T.S.act || '', carry: a.T.carried || '', on: a.on, x: +a.T.x.toFixed(1), z: +a.T.z.toFixed(1), px: Math.round(p[0]), py: Math.round(p[1]), in: a.on && !a.hid && p[2] > 1 && p[0] > 0 && p[0] < W && p[1] > 0 && p[1] < H }; }) }; },
       zoom: function (dir) { if (dead || OVER) return; glideTo = null; VX = VZ = 0; zoomTo = Math.max(0, Math.min(1, (zoomTo != null ? zoomTo : ZM) + dir * 0.34)); if (zoomTo > 0.97) zoomTo = 1; if (zoomTo < 0.03) zoomTo = 0; wake(); },
       zoomNow: function (z) { if (dead || OVER) return; zoomTo = null; zoomAt(z, W / 2, H / 2); wake(); },
       setBuddy: function (id) { if (id === budId || !castOf[id]) return; var a = actorOf(budId), b = actorOf(id), p = b ? [b.T.x, b.T.z, b.T.heading] : null; if (a) retire(a); if (b) retire(b); budId = id; budSeat.who = null; budSeat.cool = 0; b = actorNew(budSeat, castOf[id]); if (p) b.T.place(p[0], p[1], p[2]); dirty = true; kick(); },

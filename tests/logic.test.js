@@ -1684,6 +1684,47 @@ t('the village: the number of trolls opens the workplaces, without an end, and a
   assert.strictEqual(L.villageJob(0, 123456), 0); assert.strictEqual(L.villageJob(-3, -7), 0);
   const st = L.newState(2); assert(!('village' in st) && !('jobs' in st), 'nothing new is saved');
 });
+t('stage 5, a place for every troll: without a choice every troll stands where it stood; a chosen place is saved, survives an older page, and a bad one is ignored', () => {
+  const J = x => JSON.stringify(x), P = x => JSON.parse(JSON.stringify(x)), owned = Array.from({ length: 300 }, (_, i) => 5 + 37 * i);
+  // the automatic place is the one of before this stage: the jobs of 300 trolls, as version 1.19.0 gave them (a fingerprint), for every size of village
+  const auto = owned.map((id, i) => L.villageJob(i, id)); let fp = 0; auto.forEach((j, i) => { fp = (Math.imul(fp, 31) + j * 7 + i) >>> 0; });
+  assert.strictEqual(fp, 4011511296, 'the automatic workplaces moved');
+  assert.strictEqual(auto.slice(0, 40).join(''), '0112230143452246366570323285223469406011');
+  [1, 2, 3, 12, 38, 60, 300].forEach(n => { const s = L.newState(2); s.owned = owned.slice(0, n); s.buddy = 5; const jb = P(L.villageJobs(s));
+    assert.deepStrictEqual(owned.slice(0, n).map(id => jb[id]), auto.slice(0, n), n + ' trolls, nobody placed'); assert.strictEqual(Object.keys(jb).length, n);
+    assert.deepStrictEqual(P(L.villageJobs(L.loadState(J(s)))), jb); assert(!('jobs' in L.loadState(J(s))), 'a save without the field stays without it'); });
+  assert.deepStrictEqual(P(L.villageJobs(null)), {}); assert.deepStrictEqual(P(L.villageJobs(L.newState(2))), {});
+  // a choice: only that troll moves, the state that was given is not changed, and the workplaces that are open are the same
+  let s = L.newState(2); s.owned = owned.slice(0, 12); s.buddy = 5; s.coins = 40; const open = L.villagePlan(12).open, id = owned[7], was = P(L.villageJobs(s)), to = (was[id] + 2) % open;
+  const s1 = L.jobSet(s, id, to); assert.notStrictEqual(s1, s); assert.strictEqual(s.jobs, undefined); assert.deepStrictEqual(P(s1.jobs), { [id]: to });
+  const now = L.villageJobs(s1); owned.slice(0, 12).forEach(x => assert.strictEqual(now[x], x === id ? to : was[x]));
+  assert.strictEqual(L.villagePlan(s1.owned.length).open, open); assert.strictEqual(s1.coins, 40); assert.strictEqual(J(Object.assign({}, s1, { jobs: undefined })), J(s), 'nothing else changed');
+  // a place is never full: every troll may be sent to one workplace, and back; the place it had by itself is a choice like any other
+  let all = s; owned.slice(0, 12).forEach(x => { all = L.jobSet(all, x, 1); }); assert(Object.values(L.villageJobs(all)).every(k => k === 1));
+  assert.strictEqual(L.villageJobs(L.jobSet(s1, id, was[id]))[id], was[id]); assert.deepStrictEqual(P(L.jobSet(s1, id, was[id]).jobs), { [id]: was[id] });
+  // what is not a choice changes nothing: a troll that is not owned, a workplace that is not open, not a whole number
+  [[77, 0], [id, open], [id, 11], [id, -1], [id, 1.5], [id, '1'], [id, null], [id, NaN]].forEach(a => assert.strictEqual(L.jobSet(s1, a[0], a[1]), s1, J(a)));
+  assert.strictEqual(L.jobSet(null, id, 0), null);
+  // saved and loaded: the choice is kept; the field is cleaned (only owned trolls, only whole workplaces); a broken field is no field
+  const back = L.loadState(J(s1)); assert.deepStrictEqual(P(back.jobs), { [id]: to }); assert.strictEqual(L.villageJobs(back)[id], to); assert.strictEqual(J(L.loadState(J(back))), J(back));
+  const junk = JSON.parse(J(s1)); junk.jobs = { [id]: to, [owned[1]]: 99, [owned[2]]: -1, [owned[3]]: 2.5, [owned[4]]: '3', [owned[5]]: null, 123456: 1, x: 1 };
+  assert.deepStrictEqual(P(L.loadState(J(junk)).jobs), { [id]: to });
+  ['x', 7, [1, 2], null, {}, { 123456: 1 }].forEach(bad => { junk.jobs = bad; const l = L.loadState(J(junk)); assert(!('jobs' in l), J(bad)); assert.deepStrictEqual(P(L.villageJobs(l)), was); });
+  // a saved workplace that is not open on this copy (fewer trolls here) is kept but waits: the troll stands at its own place until the workplace opens
+  const few = JSON.parse(J(s1)); few.jobs = { [owned[1]]: 5 }; few.owned = owned.slice(0, 3); const fl = L.loadState(J(few));
+  assert.deepStrictEqual(P(fl.jobs), { [owned[1]]: 5 }); assert.strictEqual(L.villageJobs(fl)[owned[1]], L.villageJob(1, owned[1]));
+  fl.owned = owned.slice(0, 12); assert.strictEqual(L.villageJobs(fl)[owned[1]], 5);
+  // a sync: the copy of an older page (it dropped the field, and played on) wins, and the place comes back with nothing else of the old copy
+  const older = JSON.parse(J(s1)); delete older.jobs; older.coins = 77; older.rounds = 3;
+  const kept = L.loadState(L.keepAll(J(older), J(s1))); assert.deepStrictEqual(P(kept.jobs), { [id]: to }); assert.deepStrictEqual([kept.coins, kept.rounds], [77, 3]); assert.strictEqual(L.villageJobs(kept)[id], to);
+  assert.strictEqual(L.keepAll(J(kept), J(s1)), null, 'nothing is missing: nothing is written');
+  // a newer choice is not overwritten by the copy of this device; a troll the newer copy placed and this one did not stays placed; two copies give both
+  const newer = L.jobSet(s1, id, (to + 1) % open); assert.strictEqual(L.keepAll(J(newer), J(s1)), null);
+  const other = L.jobSet(s, owned[2], 0), both = L.loadState(L.keepAll(J(other), J(s1))); assert.deepStrictEqual(P(both.jobs), { [owned[2]]: 0, [id]: to });
+  // a troll that the older page dropped comes back (keepAll) with the place it was given
+  const less = JSON.parse(J(s1)); delete less.jobs; less.owned = less.owned.filter(x => x !== id); const again = L.loadState(L.keepAll(J(less), J(s1)));
+  assert(again.owned.indexOf(id) >= 0); assert.strictEqual(again.jobs[id], to);
+});
 t('the village: every won house has a plot of its own that never moves; no two plots are close, for a player who won every house of every subject', () => {
   // the whole game: the logic with every subject pack, as the page loads it
   const c2 = { window: { TROLL_PACKS: [] } }; vm.createContext(c2);
