@@ -5,9 +5,17 @@ Buildings (house*.png, tower*.png, castleSmall.png, pyramid*.png): "Background E
 Icons (ico/*.png): "Fluent Emoji" 3D by Microsoft, resized
   https://github.com/microsoft/fluentui-emoji  -  license: MIT
 More forest backgrounds (forest2-4.jpg) and small houses: same sources as above (CraftPix.net OGA-BY 3.0, Kenney CC0)
-Music (snd/carefree.mp3, snd/wholesome.mp3, snd/easylemon.mp3, snd/race.mp3): "Carefree", "Wholesome", "Easy Lemon", "Monkeys Spinning Monkeys" by Kevin MacLeod (incompetech.com)
-  Licensed under Creative Commons: By Attribution 4.0  https://creativecommons.org/licenses/by/4.0/  (re-encoded; "Wholesome" shortened)
-Sound effects (other snd/*.mp3): "Interface Sounds" and "Music Jingles" by Kenney (www.kenney.nl)  -  license: CC0
+Music and sound effects of the game (snd/troll/*.mp3): original works of the owner of this game (all rights reserved, see LICENSE). Six tunes (camp.mp3 the camp and
+  the village, road.mp3 the maps, night.mp3 the camp at night, shop.mp3, race.mp3, play.mp3 for a round of exercises, which the game does not play today) and the
+  effects (tap, pop, whoosh, giggle, wrong, right_0 to right_6, star_0 to star_9, hatch, win, levelup, item). Composed as one score (one motif, the key of C) and
+  computed by the programs of tools/sound/ (Python with numpy; encoded to MP3 by ffmpeg): the instruments are synthesised from numbers (struck bars as sums of
+  decaying partials, plucked strings by the Karplus-Strong method, filtered noise for the light percussion, a computed room). No recording, no sample, no loop and no
+  melody from outside. The same command makes the same files again. This is what the game plays (the word OWN in the sound block of index.html).
+The sound set of before, kept in the folder but not played unless OWN is set to false (or the address ends with #snd=old), still needs its credit while the files are here:
+  Music (snd/carefree.mp3, snd/wholesome.mp3, snd/easylemon.mp3, snd/race.mp3): "Carefree", "Wholesome", "Easy Lemon", "Monkeys Spinning Monkeys" by Kevin MacLeod (incompetech.com)
+    Licensed under Creative Commons: By Attribution 4.0  https://creativecommons.org/licenses/by/4.0/  (re-encoded; "Wholesome" shortened)
+  Sound effects (the other files directly in snd/): "Interface Sounds" and "Music Jingles" by Kenney (www.kenney.nl)  -  license: CC0
+The voices (hevoice/*.mp3, envoice/*.mp3) are speech, made by tools/he-voice.js and tools/en-voice.js; they are not part of the sound set above.
 Treasure map of a topic, world maps of the subjects, the four lands and the camp of the home screen (map/*.png, map/parchment.jpg): "Cartography Pack" by Kenney (www.kenney.nl); the parchment texture re-encoded as JPEG
   https://kenney.nl/assets/cartography-pack  -  license: CC0
 Chest of the end screens (map/chest.png): the same Cartography Pack by Kenney (CC0), cropped to the drawing; the gold, silver and bronze plate behind it is CSS

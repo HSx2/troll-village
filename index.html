@@ -8815,8 +8815,15 @@ var TrollModels = (function () {
     levelup: function () { PENTA.slice(0, 9).forEach(function (s, k) { bell(s, k * 0.06, 0.4, 0.07); }); noise(0, 0.6, { freq: 500, to: 5000, q: 0.8, vol: 0.04, attack: 0.3 }); },
     item: function () { [0, 4, 7, 12, 16].forEach(function (s, k) { bell(s + 12, k * 0.09, 0.9, 0.07); }); noise(0.3, 0.5, { freq: 8000, q: 2, vol: 0.03 }); }
   };
-  // ---------- recorded sound (assets/snd): effects by Kenney (CC0), music by Kevin MacLeod (CC BY 4.0).
+  // ---------- sound files (assets/snd). TWO sets, and OWN chooses:
+  //   OWN = true   our own set, assets/snd/troll/: six tunes and the effects, computed by tools/sound/make.py from one score (one motif, the
+  //                key of C, one family of toy instruments). Nothing in it comes from outside. The theme has a tune for the road (the
+  //                screens that are maps) and a lullaby for the camp at night, which the set of before did not have.
+  //   OWN = false  the set of before, assets/snd/*.mp3: effects by Kenney (CC0), music by Kevin MacLeod (CC BY 4.0). Going back is this one word.
+  // (#snd=old in the address plays the set of before on one device, to compare.)
   // If a file cannot be played, the synthesised version above is used instead. ----------
+  var OWN = true;
+  if (/[&#]snd=old/.test(hash)) OWN = false;
   var sndPool = {}, sndBad = {}, live = []; // live: the effects that are sounding right now
   function playFile(name, vol, rate) {
     if (muted()) return true;
@@ -8835,7 +8842,7 @@ var TrollModels = (function () {
       return true;
     } catch (e) { return false; }
   }
-  var sfx = {
+  var sfxOld = {
     tap: function () { playFile('click_001', 0.6) || synth.tap(); },
     pop: function () { playFile('drop_002', 0.7) || synth.pop(); },
     whoosh: function () { playFile('maximize_003', 0.35) || synth.whoosh(); },
@@ -8851,13 +8858,41 @@ var TrollModels = (function () {
     levelup: function () { playFile('pizzi12', 0.6) || synth.levelup(); },
     item: function () { playFile('pizzi02', 0.6) || synth.item(); }
   };
+  // Our own effects: the same instruments and the same five notes (C D E G A) as the tunes, so an effect is never out of tune over the music.
+  // No pitch is changed while playing: every step of "right" (0 to 6 in a row) and every star (0 to 9) is its own small file.
+  var sfxOwn = {
+    tap: function () { playFile('troll/tap', 0.5) || synth.tap(); },
+    pop: function () { playFile('troll/pop', 0.5) || synth.pop(); },
+    whoosh: function () { playFile('troll/whoosh', 0.3) || synth.whoosh(); },
+    giggle: function () { playFile('troll/giggle', 0.5) || synth.giggle(); },
+    correct: function (combo) { playFile('troll/right_' + Math.max(0, Math.min(combo || 0, 6)), 0.5) || synth.correct(combo); }, // a little higher with every answer in a row
+    wrong: function () { playFile('troll/wrong', 0.4) || synth.wrong(); },
+    star: function (i) { playFile('troll/star_' + Math.max(0, Math.min(i || 0, 9)), 0.5) || synth.star(i); },
+    hatch: function () { playFile('troll/hatch', 0.6) || synth.hatch(); },
+    win: function () { playFile('troll/win', 0.6) || synth.win(); },
+    levelup: function () { playFile('troll/levelup', 0.6) || synth.levelup(); },
+    item: function () { playFile('troll/item', 0.6) || synth.item(); }
+  };
+  var sfx = OWN ? sfxOwn : sfxOld;
   // Background music: one track per place, each keeps its position while another one plays.
-  var TRACKS = { home: 'carefree', play: 'wholesome', shop: 'easylemon', race: 'race' }, bgm = {}, bgmWant = 'home', bgmBad = false, unlocked = false;
+  var TRACKS = OWN ? { home: 'troll/camp', map: 'troll/road', night: 'troll/night', play: 'troll/play', shop: 'troll/shop', race: 'troll/race' }
+    : { home: 'carefree', play: 'wholesome', shop: 'easylemon', race: 'race' }, bgm = {}, bgmWant = 'home', bgmBad = false, unlocked = false;
   // No tune while the child learns: on every screen of exercises ('play': a round, the gifted practice, the trials of the tests) and on an
   // English page ('none'). The tune was confusing there (Yaniv, 15.12.2026). The next screen sets its own tune again. Only a race keeps its
   // tune, on every screen, for as long as it runs.
   var QUIET = { play: 1, none: 1 };
-  function musicWant() { return race && race.on && !race.over && race.t0 ? 'race' : bgmWant; }
+  // Our own set: a screen that asks for 'home' gets the tune of the road when it is a map (the subjects, the topics, the trail of a topic, the
+  // maps of the tests), and the lullaby when it is night on the island (the same hours as the moon of buildBg). Decided here, from the
+  // screen that is shown, so no screen has to know about it.
+  function nightNow() { var hr = +((/[&#]hour=(\d+)/.exec(hash) || [])[1] || new Date().getHours()); return hr >= 19 || hr < 6; }
+  function musicWant() {
+    if (race && race.on && !race.over && race.t0) return 'race';
+    if (OWN && bgmWant === 'home') {
+      if (cur && (cur.classList.contains('map') || cur.classList.contains('gmap'))) return 'map';
+      if (nightNow()) return 'night';
+    }
+    return bgmWant;
+  }
   function applyMusic() {
     var on = !muted() && musicOn() && unlocked && !document.hidden && !bgmBad, k;
     var want = musicWant(); // a faster tune for as long as a race runs, on every screen
@@ -8883,12 +8918,16 @@ var TrollModels = (function () {
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
     musicT = 0;
   }
-  tv.snd = function () { var k, n = 0; for (k in bgm) if (!bgm[k].paused) n++; return { music: n, fx: live.filter(function (x) { return !x.paused; }).length, ac: ac ? ac.state : 'none', gain: master ? master.gain.value : 0, mute: !!muted() }; }; // for tests/mute.html
-  function setMusic(name) { if (bgmWant !== name) { bgmWant = name; } applyMusic(); }
+  tv.snd = function () { var k, n = 0, tune = ''; for (k in bgm) if (!bgm[k].paused) { n++; tune = bgm[k].src; } return { music: n, fx: live.filter(function (x) { return !x.paused; }).length, ac: ac ? ac.state : 'none', gain: master ? master.gain.value : 0, mute: !!muted(), set: OWN ? 'own' : 'old', want: musicWant(), tune: tune }; }; // for tests/mute.html and tests/sound.html
+  tv.fx = sfx; // for tests/sound.html
+  // (Our own set: a screen calls setMusic('home') before it is built, and which tune 'home' means depends on the screen (musicWant). So the
+  // tune is chosen a moment later, when the screen stands: still inside the tap that opened it, which is what a phone asks of a sound.)
+  function setMusic(name) { if (bgmWant !== name) { bgmWant = name; } if (OWN && name === 'home' && window.Promise) Promise.resolve().then(applyMusic); else applyMusic(); }
 
-  // Quiet background tune: pentatonic melody with a soft bass, scheduled a little ahead of time.
-  var MEL = [0, 2, 4, 7, 4, 2, 0, null, 4, 7, 9, 7, 4, 2, 4, null, 0, 4, 7, 12, 9, 7, 4, null, 7, 4, 2, 4, 0, null, 0, null];
-  var BASS = [-24, -24, -15, -15, -19, -19, -17, -17];
+  // Quiet background tune, scheduled a little ahead of time: the first four bars of the theme of our own set (the hop E E A G, then D D G E,
+  // then C C E D C A and home to C; semitones from C5) over its bass (C, B, A, F and G). Heard only when the files cannot be played.
+  var MEL = [4, 4, 9, null, null, 7, null, null, 2, 2, 7, null, null, 4, null, null, 0, 0, 4, null, 2, 0, -3, null, 0, null, null, null, null, null, -5, -3];
+  var BASS = [-24, -24, -25, -25, -27, -27, -31, -29];
   function musicTick() {
     if (!bgmBad) return; // the recorded music is playing; this synthesised tune is only the fallback
     if (muted() || !musicOn() || !ac || document.hidden || QUIET[musicWant()]) { musicT = 0; return; }

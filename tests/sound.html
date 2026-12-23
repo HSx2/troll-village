@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>running</title>
+<!-- Task "own sound": the game plays its own sound set (assets/snd/troll, made by tools/sound/make.py), and the right tune in the right place:
+     the camp and the village the theme, a map the tune of the road, the camp at night the lullaby, the shop its own, a round of exercises
+     none. Every effect comes from the own set, every file the code names exists and can be played, and #snd=old brings the set of before.
+     Result in document.title: SOUND OK <checks> or SOUND FAIL <what>. Run in a browser that allows autoplay (the test taps first). -->
+<style>iframe{border:1px solid #000;margin:4px}</style>
+<script>
+var fails = [], n = 0;
+function check(ok, what) { n++; if (!ok) fails.push(what); }
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function load(hash) { return new Promise(function (r) { var f = document.createElement('iframe'); f.width = 390; f.height = 800; f.src = '../index.html#' + hash; (document.body || document.documentElement).appendChild(f); f.onload = function () { setTimeout(function () { r({ f: f, w: f.contentWindow, d: f.contentDocument }); }, 2500); }; }); }
+function tap(x) { x.d.dispatchEvent(new x.w.PointerEvent('pointerdown', { bubbles: true })); }
+function loads(x, src) { return new Promise(function (r) { var a = new x.w.Audio(), done = false; function end(ok) { if (!done) { done = true; r(ok); } } a.addEventListener('loadedmetadata', function () { end(a.duration > 0); }); a.addEventListener('error', function () { end(false); }); a.preload = 'metadata'; a.src = src; }); } // (no timer: under virtual time a timer runs out long before a file is read; a file that never answers leaves the title "running")
+(async function () {
+  try {
+    // which tune: [the screen, the place the sound block decides, the file that plays ('' = no tune)]
+    var SC = [['demo&s=home&hour=10', 'home', 'troll/camp.mp3'], ['demo&s=home&hour=22', 'night', 'troll/night.mp3'], ['demo&s=subjects&hour=10', 'map', 'troll/road.mp3'],
+      ['demo&s=region&t=add&hour=22', 'map', 'troll/road.mp3'], ['demo&s=village&hour=10', 'home', 'troll/camp.mp3'], ['demo&s=dress&hour=10', 'shop', 'troll/shop.mp3'],
+      ['demo&s=round&t=add&l=3&fmt=choice&hour=10', 'play', ''], ['demo&s=home&hour=10&snd=old', 'home', 'snd/carefree.mp3'], ['demo&s=subjects&hour=22&snd=old', 'home', 'snd/carefree.mp3']];
+    for (var i = 0; i < SC.length; i++) {
+      var x = await load(SC[i][0]), S = SC[i][0].replace('demo&s=', '') + ': ', own = !/snd=old/.test(SC[i][0]);
+      check(typeof x.w.__tv.snd === 'function' && !!x.w.__tv.fx, S + 'the sound block is there');
+      tap(x); await wait(900);
+      var s = x.w.__tv.snd();
+      check(s.set === (own ? 'own' : 'old'), S + 'the set is ' + (own ? 'our own' : 'the one of before') + ' (' + s.set + ')');
+      check(s.want === SC[i][1], S + 'the place is ' + SC[i][1] + ' (' + s.want + ')');
+      check(SC[i][2] ? s.music === 1 && s.tune.slice(-SC[i][2].length) === SC[i][2] : s.music === 0, S + 'the tune is ' + (SC[i][2] || 'silence') + ' (' + s.music + ' ' + s.tune + ')');
+      if (i === 0 || i === 7) { // every effect of the set: which file it plays, and that the file is there
+        var asked = [], play0 = x.w.HTMLMediaElement.prototype.play;
+        x.w.HTMLMediaElement.prototype.play = function () { asked.push(this.src); return play0.apply(this, arguments); };
+        var fx = x.w.__tv.fx, k;
+        ['tap', 'pop', 'whoosh', 'giggle', 'wrong', 'hatch', 'win', 'levelup', 'item'].forEach(function (name) { fx[name](); });
+        for (k = 0; k <= 8; k++) fx.correct(k);
+        for (k = 0; k <= 11; k++) fx.star(k);
+        await wait(400);
+        x.w.HTMLMediaElement.prototype.play = play0;
+        var uniq = asked.filter(function (u, j) { return asked.indexOf(u) === j; });
+        check(asked.length >= 30, S + 'every effect asked for a file (' + asked.length + ')');
+        check(uniq.every(function (u) { return /\/assets\/snd\/troll\//.test(u) === own; }), S + 'every effect comes from ' + (own ? 'assets/snd/troll' : 'assets/snd') + ' (' + uniq.filter(function (u) { return /\/assets\/snd\/troll\//.test(u) !== own; }).join(' ') + ')');
+        check(own ? uniq.length === 9 + 7 + 10 : uniq.length === 14, S + 'the number of effect files (' + uniq.length + ')');
+        for (k = 0; k < uniq.length; k++) check(await loads(x, uniq[k]), S + 'the file can be played: ' + uniq[k].split('/assets/')[1]);
+        var tunes = own ? ['troll/camp', 'troll/road', 'troll/night', 'troll/play', 'troll/shop', 'troll/race'] : ['carefree', 'wholesome', 'easylemon', 'race'];
+        for (k = 0; k < tunes.length; k++) check(await loads(x, 'assets/snd/' + tunes[k] + '.mp3'), S + 'the tune can be played: ' + tunes[k]);
+      }
+      x.f.remove();
+    }
+  } catch (e) { fails.push('error: ' + (e && e.stack || e)); }
+  document.title = 'SOUND ' + (fails.length ? 'FAIL ' + fails.join(' | ') : 'OK ' + n);
+})();
+</script>
