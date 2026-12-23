@@ -10916,7 +10916,7 @@ var TrollModels = (function () {
         lay.appendChild(grid); defsUp();
       }
       function chip(b, o) { // the word of a picture, on it: the English (from grade 3) and its Hebrew, when it has one
-        var tl = T.tell(o), c = h('span', { class: 'enl-chip' }); if (b.querySelector('.enl-chip')) return;
+        var tl = T.tell(o), c = h('span', { class: 'enl-chip' + (o.rel && o.rel !== 'over' ? ' up' : '') }); if (b.querySelector('.enl-chip')) return; // (a place: the word stands at the top of the picture, off the thing that is under or next to the furniture)
         if (label) c.appendChild(h('bdi', { text: tl.en })); else if (!tl.he) c.innerHTML = EnPage.SPK;
         if (tl.he) { if (label) c.appendChild(h('i', { text: '=' })); c.appendChild(h('span', { text: tl.he })); }
         b.appendChild(c);

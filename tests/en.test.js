@@ -326,4 +326,37 @@ t('the older houses of English (packs): a sentence is never told apart by its su
   assert.deepStrictEqual(bad, [], bad.length + ' of ' + checked);
   console.log('   ' + checked + ' sentence questions of the packs');
 });
+t('the places are drawn so that only one reading is left: under is between the legs and behind the front of the furniture, on rests on its top, next to has a gap, behind is half hidden', () => {
+  const all = {}, add = o => { if (o && o.rel) all[o.of + ' ' + o.rel + ' ' + o.obj] = o; };
+  PAGES.forEach(pg => { pg.items.forEach(q => { add(q); add(q.pic); if (q.fr === 'where' && !q.noAsk) T.options(q).forEach(add); }); T.lesson(pg).forEach(s => (s.show ? [s.show] : s.pick).forEach(add)); });
+  const keys = Object.keys(all), seen = {}, FLY = /^(bird|butterfly|balloon|bee|plane|kite)/;
+  assert(keys.length >= 70, 'combinations: ' + keys.length);
+  [[166, 143], [374, 292], [300, 180]].forEach(([w, h]) => keys.forEach(k => { // a card of a question on a phone, a card of a lesson, a wide card
+    const o = all[k], pn = P.panel(o, w, h, {}), g = pn.geo, b = g.box, bw = b[2] - b[0], fw = g.x1 - g.x0, eps = .5, id = k + ' @' + w;
+    assert(g && g.rel === o.rel, id); seen[o.rel] = (seen[o.rel] || 0) + 1;
+    assert(b[0] >= 0 && b[2] <= pn.vw && b[1] >= 0 && b[3] <= pn.vh && g.x0 >= 0 && g.x1 <= pn.vw, id + ': everything is inside the card');
+    assert(bw < fw * .75 || o.of === 'tree', id + ': the thing is clearly smaller than the furniture');
+    const iMv = pn.svg.indexOf('class="enp-mv"'), ob = EnKit.OBJ[o.of], part = o.rel === 'in' ? ob.front() : o.rel === 'under' ? ob.fore() : o.rel === 'behind' ? (ob.front ? ob.front() : EnKit.obj(o.of)) : '', iOf = pn.svg.indexOf(ob.back ? ob.back() : EnKit.obj(o.of)), nAfter = part && pn.svg.lastIndexOf(part) > iMv ? 2 : iOf >= 0 && iOf < iMv ? 1 : 0; // 2: a part of the furniture is drawn after the thing; 1: the thing is drawn last
+    if (o.rel === 'under') {
+      assert(g.gap, id + ': the furniture has room under it'); assert(g.z === 'mid' && nAfter >= 2, id + ': the front legs and the top are drawn after the thing');
+      assert(b[0] >= g.gap[0] - eps && b[2] <= g.gap[1] + eps, id + ': between the legs'); assert(b[1] >= g.gap[2] - eps, id + ': all of it below the seat or the top'); assert(b[3] <= g.floor + eps && b[3] >= g.floor - (g.floor - g.gap[2]) * .2, id + ': it stands on the floor');
+    } else if (o.rel === 'on') {
+      assert(Math.abs(b[3] - g.top) <= (g.floor - g.top) * .06, id + ': its foot is on the top'); assert(b[0] >= g.x0 && b[2] <= g.x1, id + ': over the furniture, not beside it'); assert(g.z === 'after' && nAfter === 1, id + ': nothing is drawn over it');
+    } else if (o.rel === 'in') {
+      assert(g.z === 'mid' && nAfter >= 2, id + ': the front of the box hides its lower part'); assert(b[0] >= g.hide[0] && b[2] <= g.hide[1], id + ': inside the sides'); assert(b[3] < g.floor - (g.floor - g.hi) * .2 && b[1] < g.floor - (g.floor - g.hi) * .6, id + ': a good part of it shows over the edge');
+    } else if (o.rel === 'next') {
+      const d = g.side > 0 ? b[0] - g.x1 : g.x0 - b[2]; assert(d >= bw * .12, id + ': a clear gap of ' + d.toFixed(1)); assert(Math.abs(b[3] - g.floor) <= eps, id + ': on the same floor line'); assert(g.z === 'after', id);
+    } else if (o.rel === 'behind') {
+      const hid = Math.max(0, Math.min(b[2], g.hide[1]) - Math.max(b[0], g.hide[0])) / bw; assert(hid >= .25 && hid <= .6, id + ': partly hidden (' + hid.toFixed(2) + ')'); assert(g.z === 'before' && nAfter >= 2, id + ': the furniture is drawn after it'); assert(b[3] < g.floor, id + ': further back than the foot of the furniture');
+    } else if (o.rel === 'over') {
+      assert(b[3] <= g.hi - bw * .1, id + ': clear air between them'); assert(b[0] >= g.x0 && b[2] <= g.x1, id + ': above it, not beside it');
+    } else assert(false, id + ': a place that is not checked');
+  }));
+  // the pictures of one question show the same furniture at the same place and the same thing at the same size
+  QS.filter(x => x.q.fr === 'where').forEach(x => { const gs = x.opts.map(o => P.panel(o, 166, 143, {}).geo); gs.forEach((g, i) => { if (x.opts[i].of === x.q.of) { assert(Math.abs(g.x0 - gs[0].x0) < .01 && Math.abs(g.floor - gs[0].floor) < .01, x.pg + ': the furniture stays where it is'); assert(Math.abs((g.box[2] - g.box[0]) - (gs[0].box[2] - gs[0].box[0])) < .01, x.pg + ': the thing keeps its size'); } }); });
+  // only what flies is offered "over" as a wrong picture
+  QS.filter(x => x.q.fr === 'where').forEach(x => x.opts.slice(1).forEach(o => assert(o.rel !== 'over' || FLY.test(o.obj), x.pg + ': ' + o.obj + ' over ' + o.of)));
+  ['on', 'under', 'in', 'next', 'behind', 'over'].forEach(r => assert(seen[r], 'no picture of ' + r));
+  console.log('   ' + keys.length + ' combinations of place, thing and furniture, at 3 card sizes');
+});
 console.log('all ' + n + ' passed (en)');

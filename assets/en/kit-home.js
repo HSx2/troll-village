@@ -27,25 +27,25 @@ EnKit.ext('home', function (T) {
     return sd(50, 22) + ln('M34,84 l-5,7 M66,84 l5,7', DRK, 4) + ci(28, 30, 9, YEL) + ci(72, 30, 9, YEL) + r(47, 20, 6, 8, 2, DRK, { f: DRK, n: 1 }) + ci(50, 58, 29, RED) + ci(50, 58, 22, WHT, { w: 2 }) +
       ln('M50,40 v4 M50,72 v4 M32,58 h4 M64,58 h4', '#b9b2c8', 2.2) + ln('M50,58 V45', INK, 3.2) + ln('M50,58 L60,63', INK, 2.6) + ci(50, 58, 2.4, RED, { f: RED, n: 1 }) + hl(36, 40, 7, 3, -34, .55);
   });
-  add('chair', 'room', function () {
-    var C = '#d98f45', D = tone(C, -.22);
-    return sd(50, 28) + r(31, 58, 6, 30, 3, D, { f: D }) + r(63, 58, 6, 30, 3, D, { f: D }) + r(25, 14, 7, 46, 3.4, C) + r(68, 14, 7, 46, 3.4, C) + r(28, 18, 44, 11, 4, C) + r(28, 34, 44, 9, 4, C) + r(20, 52, 60, 11, 5, C) + r(22, 60, 7.5, 31, 3.4, C) + r(70.5, 60, 7.5, 31, 3.4, C) + hl(40, 55.5, 14, 1.8, 0, .5);
-  }, { on: [50, 53], under: [50, 91], w: 1.5 });
-  add('table', 'room', function () {
-    var C = '#e0994c', D = tone(C, -.24);
-    return sd(50, 46, 92, 6) + r(22, 48, 6, 38, 3, D, { f: D }) + r(72, 48, 6, 38, 3, D, { f: D }) + r(10, 46, 80, 9, 3, D, { f: tone(C, -.12) }) + r(9, 46, 8.5, 45, 4, C) + r(82.5, 46, 8.5, 45, 4, C) + r(2, 34, 96, 13, 6.5, C) + hl(40, 38.6, 30, 1.8, 0, .5);
-  }, { on: [50, 35], under: [50, 91], next: [124, 91], w: 2.1 });
+  // (task "enteach": a thing with room under it is drawn in two parts. fore: what stands in front of a thing that is under it - the seat or
+  // the top and the front legs. top: the line a thing rests on; gap [x0, x1, y0]: the room between the legs; x0, x1: its sides on the floor)
+  function chairBack() { var C = '#d98f45', D = tone(C, -.22); return sd(50, 28) + r(31, 58, 6, 30, 3, D, { f: D }) + r(63, 58, 6, 30, 3, D, { f: D }) + r(25, 14, 7, 46, 3.4, C) + r(68, 14, 7, 46, 3.4, C) + r(28, 18, 44, 11, 4, C) + r(28, 34, 44, 9, 4, C); }
+  function chairFore() { var C = '#d98f45'; return r(20, 52, 60, 11, 5, C) + r(22, 60, 7.5, 31, 3.4, C) + r(70.5, 60, 7.5, 31, 3.4, C) + hl(40, 55.5, 14, 1.8, 0, .5); }
+  add('chair', 'room', function () { return chairBack() + chairFore(); }, { top: 52, hi: 14, x0: 21, x1: 79, gap: [30, 70, 63], fore: chairFore, w: 1.9 });
+  function tableBack() { var C = '#e0994c', D = tone(C, -.24); return sd(50, 46, 92, 6) + r(22, 48, 6, 38, 3, D, { f: D }) + r(72, 48, 6, 38, 3, D, { f: D }); }
+  function tableFore() { var C = '#e0994c', D = tone(C, -.24); return r(10, 46, 80, 9, 3, D, { f: tone(C, -.12) }) + r(9, 46, 8.5, 45, 4, C) + r(82.5, 46, 8.5, 45, 4, C) + r(2, 34, 96, 13, 6.5, C) + hl(40, 38.6, 30, 1.8, 0, .5); }
+  add('table', 'room', function () { return tableBack() + tableFore(); }, { top: 34, hi: 34, air: 1, x0: 3, x1: 97, gap: [18, 82, 56], fore: tableFore, w: 2.1 });
   function boxBack() { var C = '#d9a066'; return sd(50, 38, 92, 5) + p('M16,50 L26,34 L74,34 L84,50 Z', tone(C, -.3), { f: tone(C, -.34) }) + p('M16,50 L26,34 L8,26 L2,42 Z', C) + p('M84,50 L74,34 L92,26 L98,42 Z', C); }
   function boxFront() { var C = '#d9a066'; return r(16, 50, 68, 40, 4, C) + r(44, 50, 12, 14, 0, '#f3d9a8', { f: '#f3d9a8', n: 1 }) + ln('M16,51 h68', ol(C), 2.4) + r(24, 68, 16, 12, 2, WHT, { f: '#fff', s: ol(C), w: 1.6 }) + ln('M27,72 h10 M27,76 h6', ol(C), 1.4) + hl(30, 56, 10, 1.8, 0, .45); }
-  add('box', 'room', function () { return boxBack() + boxFront(); }, { back: boxBack, front: boxFront, 'in': [50, 76], next: [-26, 91], on: null, w: 1.45 });
-  add('bed', 'room', function () {
-    var C = '#d98f45';
-    return sd(50, 46, 92, 5) + r(4, 30, 9, 60, 4, C) + r(88, 52, 8, 38, 4, C) + r(10, 60, 82, 20, 6, WHT) + e(26, 58, 13, 6.5, WHT) + p('M40,56 L92,56 L92,80 L40,80 Q36,68 40,56 Z', BLU) + ln('M46,62 h40', '#fff', 2.4, .5) + r(10, 78, 82, 6, 2, tone(C, -.15), { f: tone(C, -.15) });
-  }, { on: [62, 58], under: [50, 91], w: 2 });
+  add('box', 'room', function () { return boxBack() + boxFront(); }, { back: boxBack, front: boxFront, iny: 62, hi: 28, air: 1, x0: 4, x1: 96, hide: [16, 84], side: -1, w: 1.45 });
+  // (the bed stands on legs: there is room under it for "under the bed")
+  function bedBack() { var C = '#d98f45'; return sd(50, 46, 92, 5) + r(4, 20, 9, 71, 4, C); }
+  function bedFore() { var C = '#d98f45'; return r(88, 40, 8, 51, 4, C) + r(10, 47, 82, 18, 6, WHT) + e(26, 45, 13, 6.5, WHT) + p('M40,43 L92,43 L92,65 L40,65 Q36,54 40,43 Z', BLU) + ln('M46,49 h40', '#fff', 2.4, .5) + r(10, 63, 82, 6.5, 2, tone(C, -.15), { f: tone(C, -.15) }); }
+  add('bed', 'room', function () { return bedBack() + bedFore(); }, { top: 43, hi: 20, onx: 64, x0: 4, x1: 96, gap: [15, 86, 70], fore: bedFore, w: 2.3 });
   add('shelf', 'room', function () { var C = '#e0994c'; return p('M16,62 L16,76 L28,62 Z', tone(C, -.2)) + p('M84,62 L84,76 L72,62 Z', tone(C, -.2)) + r(2, 54, 96, 9, 4.5, C) + hl(40, 57, 28, 1.5, 0, .5); }, { on: [50, 55], w: 1.5, wall: 1 });
   // ---- more objects are added below this line ----
   var WOOD = '#e0994c', MET = '#c3ccdb';
-  add('sofa', 'home', function () { var c = '#5aa9e6'; return sd(50, 46, 92, 5) + r(12, 30, 76, 40, 12, c) + r(4, 48, 18, 38, 9, c) + r(78, 48, 18, 38, 9, c) + r(18, 58, 64, 22, 8, tone(c, .12)) + ln('M50,58 v22', ol(c), 2) + r(22, 78, 56, 8, 3, tone(c, -.2)) + r(14, 86, 7, 6, 2, DBR) + r(79, 86, 7, 6, 2, DBR) + hl(34, 38, 16, 2.4, 0, .4); }, { on: [50, 60], next: [-30, 91], behind: [50, 34], w: 2 });
+  add('sofa', 'home', function () { var c = '#5aa9e6'; return sd(50, 46, 92, 5) + r(12, 30, 76, 40, 12, c) + r(4, 48, 18, 38, 9, c) + r(78, 48, 18, 38, 9, c) + r(18, 58, 64, 22, 8, tone(c, .12)) + ln('M50,58 v22', ol(c), 2) + r(22, 78, 56, 8, 3, tone(c, -.2)) + r(14, 86, 7, 6, 2, DBR) + r(79, 86, 7, 6, 2, DBR) + hl(34, 38, 16, 2.4, 0, .4); }, { top: 58, hi: 30, x0: 4, x1: 96, hide: [4, 96], side: -1, w: 2 });
   add('door', 'home', function () { var c = '#c9793a'; return sd(50, 28) + r(20, 8, 60, 84, 4, '#fff3dc') + r(25, 12, 50, 80, 3, c) + r(31, 18, 38, 28, 3, tone(c, .14), { w: 2 }) + r(31, 52, 38, 32, 3, tone(c, .14), { w: 2 }) + ci(67, 50, 3.6, YEL, { w: 1.6 }) + hl(36, 22, 10, 1.8, 0, .4); });
   add('window', 'home', function () { return r(12, 16, 76, 64, 6, WHT) + r(18, 22, 64, 52, 3, SKY, { w: 2 }) + '<g fill="#fff" opacity=".9"><ellipse cx="36" cy="38" rx="10" ry="4.4"/><ellipse cx="42" cy="34" rx="6" ry="4"/></g>' + ln('M50,22 v52 M18,48 h64', '#fff', 5) + ln('M50,22 v52 M18,48 h64', '#c9c2d6', 1.2) + r(8, 78, 84, 8, 3, WHT) + p('M18,22 h-2 q-2,26 4,52 h6 q-8,-26 -4,-52 z', '#ff8fb1', { w: 1.8 }) + p('M82,22 h2 q2,26 -4,52 h-6 q8,-26 4,-52 z', '#ff8fb1', { w: 1.8 }); }, { wall: 1 });
   add('tv', 'home', function () { return sd(50, 34) + r(44, 76, 12, 10, 2, DRK) + r(28, 84, 44, 6, 3, DRK) + r(6, 22, 88, 56, 7, DRK) + r(12, 28, 76, 44, 3, '#6cc6ff', { w: 1.8 }) + p('M12,62 L34,44 L50,58 L62,48 L88,66 V72 H12 Z', GRN, { n: 1 }) + ci(72, 40, 6, YEL, { n: 1 }) + ln('M18,34 L34,34', '#fff', 3, .5); });
