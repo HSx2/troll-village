@@ -6451,30 +6451,34 @@ var TrollLogic = (function () {
   // from there to the end are finished, the earliest house the bridge still waits for; then the bridge; only then the next tile.
   // Nothing closed is offered, and only tiles of the player's own grade. state.last = { t, l } is the house whose stage was
   // started last; it is optional, and without it the step is worked out from the stars alone.
+  // (task "village centre", stage 1: the two inner rules of nextStep, a tile and a subject, stand outside it so that offers() reads the very same
+  // code. What nextStep returns did not change; tests/logic.test.js compares it with a copy of the rule as it was, on thousands of saves.)
+  function stepStage(state, id, lv) { // a house that is open and was not won yet
+    return houseOpen(state, id, lv) && !houseWon(state, id, lv) ? { sub: BY_ID[id].sub || 'math', topic: id, level: lv } : null;
+  }
+  function stepTile(state, id) {
+    var grade = state.grade, sp = span(id, grade), cur = state.levels[id] || 1, lv, r;
+    if (!sp) return null;
+    cur = Math.max(sp.lo, Math.min(sp.hi, cur));
+    r = stepStage(state, id, cur); if (r) return r;                                     // the newest open house
+    for (lv = sp.lo; lv < cur; lv++) if (!houseWon(state, id, lv)) { r = stepStage(state, id, lv); if (r) { r.bridge = true; return r; } } // what the bridge waits for
+    if (bossReady(state, id, grade)) return { sub: BY_ID[id].sub || 'math', topic: id, boss: grade };
+    // a house after the newest one is still closed (a parent closed it): the challenge of the newest open house opens it
+    if (cur < sp.hi) return { sub: BY_ID[id].sub || 'math', topic: id, level: cur };
+    return null;
+  }
+  function stepInSub(state, sub, after) {
+    var ids = topicsFor(state, sub), i, r, from = Math.max(0, ids.indexOf(after));
+    for (i = 0; i < ids.length; i++) { r = stepTile(state, ids[(from + i) % ids.length]); if (r) return r; }
+    return null;
+  }
   function nextStep(state) {
     var last = state.last && BY_ID[state.last.t] ? state.last : null, grade = state.grade;
     var lsub = last ? BY_ID[last.t].sub || 'math' : 'math';
     if (!topicsFor(state, lsub).length) lsub = 'math';
     function full(id, lv) { return houseWon(state, id, lv); }
-    function stageIn(id, lv) { // a house that is open and was not won yet
-      return houseOpen(state, id, lv) && !full(id, lv) ? { sub: BY_ID[id].sub || 'math', topic: id, level: lv } : null;
-    }
-    function tile(id) {
-      var sp = span(id, grade), cur = state.levels[id] || 1, lv, r;
-      if (!sp) return null;
-      cur = Math.max(sp.lo, Math.min(sp.hi, cur));
-      r = stageIn(id, cur); if (r) return r;                                              // the newest open house
-      for (lv = sp.lo; lv < cur; lv++) if (!full(id, lv)) { r = stageIn(id, lv); if (r) { r.bridge = true; return r; } } // what the bridge waits for
-      if (bossReady(state, id, grade)) return { sub: BY_ID[id].sub || 'math', topic: id, boss: grade };
-      // a house after the newest one is still closed (a parent closed it): the challenge of the newest open house opens it
-      if (cur < sp.hi) return { sub: BY_ID[id].sub || 'math', topic: id, level: cur };
-      return null;
-    }
-    function inSubject(sub, after) {
-      var ids = topicsFor(state, sub), i, r, from = Math.max(0, ids.indexOf(after));
-      for (i = 0; i < ids.length; i++) { r = tile(ids[(from + i) % ids.length]); if (r) return r; }
-      return null;
-    }
+    function stageIn(id, lv) { return stepStage(state, id, lv); }
+    function inSubject(sub, after) { return stepInSub(state, sub, after); }
     var mine = last && BY_ID[last.t].g === grade && topicsFor(state, lsub).indexOf(last.t) >= 0, go;
     if (mine) {
       var sp0 = span(last.t, grade), l0 = Math.floor(Number(last.l));
@@ -6691,6 +6695,55 @@ var TrollLogic = (function () {
   function villageHouses(state) {
     var out = []; if (!state) return out; villageHamlets();
     TOPICS.forEach(function (t) { for (var l = 1; l <= t.levels.length; l++) if (houseWon(state, t.id, l)) { var p = VILLAGE_LAND.plots[t.id + '|' + l]; if (p) out.push({ t: t.id, l: l, i: l - 1, n: t.levels.length, sub: t.sub || 'math', g: t.g, x: p.x, z: p.z, ry: p.ry, h: p.h }); } });
+    return out;
+  }
+  // ---------- task "village centre", stage 1: the places the village offers now (pure, read-only: nothing is saved and no rule changes) ----------
+  // offers(state) -> { next: nextStep(state), rec: { subject: its site | null }, sites: [site] }
+  // A site is what one tile (topic) of the player's own grade offers now, by the very rule of nextStep (stepTile): its newest open house while it was
+  // not won, else the earliest house the bridge waits for, else the bridge when it is ready. At most one site a tile; nothing closed is ever a site.
+  // site: { sub, topic, level | boss, bridge?, why, rec, next, built }
+  //   why: 'bridge' the bridge is ready · 'wait' a house the bridge waits for · 'begun' played here, not won yet · 'new' a tile never played · 'next' the
+  //        house after one that was won · 'again' (built: true) the newest house is won and the one after it is closed by a parent
+  //   rec: the one recommended site of its subject = the step nextStep would give inside that subject · next: it is nextStep(state) itself
+  // The tile of nextStep offers exactly nextStep (the house played last comes before the newest one there), so the big button and the land never disagree.
+  function offers(state) {
+    var nx = nextStep(state), sites = [], rec = {}, hit = nx && !nx.challenge ? nx : null;
+    function same(a, b) { return !!a && !!b && a.topic === b.topic && (a.boss ? a.boss === b.boss : !b.boss && a.level === b.level); }
+    SUBS.forEach(function (sub) {
+      var ids = topicsFor(state, sub), best = !ids.length ? null : hit && hit.sub === sub ? hit : stepInSub(state, sub, null);
+      rec[sub] = null;
+      ids.forEach(function (id) {
+        var r = hit && hit.topic === id ? hit : stepTile(state, id), s, k, played = 0; if (!r) return;
+        s = { sub: sub, topic: id, rec: same(r, best), next: same(r, hit), built: !r.boss && houseWon(state, id, r.level) };
+        if (r.boss) s.boss = r.boss; else s.level = r.level;
+        if (r.bridge) s.bridge = true;
+        if (!r.boss) for (k = 1; k <= BY_ID[id].levels.length; k++) played += houseCount(state, id, k);
+        s.why = r.boss ? 'bridge' : s.built ? 'again' : r.bridge ? 'wait' : houseCount(state, id, r.level) > 0 ? 'begun' : played ? 'next' : 'new';
+        if (s.rec) rec[sub] = s;
+        sites.push(s);
+      });
+    });
+    return { next: nx, rec: rec, sites: sites };
+  }
+  // What a bridge mission pays. The round itself pays in the block "ui" (a right answer, and the chest at its end); these are the same numbers, for the
+  // place card only. tests/logic.test.js reads the numbers of the block "ui" and fails when the two part.
+  var BOSS_PAY = { n: 10, chest: 30, right: 2, xp: 1, ss: 1 };
+  // siteGain(state, site) -> what the round of that site gives when every answer is right at the first try (the place card shows it; it sets nothing):
+  // { n: exercises, coins, xp, stars, troll: a new troll comes, house: the house is built on the land, hero: the id of the troll of the bridge | null,
+  //   work: null | { i, more }: the next workplace of the village and how many trolls it still waits for (only when a troll comes) }
+  // The coins of a house are stagePay of a perfect round; they depend on how long its exercises are, so several rounds are drawn and the most is shown ("up to").
+  function siteGain(state, site) {
+    var n = (state.owned || []).length, plan = villagePlan(n), out, k, pay, best = null, all = [];
+    if (site.boss) {
+      var hero = heroId(site.topic, site.boss);
+      out = { n: BOSS_PAY.n, coins: BOSS_PAY.chest + BOSS_PAY.n * BOSS_PAY.right, xp: BOSS_PAY.n * BOSS_PAY.xp, stars: BOSS_PAY.n * BOSS_PAY.ss, troll: (state.owned || []).indexOf(hero) < 0, house: false, hero: hero };
+    } else {
+      for (k = 0; k < ROUND_SIZE; k++) all.push(true);
+      for (k = 0; k < 6; k++) { pay = stagePay(all, createHouseRound(state, site.topic, site.level, seeded(7001 + k * 131), []).qs, 0); if (!best || pay.coins > best.coins) best = pay; }
+      var first = !houseWon(state, site.topic, site.level);
+      out = { n: ROUND_SIZE, coins: best.coins, xp: best.xp, stars: best.ss, troll: first || !state.rounds, house: first, hero: null };
+    }
+    out.work = out.troll && plan.next ? { i: plan.next.i, more: plan.next.more } : null;
     return out;
   }
   // ---------- task "village": a troll grows with the rounds it went through as the companion (all pure) ----------
@@ -7017,7 +7070,7 @@ var TrollLogic = (function () {
     RACE: RACE, racePoints: racePoints, raceRank: raceRank, raceDone: raceDone,
     ITEMS: ITEMS, ITEM: ITEM, EMOJI_SLOTS: EMOJI_SLOTS, PET3: PET3, PET_MAX: PET_MAX, forSale: forSale, petsOf: petsOf, petsAdd: petsAdd, petPut: petPut, petDrop: petDrop, buy: buy, homeOf: homeOf, HOME_PRICE: HOME_PRICE, priceOf: priceOf, fxOf: fxOf, setFx: setFx, goalOf: goalOf, setGoal: setGoal, roundReward: roundReward,
     loadProfiles: loadProfiles, addProfile: addProfile, removeProfile: removeProfile,
-    VILLAGE_STEPS: VILLAGE_STEPS, VILLAGE_MORE: VILLAGE_MORE, villagePlan: villagePlan, villageJob: villageJob, villageHamlets: villageHamlets, villagePlot: villagePlot, villageHouses: villageHouses,
+    VILLAGE_STEPS: VILLAGE_STEPS, VILLAGE_MORE: VILLAGE_MORE, villagePlan: villagePlan, villageJob: villageJob, villageHamlets: villageHamlets, villagePlot: villagePlot, villageHouses: villageHouses, offers: offers, siteGain: siteGain, BOSS_PAY: BOSS_PAY, stepTile: stepTile, stepInSub: stepInSub,
     newCode: newCode, mergeCloud: mergeCloud, keepAll: keepAll, revSeed: revSeed, cloudNum: cloudNum, stampOf: stampOf, linkKey: linkKey, CODE_RE: CODE_RE,
     explain: explain, hop: hop, startLevel: startLevel, span: span, setGrade: setGrade, topicsFor: topicsFor, challengeFor: challengeFor, challengeOpen: challengeOpen, nextStep: nextStep, tileOf: tileOf, SRC: SRC, ownTopic: ownTopic, shiftOf: shiftOf, toFmt: toFmt, formatsFor: formatsFor, semOf: semOf,
     ROUND_SIZE: ROUND_SIZE, AB_MAX: AB_MAX, JITTER: JITTER, BADGE_TIERS: BADGE_TIERS, roundStars: roundStars, roundWon: roundWon, houseCount: houseCount, houseWon: houseWon, houseOpen: houseOpen, badgeTier: badgeTier,

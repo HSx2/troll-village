@@ -1735,4 +1735,149 @@ t('names: the trolls a child already has keep their names; new eggs draw from th
   const kept = JSON.parse(L.keepAll(JSON.stringify(older), JSON.stringify(s1))); assert.strictEqual(kept.names[5], 'bדניb הגדול'); assert.strictEqual(kept.coins, 77);
   const newer = L.nameSet(s1, 5, 'חדש'); assert.strictEqual(L.keepAll(JSON.stringify(newer), JSON.stringify(s1)), null);
 });
+// ---------- task "village centre", stage 1: offers(state) and siteGain, and the lock on nextStep ----------
+// nextStepWas: the rule of the next step exactly as it stood in version 1.18.1, before its two inner rules were moved out for offers(). It is kept here, word
+// for word, on the helpers the logic exports. L.nextStep must give what this gives, on every save. Do NOT edit it together with L.nextStep: a change of the
+// rule of progress is a decision of its own, and then this copy is replaced on purpose.
+const nextStepWas = (() => {
+  const BY_ID = {}; L.TOPICS.forEach(x => { BY_ID[x.id] = x; });
+  const { topicsFor, houseWon, houseOpen, span, bossReady, challengeFor, challengeOpen, SUBS } = L;
+  return function nextStep(state) {
+    var last = state.last && BY_ID[state.last.t] ? state.last : null, grade = state.grade;
+    var lsub = last ? BY_ID[last.t].sub || 'math' : 'math';
+    if (!topicsFor(state, lsub).length) lsub = 'math';
+    function full(id, lv) { return houseWon(state, id, lv); }
+    function stageIn(id, lv) { // a house that is open and was not won yet
+      return houseOpen(state, id, lv) && !full(id, lv) ? { sub: BY_ID[id].sub || 'math', topic: id, level: lv } : null;
+    }
+    function tile(id) {
+      var sp = span(id, grade), cur = state.levels[id] || 1, lv, r;
+      if (!sp) return null;
+      cur = Math.max(sp.lo, Math.min(sp.hi, cur));
+      r = stageIn(id, cur); if (r) return r;                                              // the newest open house
+      for (lv = sp.lo; lv < cur; lv++) if (!full(id, lv)) { r = stageIn(id, lv); if (r) { r.bridge = true; return r; } } // what the bridge waits for
+      if (bossReady(state, id, grade)) return { sub: BY_ID[id].sub || 'math', topic: id, boss: grade };
+      // a house after the newest one is still closed (a parent closed it): the challenge of the newest open house opens it
+      if (cur < sp.hi) return { sub: BY_ID[id].sub || 'math', topic: id, level: cur };
+      return null;
+    }
+    function inSubject(sub, after) {
+      var ids = topicsFor(state, sub), i, r, from = Math.max(0, ids.indexOf(after));
+      for (i = 0; i < ids.length; i++) { r = tile(ids[(from + i) % ids.length]); if (r) return r; }
+      return null;
+    }
+    var mine = last && BY_ID[last.t].g === grade && topicsFor(state, lsub).indexOf(last.t) >= 0, go;
+    if (mine) {
+      var sp0 = span(last.t, grade), l0 = Math.floor(Number(last.l));
+      if (sp0 && l0 >= sp0.lo && l0 <= sp0.hi) { go = stageIn(last.t, l0); if (go) { if (l0 < (state.levels[last.t] || 1) && full(last.t, state.levels[last.t] || 1)) go.bridge = true; return go; } }
+    }
+    var subs = [lsub].concat(SUBS.filter(function (x) { return x !== lsub; })), n, r;
+    for (n = 0; n < subs.length; n++) { r = inSubject(subs[n], mine && n === 0 ? last.t : null); if (r) return r; }
+    for (n = 0; n < subs.length; n++) {
+      var ch = challengeFor(state, subs[n]);
+      if (topicsFor(state, subs[n]).length && challengeOpen(state, subs[n]) && ch.some(function (id) { return BY_ID[id].levels.some(function (d, i) { return !full(id, i + 1); }); })) return { sub: subs[n], challenge: true };
+    }
+    return null;
+  };
+})();
+// saves of every kind, made by playing at random: rounds won and lost in any house that is open (own grade, sometimes the next one), bridges crossed when
+// they are ready, a parent who closes houses, a missing or a broken "last"
+function villageSaves(seed, each) {
+  const rng = L.seeded(seed), R = k => Math.floor(rng() * k), J = x => JSON.parse(JSON.stringify(x));
+  for (const g of [1, 2, 3, 4]) for (let run = 0; run < 12; run++) {
+    let s = L.newState(g); const fast = run % 3 === 0, wins = [0.95, 0.7, 0.4][run % 3];
+    const pool = L.TOPICS.filter(x => x.g === g || (x.g === g + 1 && run % 4 === 1)), own = L.TOPICS.filter(x => x.g === g);
+    each(s);
+    for (let k = 0; k < (fast ? 260 : 120); k++) {
+      const tp = fast && rng() < 0.8 ? own[Math.min(own.length - 1, Math.floor(k / 260 * own.length * 1.3))] : pool[R(pool.length)], cur = s.levels[tp.id] || 1, lv = rng() < 0.6 ? cur : 1 + R(cur);
+      const won = rng() < wins, res = Array(8).fill(0).map((_, i) => won ? i > 0 || rng() < 0.6 : i < 3);
+      s = L.finishHouse(s, tp.id, lv, res).state; s.rounds++;
+      const x = rng();
+      if (x < 0.75) s.last = { t: tp.id, l: lv }; else if (x < 0.8) delete s.last; else if (x < 0.83) s.last = { t: tp.id, l: 99 }; else if (x < 0.86) s.last = { t: pool[R(pool.length)].id, l: 1 + R(5) };
+      if (L.bossReady(s, tp.id, tp.g) && rng() < 0.6) { s = J(s); s.boss[tp.id][tp.g] = true; }
+      if (rng() < 0.03) { s = J(s); const c = own[R(own.length)]; s.levels[c.id] = Math.max(1, (s.levels[c.id] || 1) - 1); } // a parent closes the newest house of a tile
+      each(s);
+    }
+  }
+}
+t('village centre: nextStep gives exactly what it gave before its inner rules were moved out, on thousands of saves of every grade', () => {
+  let seen = 0, kinds = { house: 0, bridge: 0, boss: 0, challenge: 0, none: 0 };
+  [11, 12, 13].forEach(seed => villageSaves(seed, s => {
+    const before = JSON.stringify(s), a = L.nextStep(s), b = nextStepWas(s);
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)), 'grade ' + s.grade + ' last ' + JSON.stringify(s.last));
+    assert.strictEqual(JSON.stringify(s), before, 'pure'); seen++;
+    kinds[!a ? 'none' : a.challenge ? 'challenge' : a.boss ? 'boss' : a.bridge ? 'bridge' : 'house']++;
+  }));
+  assert(seen > 20000, 'saves compared: ' + seen);
+  assert(kinds.house > 1000 && kinds.bridge > 100 && kinds.boss > 100 && kinds.challenge > 20, 'every kind of step was met: ' + JSON.stringify(kinds));
+});
+t('village centre: offers() shows only open houses and ready bridges, one a tile, one recommended a subject, and always the step of the big button', () => {
+  const tp = id => L.TOPICS.find(x => x.id === id), same = (a, b) => !!a && !!b && a.topic === b.topic && (a.boss ? a.boss === b.boss : !b.boss && a.level === b.level);
+  let seen = 0, most = 0, why = {};
+  [21, 22].forEach(seed => villageSaves(seed, s => {
+    const before = JSON.stringify(s), o = L.offers(s), nx = L.nextStep(s); seen++;
+    assert.strictEqual(JSON.stringify(s), before, 'offers reads only');
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(o.next)), JSON.parse(JSON.stringify(nx)));
+    const byTile = {}, recs = {};
+    o.sites.forEach(x => {
+      const tl = tp(x.topic), txt = JSON.stringify(x);
+      assert.strictEqual(tl.g, s.grade, 'only the own grade: ' + txt); assert.strictEqual(tl.sub || 'math', x.sub); assert(L.topicsFor(s, x.sub).includes(x.topic));
+      assert(!byTile[x.topic], 'one site a tile: ' + txt); byTile[x.topic] = 1;
+      if (x.boss) { assert(L.bossReady(s, x.topic, x.boss) && x.boss === s.grade && x.why === 'bridge' && !x.built, txt); }
+      else {
+        assert(L.houseOpen(s, x.topic, x.level), 'nothing closed is offered: ' + txt);
+        const sp = L.span(x.topic, s.grade); assert(x.level >= sp.lo && x.level <= sp.hi, txt);
+        assert.strictEqual(x.built, L.houseWon(s, x.topic, x.level), txt); assert.strictEqual(x.why === 'again', x.built, txt);
+        if (x.why === 'new') assert.strictEqual(L.topicStars(s, x.topic), 0, txt);
+        if (x.why === 'begun') assert(L.houseCount(s, x.topic, x.level) > 0, txt);
+        if (x.why === 'wait') assert(x.bridge && x.level < s.levels[x.topic], txt);
+      }
+      if (x.rec) { assert(!recs[x.sub], 'one recommended site a subject: ' + txt); recs[x.sub] = x; assert.strictEqual(o.rec[x.sub], x); }
+      why[x.why] = (why[x.why] || 0) + 1;
+    });
+    most = Math.max(most, o.sites.length);
+    L.SUBS.forEach(sub => { // the recommended site of a subject is the step nextStep gives inside it
+      const want = nx && !nx.challenge && nx.sub === sub ? nx : L.topicsFor(s, sub).length ? L.stepInSub(s, sub, null) : null;
+      if (want) assert(same(o.rec[sub], want), sub + ': ' + JSON.stringify(o.rec[sub]) + ' / ' + JSON.stringify(want)); else assert.strictEqual(o.rec[sub], null);
+      assert.strictEqual(o.sites.filter(x => x.sub === sub).length > 0, !!o.rec[sub], 'a subject with sites has a recommended one');
+    });
+    const nexts = o.sites.filter(x => x.next);
+    if (nx && !nx.challenge) { assert.strictEqual(nexts.length, 1); assert(same(nexts[0], nx) && nexts[0].rec, 'the step of the big button is a site, and the recommended one of its subject'); assert.strictEqual(!!nexts[0].bridge, !!nx.bridge); }
+    else assert.strictEqual(nexts.length, 0);
+  }));
+  assert(seen > 10000 && most <= 28, seen + ' saves, at most ' + most + ' sites');
+  ['bridge', 'wait', 'begun', 'new', 'next', 'again'].forEach(k => assert(why[k] > 0, 'a reason that never came up: ' + k + ' ' + JSON.stringify(why)));
+  // a new player of grade 2: a site in every tile of the grade, each "new", and the recommended one of arithmetic is the step of the big button
+  const s2 = L.newState(2), o2 = L.offers(s2), tiles2 = L.TOPICS.filter(x => x.g === 2);
+  assert.strictEqual(o2.sites.length, tiles2.length); assert(o2.sites.every(x => x.why === 'new' && !x.built && x.level === s2.levels[x.topic]));
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(o2.rec.math)), { sub: 'math', topic: 'g2add', rec: true, next: true, built: false, level: 3, why: 'new' });
+  assert.deepStrictEqual(L.SUBS.map(k => o2.sites.filter(x => x.sub === k).length), L.SUBS.map(k => L.topicsFor(s2, k).length));
+});
+t('village centre: siteGain shows the real pay of the round and sets nothing; the numbers of the bridge are those of the round itself', () => {
+  const ALL = Array(8).fill(true);
+  let s = L.newState(2); s.owned = [5]; s.rounds = 3;
+  let before = JSON.stringify(s), site = L.offers(s).rec.math, g = L.siteGain(s, site);
+  assert.strictEqual(JSON.stringify(s), before, 'siteGain reads only');
+  assert.strictEqual(g.n, L.ROUND_SIZE); assert.strictEqual(g.xp, L.PAY.XP[8]); assert.strictEqual(g.stars, 8); assert(g.troll && g.house && g.hero === null);
+  // the coins: what stagePay gives a perfect round of that house, never less than the shortest exercises pay and never more than the longest
+  const lo = Math.round(L.PAY.COINS[8] * L.PAY.EFFORT[0][1]), hi = Math.round(L.PAY.COINS[8] * L.PAY.EFFORT[2][1]);
+  L.TOPICS.filter(x => x.g <= 4).forEach(tl => { const st = L.newState(tl.g), lv = st.levels[tl.id], c = L.siteGain(st, { topic: tl.id, level: lv }).coins;
+    assert(c >= lo && c <= hi, tl.id + ': ' + c);
+    for (let k = 0; k < 4; k++) assert(L.stagePay(ALL, L.createHouseRound(st, tl.id, lv, Math.random, []).qs, 0).coins <= hi); });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(g.work)), { i: 1, more: 1 }, 'one troll: the next workplace waits for one more');
+  s.owned = []; assert.strictEqual(L.siteGain(s, site).work.i, 0);
+  // a house that was won gives no new troll and no new house; the very first round of a player always hatches an egg
+  let w = L.finishHouse(s, 'g2add', 3, ALL).state; w.rounds = 4; w.owned = [5, 6];
+  let again = L.siteGain(w, { topic: 'g2add', level: 3 }); assert(!again.troll && !again.house && again.work === null);
+  w.rounds = 0; assert(L.siteGain(w, { topic: 'g2add', level: 3 }).troll);
+  // the bridge: ten exercises, the chest and the coins of every right answer, the hero of the tile
+  const b = L.siteGain(w, { topic: 'g2add', boss: 2 });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(b)), { n: 10, coins: 50, xp: 10, stars: 10, troll: true, house: false, hero: L.heroId('g2add', 2), work: { i: 2, more: 2 } });
+  w.owned.push(L.heroId('g2add', 2)); assert(!L.siteGain(w, { topic: 'g2add', boss: 2 }).troll);
+  assert.strictEqual(L.createBoss('g2add', 2, Math.random).qs.length, L.BOSS_PAY.n);
+  // one source: the numbers the round really pays stand in the block "ui"; BOSS_PAY must say the same
+  const ex = /if \(pays\) \{ state\.coins \+= res\.firstTry \? (\d+) : (\d+); state\.xp \+= (\d+); if \(res\.firstTry\) state\.ss = L\.succStars\(state\) \+ (\d+)/.exec(html), chest = /state\.coins \+= (\d+); state\.rounds\+\+;/.exec(html);
+  assert(ex && chest, 'the pay of a bridge was not found in the block "ui"');
+  assert.deepStrictEqual([L.BOSS_PAY.right, L.BOSS_PAY.xp, L.BOSS_PAY.ss, L.BOSS_PAY.chest], [+ex[1], +ex[3], +ex[4], +chest[1]]);
+});
 console.log('all ' + n + ' passed (rounds)');
