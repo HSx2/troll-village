@@ -458,7 +458,7 @@
     ['It is rainy.', '🌧️', 'w'], ['It is sunny.', '☀️', 'w'], ['It is windy.', '🌬️', 'w'], ['It is winter.', '⛄', 'w'],
     ['She is happy.', '😀', 'f'], ['He is sad.', '😢', 'f'], ['He is angry.', '😠', 'f'], ['She is sick.', '🤒', 'f'], ['She is scared.', '😨', 'f'], ['He is tired.', '🥱', 'f'], ['She is hot.', '🥵', 'f'], ['He is cold.', '🥶', 'f'],
     ['She can swim.', '🏊', 'c'], ['He can ride a bike.', '🚴', 'c'], ['She can sing.', '🎤', 'c'], ['She can dance.', '💃', 'c'], ['He can cook.', '🍳', 'c'], ['She can draw.', '🎨', 'c'], ['He can run.', '🏃', 'c'], ['She can climb.', '🧗', 'c'],
-    ['The elephant is big.', '🐘', 'a'], ['The mouse is small.', '🐭', 'a'], ['The bird can fly.', '🐦', 'a'], ['The fish can swim.', '🐟', 'a'], ['The monkey can climb.', '🐒', 'a'], ['The horse can run.', '🐴', 'a']
+    ['It is big.', '🐘', 'a'], ['It is small.', '🐭', 'a'], ['It can fly.', '🐦', 'a'], ['It can swim.', '🐟', 'a'], ['It can climb.', '🐒', 'a'], ['It can run.', '🐴', 'a'] // (the animal is not named: a child who knows only 'bird' cannot answer; the word after it decides)
   ];
   var PREPS = { box: ['in', 'on', 'next to', 'behind'], table: ['on', 'under', 'next to'] };
   var PREPHE = { 'in': 'בְּתוֹךְ', 'on': 'עַל', 'under': 'מִתַּחַת', 'next to': 'לְיַד', 'behind': 'מֵאֲחוֹרֵי' };
@@ -503,7 +503,8 @@
       return K.tf(r, { text: '', svg: scene(f, p, c, 170), say: sp, sayShow: true, key: 'spQ' + f + p + c + '|' + sp, tip: tipP, ex: exP }, truth);
     }
     it = K.pick(r, SENT);
-    var same = SENT.filter(function (x) { return x[2] === it[2] && x !== it; });
+    var same = SENT.filter(function (x) { return x[2] === it[2] && x !== it; }), who = it[0].split(' ')[0], twin = same.filter(function (x) { return x[0].split(' ')[0] === who; });
+    if (twin.length >= 2) same = twin; // the wrong sentences begin like the right one (She ... / He ...), so only the last word tells them apart
     var exS = [{ say: 'קוֹרְאִים אֶת הַמִּשְׁפָּט לְאַט', big: it[0], ltr: true }, { say: 'זוֹ הַתְּמוּנָה שֶׁמַּתְאִימָה לַמִּשְׁפָּט', big: it[1] + ' ' + it[0], ltr: true }];
     if (r() < 0.55) {
       os = [it].concat(K.sample(r, same, 2));

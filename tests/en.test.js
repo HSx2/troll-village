@@ -230,4 +230,100 @@ t('a house of pages keeps nothing outside the field en: no stars, no levels, no 
   const ui = html.slice(html.indexOf('function enPage(idx, demo)'), html.indexOf('function enDemo()'));
   assert(!/state\.(stars|prog|levels|cnt|hists|ss)\b/.test(ui), 'a page touches none of the counts of the houses');
 });
+// ----- task "enteach": how a word is taught, and what a question can be answered from -----
+const QS = T.questions(), txt = q => T.plain(q.say || q.word);
+t('the audit: no question of a sentence can be answered from a word that is not its target (the pictures differ only in the word of the page)', () => {
+  assert(QS.length >= 600, 'questions: ' + QS.length);
+  let minimal = 0; const bad = [];
+  QS.forEach(x => {
+    assert(x.opts.length >= 2 && x.opts.length <= 4 && x.opts[0] === x.q, x.pg + ': the options of ' + txt(x.q));
+    assert.strictEqual(new Set(x.opts.map(txt)).size, x.opts.length, x.pg + ': two pictures of one sentence: ' + x.opts.map(txt).join(' / '));
+    const l = T.leak(x.q, x.opts); if (l.length) bad.push(x.pg + ' "' + txt(x.q) + '" is given away by [' + l + '] against ' + x.opts.slice(1).map(txt).join(' / '));
+    if (T.minimal(x.q, x.opts)) minimal++; else assert(!T.CONTRAST[x.q.fr], x.pg + ': a page of contrast has a wrong picture that differs in that word only: ' + txt(x.q));
+    x.opts.forEach(o => { const p = P.panel(o, 200, 160, {}); assert(p.svg.length > 200 && !/NaN|undefined/.test(p.svg), x.pg + ': the picture of ' + txt(o)); });
+  });
+  assert.deepStrictEqual(bad, [], bad.length + ' questions that a known noun answers');
+  assert(minimal >= QS.length * 0.95, 'questions with a wrong picture that differs in the target only: ' + minimal + ' of ' + QS.length);
+  // the audit does catch the old question: every thing of the scene with another noun ("The teddy bear is under the chair" beside a doll and a cat)
+  const w = PAGES[T.IDX.where2].items;
+  assert(T.leak(w[1], [w[1], w[0], w[2]]).length > 0 && !T.minimal(w[1], [w[1], w[0], w[2]]), 'the audit sees the old scene question as leaky');
+  console.log('   ' + QS.length + ' questions, 0 leaky, ' + minimal + ' with a minimal pair');
+});
+
+t('the first meeting: a word is shown and heard before it is asked; a word that no picture can show has its Hebrew; the lesson is short', () => {
+  let n = 0, glossed = 0;
+  PAGES.forEach(pg => {
+    const ls = T.lesson(pg); if (!ls.length) return;
+    n++; assert(ls[0].show, pg.id + ' begins by showing'); assert(ls.length <= 14, pg.id + ': a lesson of ' + ls.length + ' steps');
+    const seen = new Set();
+    ls.forEach(s => {
+      if (s.show) { seen.add(txt(s.show)); if (s.gl) { glossed++; assert((/[ְ-ׇ]/.test(s.gl.he) || /^\d+$/.test(s.gl.he)) && /[a-z]/i.test(s.gl.en) && !/[א-ת]/.test(s.gl.en), pg.id + ': the Hebrew of ' + s.gl.en); } }
+      else { assert.strictEqual(s.pick.length, 2); s.pick.forEach(o => assert(seen.has(txt(o)), pg.id + ': asked before it was shown: ' + txt(o))); assert.deepStrictEqual(T.leak(s.pick[s.ask], [s.pick[s.ask], s.pick[1 - s.ask]]), [], pg.id + ': the two pictures differ in the word only'); }
+    });
+    assert(ls.some(s => s.pick), pg.id + ': the lesson ends in a choice between two');
+  });
+  PAGES.filter(pg => pg.kind === 'where').forEach(pg => {
+    const ls = T.lesson(pg); assert(ls.length, pg.id + ' has a lesson');
+    ls.filter(s => s.show).forEach(s => assert(s.gl && s.gl.he, pg.id + ': a word of place with its Hebrew: ' + txt(s.show)));
+    const first = ls.filter(s => s.show).slice(0, 2); assert(first[0].show.obj === first[1].show.obj && first[0].show.of === first[1].show.of && first[0].show.rel !== first[1].show.rel, pg.id + ': the same thing moves about the same furniture');
+  });
+  assert(n >= 100 && glossed >= 60, n + ' lessons, ' + glossed + ' words with Hebrew');
+  // every page that asks sentences in practice had them (or their word) in a lesson on this page or on an earlier page of the same frame
+  const met = {}; PAGES.forEach(pg => { T.lesson(pg).forEach(s => { if (s.show) met[T.tell(s.show).en] = 1; }); if (pg.kind === 'where') pg.items.forEach(q => assert(met[T.tell(q).en], pg.id + ': ' + T.tell(q).en + ' is asked and was never taught')); });
+  console.log('   ' + n + ' pages open with a lesson');
+});
+
+t('a word that was missed comes back after 1, 3, 7, 14 and 30 days; a right answer on its day moves it on, a wrong one starts again', () => {
+  assert.deepStrictEqual(T.DAYS, [1, 3, 7, 14, 30]);
+  const en = T.fresh(); let day = 100;
+  T.answer(en, 'under', true, day); assert(!en.m || !('under' in en.m), 'a word that was never missed has no days');
+  T.answer(en, 'under', false, day); assert.deepStrictEqual(T.dueDay(en, day), []); assert.deepStrictEqual(T.dueDay(en, day + 1), ['under']);
+  assert.strictEqual(T.review(en, 60, 2, day + 1)[0], 'under', 'the word of the day is the first to come back');
+  T.DAYS.slice(1).forEach(d => { day = Math.floor(en.m.under / 10); T.answer(en, 'under', true, day); assert.strictEqual(Math.floor(en.m.under / 10), day + d); });
+  day = Math.floor(en.m.under / 10); T.answer(en, 'under', true, day); assert(!('under' in en.m), 'after the last step the word is known');
+  T.answer(en, 'cat', false, 200); T.answer(en, 'cat', true, 201); T.answer(en, 'cat', false, 204); assert.strictEqual(Math.floor(en.m.cat / 10), 205, 'a new mistake starts the days again');
+  const kept = T.clean(JSON.parse(JSON.stringify(en))); assert.deepStrictEqual(kept.m, en.m, 'the days survive the save');
+  assert.deepStrictEqual(T.clean({ d: {}, w: {}, n: 0 }), { d: {}, w: {}, n: 0 }, 'a save without the days stays as it was (an optional field)');
+  const s = L.newState(2); s.en = JSON.parse(JSON.stringify(en)); assert.deepStrictEqual(JSON.parse(JSON.stringify(L.loadState(JSON.stringify(s)).en.m)), JSON.parse(JSON.stringify(en.m)), 'the game keeps the days');
+  Object.keys(T.REF).forEach(k => assert(T.REF[k] && T.options(T.REF[k]).length >= 2, 'a word that is not a thing comes back as a question of pictures: ' + k));
+});
+
+t('saying it back: scored kindly against the known sentence (the target word decides), and nothing in the game depends on it', () => {
+  const q = PAGES[T.IDX.where2].items.filter(x => x.rel === 'under')[0];
+  assert(T.said(q, ['the teddy bear is under the chair']).all);
+  assert(T.said(q, ['under the chair']).ok, 'a part of the sentence with its word is enough');
+  assert(T.said(q, ['teddy on a chair', 'the teddy bear is under the chair']).ok, 'any of the alternatives of the recogniser counts');
+  assert(T.said(q, ['de tedi ber is ander de cher']).ok, 'a heavy accent');
+  assert(!T.said(q, ['the teddy bear is on the chair']).ok && !T.said(q, ['hello']).ok && !T.said(q, []).ok, 'another word is not accepted');
+  const ui = html.slice(html.indexOf('function enPage(idx, demo)'), html.indexOf('function enDemo()')), li = ui.slice(ui.indexOf('function listen(q)'), ui.indexOf('// a page of building'));
+  assert(li.length > 500 && !/T\.answer|state\.|save\(|doneN|coins|stars/.test(li), 'listening changes no answer, no save, no reward');
+  assert(/if \(SR && !q\.noAsk\) \{ micB = /.test(ui), 'a browser without recognition shows no microphone');
+  assert(/function micOn\(\) \{ return !!SR && \(mock \? mock !== 'ask' : lsGet\('trollVillage\.enmic'\) === 'yes'\); \}/.test(ui) && /if \(micOn\(\)\) listen\(q\); else micParents\(q\);/.test(ui), 'nothing listens before a parent agreed on this device');
+  assert(/Google/.test(ui) && /Apple/.test(ui), 'the panel of the parents names where the sound goes');
+  assert(!/MediaRecorder|getUserMedia/.test(html.slice(html.indexOf('<script id="ui">'))), 'the game itself records nothing');
+});
+
+t('the older houses of English (packs): a sentence is never told apart by its subject, a scene by more than one thing', () => {
+  let checked = 0; const bad = [];
+  for (let g = 1; g <= 5; g++) {
+    const c = { console }; c.window = c; vm.createContext(c);
+    vm.runInContext(fs.readFileSync(path.join(root, 'packs', 'eng' + g + '.js'), 'utf8'), c); vm.runInContext(/<script id="logic">([\s\S]*?)<\/script>/.exec(html)[1] + ';this.L=TrollLogic;', c);
+    c.TROLL_PACKS[0].tiles.forEach(d => { const tp = c.L.TOPICS.filter(x => x.id === d.id)[0]; tp.levels.forEach((lv, i) => {
+      const r = c.L.seeded(5 + i), seen = {};
+      for (let k = 0; k < 400; k++) {
+        const q = c.L.makeQuestion(tp.id, i + 1, r); if (seen[q.key] || !q.options || q.fmt === 'tf' || q.fmt === 'order') continue; seen[q.key] = 1;
+        const os = q.options.map(String), ai = os.indexOf(String(q.answer)), stim = q.say ? q.say.text : '';
+        if (ai < 0 || !stim) continue;
+        if (os.every(o => /^[a-z]+(\|[a-z ]+)+$/.test(o))) { // a scene named by its parts (thing|place|colour): the right one and a wrong one differ in one part
+          checked++; const a = os[ai].split('|'); if (!os.some((o, j) => j !== ai && o.split('|').filter((x, n2) => x !== a[n2]).length === 1)) bad.push(tp.id + ' ' + (i + 1) + ': ' + os.join(' / '));
+        } else if (os.indexOf(stim) === ai && os.every(o => /^[A-Za-z' ]+\.$/.test(o) && o.split(' ').length >= 3)) { // a sentence heard, sentences as the names of the pictures
+          checked++; const subj = o => o.split(/ (?:is|are|can|has|have) /)[0]; if (os.some(o => subj(o) !== subj(stim))) bad.push(tp.id + ' ' + (i + 1) + ': "' + stim + '" beside ' + os.filter(o => o !== stim).join(' / '));
+        }
+      }
+    }); });
+  }
+  assert(checked >= 15, 'sentence questions that were checked: ' + checked);
+  assert.deepStrictEqual(bad, [], bad.length + ' of ' + checked);
+  console.log('   ' + checked + ' sentence questions of the packs');
+});
 console.log('all ' + n + ' passed (en)');

@@ -6960,6 +6960,7 @@ var TrollLogic = (function () {
     if (raw.d && typeof raw.d === 'object' && !Array.isArray(raw.d)) for (k in raw.d) { v = raw.d[k]; if (typeof v === 'number' && v >= 1 && isFinite(v) && k.length < 24) en.d[k] = Math.min(999, Math.floor(v)); }
     if (raw.w && typeof raw.w === 'object' && !Array.isArray(raw.w)) for (k in raw.w) { v = raw.w[k]; if (typeof v === 'number' && v >= 0 && v < 600000 && k.length < 40) en.w[k] = Math.floor(v); }
     if (typeof raw.n === 'number' && raw.n >= 0 && isFinite(raw.n)) en.n = Math.min(1e9, Math.floor(raw.n));
+    if (raw.m && typeof raw.m === 'object' && !Array.isArray(raw.m)) for (k in raw.m) { v = raw.m[k]; if (typeof v === 'number' && v >= 0 && v < 1e7 && k.length < 40) (en.m = en.m || {})[k] = Math.floor(v); } // optional (task "enteach"): the words that come back on a later day
     return en;
   }
   function growClean(raw, owned) {
@@ -10793,19 +10794,27 @@ var TrollModels = (function () {
       var nextT = h('span'), nextB = h('button', { class: 'enp-btn', on: { click: function () { sfx.pop(); onNext(); } } }, nextT);
       nextB.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M12,2 L3,8 L12,14 Z" fill="#fff"/></svg>');
       // (task "nav": the home icon beside the back arrow, as on every other screen)
-      top.appendChild(h('span', { class: 'enp-nav' }, iconBtn('back', 'חֲזָרָה', function () { toMap(idx); }, 'navback'), iconBtn('home', 'לַמַּחֲנֶה', home, 'navhome'))); top.appendChild(dots); top.appendChild(h('span', { class: 'enp-pill', text: pg.title }));
+      top.appendChild(h('span', { class: 'enp-nav' }, iconBtn('back', 'חֲזָרָה', function () { toMap(idx); }, 'navback'), iconBtn('home', 'לַמַּחֲנֶה', home, 'navhome'))); var pill = h('span', { class: 'enp-pill', text: pg.title }); top.appendChild(dots); top.appendChild(pill);
       [artH, top, askB, bw, trollEl, nextB].forEach(function (x) { wrap.appendChild(x); }); el.appendChild(wrap);
-      var W = 0, H = 0, L2 = null, mode = build ? 'build' : 'learn', shown = pg, sel = null, heard = [], heard2 = [], found = null, askI = null, curAsk = null, first = true, busy = false, queue = [], total = 0, doneN = 0, combo = 0, bi = 0, chunks = null, built = 0, fin = false;
+      // task "enteach": a first meeting before any question (T.lesson: one picture at a time, the word heard, its Hebrew where a picture cannot
+      // show it, then a choice between two); the questions of a sentence are pictures that differ in the word of the page (T.options).
+      var steps = T.lesson(pg), si = 0, lay = h('div', { class: 'enl', hidden: '' }), cards = false, pAsk = null, pOpts = null, pDone = null, prevShow = null, fbEl = null, skipB = null, micB = null, rec = null, micN = 0, missedOnce = {};
+      var today = L.dayNum(L.todayStr()), mock = (/[#&]mic=(\w+)/.exec(hash) || [])[1], SR = mock ? (mock === 'none' ? null : function () {}) : window.SpeechRecognition || window.webkitSpeechRecognition, micLocal = false;
+      if (SR && SR.available) try { SR.available({ langs: ['en-US'], processLocally: true }).then(function (s) { micLocal = s === 'available'; }, function () {}); } catch (e) {}
+      wrap.appendChild(lay);
+      var W = 0, H = 0, L2 = null, mode = build ? 'build' : steps.length ? 'meet' : 'learn', shown = pg, sel = null, heard = [], heard2 = [], found = null, askI = null, curAsk = null, first = true, busy = false, queue = [], total = 0, doneN = 0, combo = 0, bi = 0, chunks = null, built = 0, fin = false;
       function mood(m) { tin.innerHTML = A.trollSVG(buddySpec(), { mood: m, size: L2.ts }); }
       function again(n, cls) { n.classList.remove(cls); n.getBoundingClientRect(); n.classList.add(cls); }
       function hop() { mood('cheer'); again(tin, 'hop'); if (!(demo && demo.tap)) later(function () { if (cur === el && !fin) mood('happy'); }, 1150); }
-      function dotsDraw() { var s = '', i, n = Math.min(total, 12); for (i = 0; i < n; i++) s += '<i class="' + (i < doneN ? 'd' : i === doneN ? 'n' : '') + '"></i>'; dots.innerHTML = s; }
+      function dotsDraw() { var s = '', i, n = Math.min(total, W && W < 420 ? 8 : 12), at = total > n ? Math.min(n - 1, Math.floor(doneN * n / total)) : doneN; for (i = 0; i < n; i++) s += '<i class="' + (i < at ? 'd' : i === at ? 'n' : '') + '"></i>'; dots.innerHTML = s; } // (a long row is drawn as eight dots on a phone)
       function draw(anim, at) {
+        if (cards) { artH.innerHTML = EnPage.back(pg, W, H); defsUp(); return; }
         var a = EnPage.art(shown, W, H, { mode: mode === 'learn' ? 'learn' : 'practice', sel: sel, heard: heard, heard2: heard2, found: found, label: label, cur: bi, done: !!(chunks && built === chunks.length) });
         artH.innerHTML = a.svg;
-        var d = EnKit.defs(); if (d.length !== enDefs._n) { enDefs._n = d.length; enDefs.innerHTML = '<svg width="0" height="0">' + d + '</svg>'; } // the gradients of the kit: one copy for the whole page
+        defsUp();
         if (anim) { var n = artH.querySelector(at == null ? '.enp-pic' : '.enp-it[data-i="' + at + '"]'); if (n) n.classList.add(anim); }
       }
+      function defsUp() { var d = EnKit.defs(); if (d.length !== enDefs._n) { enDefs._n = d.length; enDefs.innerHTML = '<svg width="0" height="0">' + d + '</svg>'; } } // the gradients of the kit: one copy for the whole page
       function place() {
         W = wrap.clientWidth || 360; H = wrap.clientHeight || 640; /* not the rectangle on the screen: the screen grows while it comes in */ L2 = EnPage.layout(W, H, { build: build });
         wrap.classList.toggle('land', L2.land); wrap.classList.toggle('bld', build);
@@ -10816,6 +10825,7 @@ var TrollModels = (function () {
         trollEl.classList.toggle('walk', !reduced && !L2.land); // the troll walks along its lane and turns at the ends; it stands still when motion is reduced
         if (build) bw.style.cssText = L2.land ? 'left:' + (L2.x1 + 8) + 'px;right:8px;top:' + (L2.top + 6) + 'px' : 'left:0;right:0;top:' + (L2.zb + 30) + 'px';
         mood(fin ? 'cheer' : 'happy'); draw();
+        if (mode === 'meet') stepDraw(true); else if (cards && pAsk) cardsDraw(true);
       }
       function askDraw(q) {
         var show = q.askShow, text = label && shown.kind !== 'tiles' && typeof curAsk === 'string';
@@ -10828,26 +10838,136 @@ var TrollModels = (function () {
         if (cur !== el) return;
         busy = false; found = null; first = true;
         var s = queue.shift(); if (!s) { finish(); return; }
+        if (s.pq) { askI = null; cardsAsk(s.pq, enMix(T.options(s.pq)), true); return; } // a sentence: pictures that differ in its word
+        cards = false; lay.hidden = true; pAsk = null;
         if (s.rv) { shown = s.rv; askI = s.rv.target; } else { shown = pg; askI = s.i; }
         var q = shown.items[askI]; curAsk = q.ask || q.say || q.word;
         askDraw(q); draw(); later(function () { if (cur === el) enSay(curAsk); }, 350);
       }
       // the practice: first one or two words of earlier pages that are due, then every item of the page once, in a new order
       function startPractice() {
-        mode = 'practice'; sel = null; nextB.hidden = true; nextB.classList.remove('go');
-        var rv = T.review(state.en || T.fresh(), idx).map(function (k) { return { rv: T.reviewPage(k, idx) }; });
-        queue = rv.concat(enMix(pg.items.map(function (q, i) { return { i: i }; }))); total = queue.length; doneN = 0; dotsDraw(); nextAsk();
+        mode = 'practice'; sel = null; nextB.hidden = true; nextB.classList.remove('go'); if (skipB) { skipB.remove(); skipB = null; } fbClear();
+        var rv = T.review(state.en || T.fresh(), idx, 2, today).map(function (k) { return T.DICT[k] ? { rv: T.reviewPage(k, idx) } : { pq: T.REF[k] }; }); // (a word that is not a thing comes back as the question of its sentence)
+        queue = rv.concat(enMix(pg.items.map(function (q, i) { return q.noAsk ? null : q.fr ? { pq: q } : { i: i }; }).filter(Boolean))); total = queue.length; doneN = 0; dotsDraw(); nextAsk();
       }
       // a modest thank-you for a page that was practised: a few coins and points (fewer for a page done before). No stars, no mark.
       function finish() {
-        fin = true; mode = 'done'; askB.hidden = true; askI = null; shown = pg; found = null; busy = false;
+        fin = true; mode = 'done'; askB.hidden = true; askI = null; shown = pg; found = null; busy = false; cards = false; lay.hidden = true; pAsk = null;
         var en = enS(), was = !!en.d[pg.id], coins = was ? 1 : 5; T.done(en, pg.id);
         state.coins += coins; state.xp += was ? 1 : 3; state = L.updateStreak(state, L.todayStr()); save();
         draw(); mood('cheer'); again(tin, 'hop'); sfx.star(3);
         nextT.textContent = idx + 1 < T.PAGES.length ? 'לַבַּיִת הַבָּא' : 'לַמַּפָּה'; nextB.hidden = false; nextB.classList.add('go');
         wrap.appendChild(h('div', { class: 'enp-rw' }, icon('coin', 's'), h('b', { text: '+' + coins })));
       }
-      function onNext() { if (mode === 'learn') startPractice(); else if (fin) toMap(idx + 1); } // the house is done: the map again, where the next house is open and marked
+      function onNext() { if (mode === 'meet') stepNext(); else if (mode === 'learn') startPractice(); else if (fin) toMap(idx + 1); } // the house is done: the map again, where the next house is open and marked
+      // ----- the first meeting and the questions of pictures -----
+      function zone(under) { var t = under ? L2.z0 : L2.top + 6, b = L2.land ? H - 10 : L2.z1 - 2; return { x: L2.x0 + 8, y: t, w: L2.x1 - L2.x0 - 16, h: b - t }; }
+      function zoneSet(z) { lay.style.cssText = 'left:' + z.x + 'px;top:' + z.y + 'px;width:' + z.w + 'px;height:' + z.h + 'px'; lay.hidden = false; }
+      function marked(s) { return String(s).split('*').map(function (x, i) { return i % 2 ? '<b>' + x + '</b>' : x; }).join(''); }
+      function fbClear() { if (fbEl) { fbEl.remove(); fbEl = null; } }
+      function fbShow(html, ok) { fbClear(); fbEl = h('div', { class: 'enl-fb' + (ok ? ' ok' : ''), html: html }); fbEl.style.top = '6px'; lay.appendChild(fbEl); var my = fbEl; if (!demo) later(function () { if (fbEl === my) fbClear(); }, 4200); }
+      function sayOf(q) { var tl = T.tell(q); return T.CONTRAST[q.fr] && q.say ? [tl.en, q.say] : q.say ? [q.say] : [q.word, q.word]; } // a word that is not a thing is said alone first, then in its sentence
+      function stepDraw(again) {
+        var s = steps[si]; if (!s) return; cards = true; if (!again) draw();
+        if (s.pick) { if (!again) { curAsk = s.pick[s.ask].say || s.pick[s.ask].word; cardsAsk(s.pick[s.ask], enMix(s.pick), false); } else cardsDraw(true); return; }
+        var q = s.show, gl = s.gl, hasSay = label && (q.say || q.word), z = zone(false), capH = Math.max(58, (hasSay ? 30 : 0) + (gl ? 30 : 0) + 22), cw = Math.min(z.w, 440), ch = Math.max(90, Math.min(z.h - capH - 14, Math.round(cw * .78)));
+        if (L2.land) cw = Math.min(z.w, Math.round(ch * 1.5));
+        askB.hidden = true; pAsk = null; busy = false; zoneSet(z); lay.textContent = ''; fbEl = null;
+        var pic = EnPage.panel(q, cw, ch, { tone: si }), card = h('div', { class: 'enl-card', html: pic.svg });
+        if (!again && prevShow && prevShow.at && pic.at && prevShow.of === q.of && prevShow.obj === q.obj) { card.style.setProperty('--dx', (prevShow.at[0] - pic.at[0]) + 'px'); card.style.setProperty('--dy', (prevShow.at[1] - pic.at[1]) + 'px'); card.classList.add('go'); } else if (!again) card.classList.add('in');
+        if (!again) prevShow = { at: pic.at, of: q.of, obj: q.obj };
+        var cap = h('div', { class: 'enl-cap' }), txt = h('div', { class: 'enl-txt' });
+        cap.appendChild(h('button', { class: 'enp-spk', 'aria-label': 'לִשְׁמֹעַ שׁוּב', html: EnPage.SPK, on: { click: function () { enSay(sayOf(q)); } } }));
+        if (hasSay) txt.appendChild(h('div', { class: 'enl-say', html: marked(q.say || q.word) }));
+        if (gl) { txt.appendChild(h('div', { class: 'enl-gl', html: '<b></b><i>=</i><span></span>' })); txt.lastChild.firstChild.textContent = gl.en; txt.lastChild.lastChild.textContent = gl.he; }
+        if (hasSay || gl) cap.appendChild(txt);
+        micB = null;
+        if (SR && !q.noAsk) { micB = h('button', { class: 'enl-mic' + (micOn() ? '' : ' ask'), 'aria-label': 'לוֹמַר בְּקוֹל', html: MIC, on: { click: function () { sfx.tap(); if (micOn()) listen(q); else micParents(q); } } }); cap.appendChild(micB); }
+        lay.appendChild(card); lay.appendChild(cap); defsUp();
+        nextT.textContent = 'הָלְאָה'; nextB.hidden = false; nextB.classList.add('go');
+        if (!again) { total = steps.length; doneN = si; dotsDraw(); later(function () { if (cur === el && steps[si] === s) enSay(sayOf(q)); }, 450); }
+      }
+      function stepNext() {
+        if (rec) { try { rec.abort(); } catch (e) {} rec = null; } micN++; fbClear();
+        si++; if (si >= steps.length) { prevShow = null; startPractice(); return; }
+        stepDraw();
+      }
+      // a question of pictures: q is asked, opts are whole items (one of them q). scored: an answer of the practice (the boxes, the days, the dots)
+      function cardsAsk(q, opts, scored) {
+        cards = true; pAsk = q; pOpts = opts; pDone = scored; first = true; busy = false; draw();
+        if (scored) curAsk = (q.pre ? [q.pre] : []).concat([q.ask || q.say || q.word]);
+        nextB.hidden = true; nextB.classList.remove('go');
+        askB.hidden = false; var text = label && typeof (q.ask || q.say || q.word) === 'string';
+        askB.innerHTML = '<span class="enp-spk">' + EnPage.SPK + '</span>' + (text ? '<span class="enp-q"></span>' : ''); if (text) askB.lastChild.textContent = T.plain(q.ask || q.say || q.word); askB.classList.toggle('solo', !text);
+        if (!scored) { total = steps.length; doneN = si; dotsDraw(); }
+        cardsDraw(); later(function () { if (cur === el && pAsk === q) enSay(curAsk); }, 400);
+      }
+      function cardsDraw(again) {
+        var opts = pOpts, n = opts.length, z = zone(true), cols = L2.land || z.w >= 560 ? n : 2, rows = Math.ceil(n / cols), gap = 10;
+        var cw = Math.floor(Math.min((z.w - gap * (cols - 1)) / cols, 300)), ch = Math.floor(Math.min((z.h - gap * (rows - 1) - 6) / rows, cw * .86));
+        if (ch < cw * .6) cw = Math.round(ch / .6);
+        zoneSet(z); var old = again ? [].map.call(lay.querySelectorAll('.enl-opt'), function (b) { return b.className; }) : []; lay.textContent = ''; fbEl = null;
+        var grid = h('div', { class: 'enl-grid' }); grid.style.gridTemplateColumns = 'repeat(' + cols + ',' + cw + 'px)';
+        opts.forEach(function (o, k) {
+          var b = h('button', { class: old[k] || 'enl-opt', 'aria-label': 'תְּמוּנָה ' + (k + 1), html: EnPage.panel(o, cw, ch, { tone: k }).svg, on: { click: function () { cardTap(o, b); } } });
+          if (n % cols && k === n - 1 && cols === 2) { b.style.gridColumn = '1 / -1'; b.style.justifySelf = 'center'; }
+          b._o = o; grid.appendChild(b); if (/ (was|yes)/.test(b.className)) chip(b, o);
+        });
+        lay.appendChild(grid); defsUp();
+      }
+      function chip(b, o) { // the word of a picture, on it: the English (from grade 3) and its Hebrew, when it has one
+        var tl = T.tell(o), c = h('span', { class: 'enl-chip' }); if (b.querySelector('.enl-chip')) return;
+        if (label) c.appendChild(h('bdi', { text: tl.en })); else if (!tl.he) c.innerHTML = EnPage.SPK;
+        if (tl.he) { if (label) c.appendChild(h('i', { text: '=' })); c.appendChild(h('span', { text: tl.he })); }
+        b.appendChild(c);
+      }
+      function cardTap(o, b) {
+        if (busy || cur !== el || /was|yes/.test(b.className)) return;
+        var q = pAsk;
+        if (o === q) {
+          busy = true; b.classList.add('yes'); chip(b, o); combo++; sfx.correct(combo); hop();
+          if (pDone) { if (q.key && q.key.charAt(0) !== '~') T.answer(enS(), q.key, first, today); doneN++; if (!first && !missedOnce[q.t]) { missedOnce[q.t] = 1; queue.push({ pq: q }); total++; } dotsDraw(); } // a sentence that was missed is asked once more at the end of the page
+          if (!(demo && demo.tap)) later(function () { if (cur !== el) return; if (pDone) nextAsk(); else stepNext(); }, pDone ? 1250 : 1100);
+        } else { // a wrong picture is named (what it shows, heard and read), then the question is heard again
+          first = false; combo = 0; b.classList.add('no', 'was'); chip(b, o); var my = q;
+          enSay(T.tell(o).en); later(function () { if (cur === el && pAsk === my && !busy) enSay(curAsk); }, 1500);
+        }
+      }
+      // ----- saying it back: the browser's own speech recognition (free). On phones the browser sends the sound to its maker's servers, so a
+      // parent agrees once on this device (trollVillage.enmic); without that, or in a browser without recognition, nobody is asked to speak.
+      // Nothing depends on it: no star, no coin, no step of the lesson. -----
+      var MIC = '<svg viewBox="0 0 24 24" width="26" height="26"><rect x="9" y="3" width="6" height="11" rx="3" fill="#2e2350"/><path d="M6,11 a6,6 0 0 0 12,0 M12,17 v4 M8.5,21 h7" fill="none" stroke="#2e2350" stroke-width="2" stroke-linecap="round"/></svg>';
+      function micOn() { return !!SR && (mock ? mock !== 'ask' : lsGet('trollVillage.enmic') === 'yes'); }
+      function micParents(q) {
+        closeExplain(); var on = micOn();
+        function set(v) { lsSet('trollVillage.enmic', v); closeExplain(); if (micB) micB.classList.toggle('ask', v !== 'yes'); if (v === 'yes' && q) listen(q); }
+        ovl = h('div', { class: 'ovl', on: { click: function (e) { if (e.target === ovl) closeExplain(); } } }, h('div', { class: 'card pcard2' },
+          h('div', { class: 'ohead' }, h('b', { class: 'ptitle', text: 'לַהוֹרִים: אוֹמְרִים בְּקוֹל' }), h('button', { class: 'icon', 'aria-label': 'סְגִירָה', on: { click: function () { sfx.tap(); closeExplain(); } } }, icon('close'))),
+          h('div', { class: 'pnote', text: 'הַיֶּלֶד אוֹמֵר אֶת הַמִּשְׁפָּט וְהַמִּשְׂחָק בּוֹדֵק אִם הַמִּלָּה נִשְׁמְעָה. הַבְּדִיקָה נַעֲשֵׂית בְּזִהוּי הַדִּבּוּר שֶׁל הַדַּפְדְּפָן: בְּטֶלֶפוֹן הַקּוֹל נִשְׁלָח לַשָּׁרָתִים שֶׁל Google אוֹ שֶׁל Apple. הַמִּשְׂחָק לֹא שׁוֹמֵר אֶת הַקּוֹל וְלֹא שׁוֹלֵחַ אוֹתוֹ לְשׁוּם מָקוֹם אַחֵר. אֵין צִיּוּן וְאֵין עֹנֶשׁ, וְאֶפְשָׁר לְכַבּוֹת כָּאן בְּכָל רֶגַע.' }),
+          h('div', { class: 'pctl enmicb' }, h('button', { class: 'btn', text: on ? 'לְהַשְׁאִיר' : 'מַסְכִּימִים', on: { click: function () { sfx.tap(); set('yes'); } } }), h('button', { class: 'btn enmicn', text: on ? 'לְכַבּוֹת' : 'לֹא עַכְשָׁו', on: { click: function () { sfx.tap(); set('no'); } } }))));
+        document.body.appendChild(ovl);
+      }
+      function listen(q) {
+        if (rec) { try { rec.abort(); } catch (e) {} rec = null; }
+        enSeq++; enStop(); fbClear();
+        var my = ++micN, got = false, r;
+        function end(res) {
+          if (got || my !== micN) return; got = true; rec = null; if (micB) micB.classList.remove('on'); try { r.abort(); } catch (e) {}
+          if (cur !== el || mode !== 'meet') return;
+          if (res.err === 'not-allowed' || res.err === 'service-not-allowed' || res.err === 'audio-capture' || res.err === 'language-not-supported' || res.err === 'start') { fbShow('הַמִּיקְרוֹפוֹן סָגוּר. מַמְשִׁיכִים בְּלִי לְדַבֵּר'); if (micB) micB.hidden = true; return; }
+          var v = res.alts ? T.said(q, res.alts) : null, tl = T.tell(q);
+          if (v && v.ok) { fbShow('יֹפִי! שָׁמַעְתִּי' + (label ? ': <bdi dir="ltr">' + tl.en + '</bdi>' : ''), true); sfx.correct(1); hop(); }
+          else if (v) { fbShow('כִּמְעַט! מַקְשִׁיבִים שׁוּב וּמְנַסִּים'); later(function () { if (cur === el && my === micN) enSay(sayOf(q)); }, 700); }
+          else fbShow('לֹא שָׁמַעְתִּי. אֶפְשָׁר לְנַסּוֹת שׁוּב אוֹ לְהַמְשִׁיךְ');
+        }
+        if (mock) { r = { abort: function () {} }; rec = r; if (micB) micB.classList.add('on'); if (mock !== 'on') later(function () { end(mock === 'ok' ? { alts: [T.plain(q.say || q.word)] } : mock === 'miss' ? { alts: ['hello there'] } : { err: mock === 'shut' ? 'not-allowed' : 'no-speech' }); }, 200); return; }
+        try {
+          r = new SR(); rec = r; r.lang = 'en-US'; r.continuous = false; r.interimResults = false; r.maxAlternatives = 5; if (micLocal) r.processLocally = true;
+          r.onresult = function (e) { var a = [], i, j; for (i = 0; i < e.results.length; i++) for (j = 0; j < e.results[i].length; j++) a.push(e.results[i][j].transcript); end({ alts: a }); };
+          r.onerror = function (e) { end({ err: e.error || 'no-speech' }); }; r.onend = function () { later(function () { end({ err: 'no-speech' }); }, 250); };
+          if (micB) micB.classList.add('on'); later(function () { end({ err: 'no-speech' }); }, 8000); r.start();
+        } catch (e) { end({ err: 'start' }); }
+      }
       // a page of building: the sentence is heard, its tiles wait in a mixed order, the right tile jumps into the strip and is spoken
       function buildStart() {
         var q = pg.items[bi]; chunks = T.chunks(q, g); built = 0;
@@ -10884,14 +11004,16 @@ var TrollModels = (function () {
         if (mode !== 'practice' || askI == null) return;
         var ask = shown.items[askI];
         if (i === askI || (q.eqv && q.eqv === ask.eqv)) { // (c and k have one sound: either card is right)
-          if (ask.key && ask.key.charAt(0) !== '~') T.answer(enS(), ask.key, first);
+          if (ask.key && ask.key.charAt(0) !== '~') T.answer(enS(), ask.key, first, today);
           found = i; busy = true; combo++; doneN++; sfx.correct(combo); draw('yes', i); hop(); if (e.clientX || e.clientY) burst(e.clientX, e.clientY, 8); dotsDraw();
           if (!(demo && demo.tap)) later(nextAsk, 1150);
         } else { first = false; combo = 0; n = artH.querySelector('.enp-it[data-i="' + i + '"]'); if (n) again(n, 'no'); if (n && demo && demo.tap) n.style.cssText = 'animation:none;transform:translateX(-7px) rotate(-5deg)'; enSay(curAsk); } // a wrong tap: the word is said again, the child tries again
       });
       function rz() { if (cur === el) place(); }
-      window.addEventListener('resize', rz); onLeave = function () { window.removeEventListener('resize', rz); enSeq++; };
+      window.addEventListener('resize', rz); onLeave = function () { window.removeEventListener('resize', rz); enSeq++; micN++; if (rec) { try { rec.abort(); } catch (e) {} rec = null; } };
       nextT.textContent = 'לְתַרְגֵּל'; place();
+      if (mode === 'meet') { if (demo && demo.mode && demo.mode !== 'meet' && demo.mode !== 'self') { mode = 'learn'; cards = false; lay.hidden = true; nextT.textContent = 'לְתַרְגֵּל'; draw(); } else { stepDraw(); if (enHere().d[pg.id]) { skipB = h('button', { class: 'enl-skip', text: 'לְדַלֵּג', on: { click: function () { sfx.tap(); prevShow = null; startPractice(); } } }); wrap.appendChild(skipB); } } } // (a page that was practised before: its first meeting can be skipped)
+      pill.addEventListener('click', function () { if (SR) micParents(null); });
       if (build) { nextB.hidden = true; total = pg.items.length; dotsDraw(); buildStart(); }
       if (demo && demo.mode) later(function () {
         if (cur !== el) return;
@@ -10900,6 +11022,26 @@ var TrollModels = (function () {
         else if (demo.mode === 'practice' && !build) { startPractice(); if (demo.tap) later(function () { hit(demo.tap === 'right' ? askI : (askI + 1) % shown.items.length); }, 500); }
         else if (demo.mode === 'build') { var bs = bw.querySelectorAll('.enp-tile'), k; for (k = 0; k < bs.length; k++) if (bs[k].getAttribute('aria-label') === chunks[0].t) { bs[k].click(); break; } }
         else if (demo.mode === 'fin') { queue = []; finish(); }
+        else if (demo.mode === 'meet') { // &enst=<step>: that step of the first meeting; &entap=right | wrong on a step of two pictures; &mic=ask | on | ok | miss | shut | none; &enpar=1: the panel of the parents
+          var st = +((/[#&]enst=(\d+)/.exec(hash) || [])[1] || 0); while (si < st && si < steps.length - 1) si++; prevShow = null; stepDraw();
+          later(function () { tapCard(); if (mock && mock !== 'ask' && mock !== 'none' && micB && !pAsk) micB.click(); if (/[#&]enpar=1/.test(hash)) micParents(null); }, 500);
+        }
+        else if (demo.mode === 'cards') { startPractice(); later(function () { var n = 0; while (!pAsk && queue.length && n++ < 20) nextAsk(); tapCard(); }, 500); } // the first question of pictures of the practice
+        else if (demo.mode === 'self') { // self-play of a whole page through its real buttons: every third answer is wrong first
+          var moves = 0, asked = 0, tick = function () {
+            if (cur !== el) return; if (fin) { document.title = 'ENDONE ' + pg.id + ' steps=' + steps.length + ' asked=' + asked + ' moves=' + moves; return; }
+            if (++moves > 600) { document.title = 'ENSTUCK ' + pg.id + ' mode=' + mode; return; }
+            var bs, k, want;
+            if (!busy) {
+              if (build) { bs = bw.querySelectorAll('.enp-tile'); for (k = 0; k < bs.length; k++) if (!bs[k].disabled && bs[k].getAttribute('aria-label') === chunks[built].t) { bs[k].click(); break; } }
+              else if (cards && pAsk) { asked++; bs = lay.querySelectorAll('.enl-opt'); want = moves % 3 !== 0; for (k = 0; k < bs.length; k++) if (!/was|yes/.test(bs[k].className) && (bs[k]._o === pAsk) === want) { bs[k].click(); break; } if (k === bs.length) for (k = 0; k < bs.length; k++) if (bs[k]._o === pAsk) bs[k].click(); }
+              else if (mode === 'meet' || mode === 'learn') nextB.click();
+              else if (mode === 'practice' && askI != null) { asked++; hit(moves % 3 ? askI : (askI + 1) % shown.items.length); }
+            }
+            later(tick, 60);
+          }; tick();
+        }
+        function tapCard() { if (!demo.tap || !pAsk) return; var bs = lay.querySelectorAll('.enl-opt'), k; for (k = 0; k < bs.length; k++) if ((bs[k]._o === pAsk) === (demo.tap === 'right')) { bs[k].click(); break; } }
       }, 300);
     });
   }
@@ -11672,6 +11814,10 @@ var TrollModels = (function () {
         mood('curious', firstRound && round.i === 0 ? 'רוֹצָה לִרְאוֹת אֵיךְ פּוֹתְרִים? הַקִּישִׁי עַל הַנּוּרָה 💡' : memo && round.i === 0 ? voice(L.MEMO[memo], 'memo-' + memo) : voice(ASK, 'ask'));
         if (memo && round.i === 0) bubble.setAttribute('data-mem', memo); else bubble.removeAttribute('data-mem');
         helpB.classList.toggle('glow', firstRound);
+        // task "enteach": a first meeting. In the first round ever of a house of English the explanation of an exercise (hear it, see it, its Hebrew)
+        // opens by itself BEFORE its first exercise; afterwards it waits behind the bulb as everywhere. (The rule "no explanation before a
+        // mistake" was made for arithmetic; a child cannot work out an English word.) Self-play and the layout checks: only with &meet=1.
+        if (firstRound && t.sub === 'eng' && round.i === 0 && q.ex && q.ex.steps && q.ex.steps.length && (!sandbox || /[#&]meet=1/.test(hash))) later(function () { if (cur === el && round.current() === q && !round.solved && !ovl) openExplain(q); }, 700);
         var BOX = '<span class="box">?</span>';
         var body = q.fmt === 'pairs' ? '' : q.fmt === 'array' ? q.a + ' × ' + q.b : frx(q.text).replace('□', BOX).replace('◯', BOX);
         var card = h('div', { class: 'qcard' + (q.rtl || q.fmt === 'pairs' ? ' txt' : q.text.length > 13 ? ' med' : ''), dir: q.rtl ? 'rtl' : 'ltr' });

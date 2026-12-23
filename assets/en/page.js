@@ -118,7 +118,7 @@ var EnPage = (function () {
   function wrap(W, H, inner) { return '<svg class="enp-art" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" direction="ltr">' + inner + '</svg>'; }
   // a page of relations: the things (of) stand on the floor or hang on the wall, the objects take their places by them
   function whereLay(items, L) {
-    var wd = L.x1 - L.x0, zh = L.zb - L.z0, u = Math.min(wd * .225, zh * .34), F = {}, floor = [], wall = [], P = [], i;
+    var wd = L.x1 - L.x0, zh = L.zb - L.z0, u = L.u || Math.min(wd * .225, zh * .34), F = {}, floor = [], wall = [], P = [], i;
     items.forEach(function (q) { if (!F[q.of]) { F[q.of] = 1; ((K.meta(q.of) || {}).wall ? wall : floor).push(q.of); } });
     if (floor.length > 2) u = Math.min(u, wd * (floor.length > 3 ? .13 : .17));
     wall.forEach(function (f, j) { F[f] = { x: L.x0 + wd * (wall.length > 1 ? [.26, .74][j] : floor.length ? .27 : .5), y: L.land || zh < 230 ? L.z0 + zh * .46 : Math.max(L.z0 + u * 1.2, L.zb - 4 - u * 2.5), k: u * (K.meta(f).w || 1.5) / 100 }; });
@@ -130,19 +130,31 @@ var EnPage = (function () {
   function relObj(q, p, fq, i) {
     var ob = K.OBJ[q.of];
     if (q.rel === 'behind') return '';
-    if (q.rel === 'in' && ob.front) return K.use(q.obj, p.x, p.y, p.s) + '<g transform="translate(' + n1(fq.x - 50 * fq.k) + ' ' + n1(fq.y - 92 * fq.k) + ') scale(' + n1(fq.k * 100) / 100 + ')">' + ob.front() + '</g>';
-    if (q.rel === 'in') { var id = 'enpc' + (++CLIPN); return '<clipPath id="' + id + '"><rect x="' + n1(p.x - p.s) + '" y="' + n1(p.y - p.s * 1.2) + '" width="' + n1(p.s * 2) + '" height="' + n1(p.s * 1.2 - p.s * .1) + '"/></clipPath><g clip-path="url(#' + id + ')">' + K.use(q.obj, p.x, p.y + p.s * .34, p.s) + '</g>'; }
-    return K.use(q.obj, p.x, p.y, p.s);
+    if (q.rel === 'in' && ob.front) return mv(K.use(q.obj, p.x, p.y, p.s)) + '<g transform="translate(' + n1(fq.x - 50 * fq.k) + ' ' + n1(fq.y - 92 * fq.k) + ') scale(' + n1(fq.k * 100) / 100 + ')">' + ob.front() + '</g>';
+    if (q.rel === 'in') { var id = 'enpc' + (++CLIPN); return '<clipPath id="' + id + '"><rect x="' + n1(p.x - p.s) + '" y="' + n1(p.y - p.s * 1.2) + '" width="' + n1(p.s * 2) + '" height="' + n1(p.s * 1.2 - p.s * .1) + '"/></clipPath><g clip-path="url(#' + id + ')">' + mv(K.use(q.obj, p.x, p.y + p.s * .34, p.s)) + '</g>'; }
+    return mv(K.use(q.obj, p.x, p.y, p.s));
   }
+  function mv(s) { return '<g class="enp-mv">' + s + '</g>'; } // the thing that changes its place from one picture of a lesson to the next
   // the picture of one sentence of a building page: one item of a say page or of a where page, big, in the middle
   function single(q, L, done) {
     var cx = (L.x0 + L.x1) / 2, zh = L.zb - L.z0, s = '';
     if (q.rel) { var w = whereLay([q], L), a = w.F[q.of], ob = K.OBJ[q.of], p = w.P[0]; a.x = cx - (p.x - a.x) / 2; w = { F: w.F, P: [{ x: a.x + (anchor(q.of, q.rel)[0] - 50) * a.k, y: p.y, s: p.s }] }; p = w.P[0];
       var thing = ob.back ? '<g transform="translate(' + n1(a.x - 50 * a.k) + ' ' + n1(a.y - 92 * a.k) + ') scale(' + n1(a.k * 100) / 100 + ')">' + ob.back() + ob.front() + '</g>' : K.use(q.of, a.x, a.y, a.k * 100);
-      s = (q.rel === 'behind' ? K.use(q.obj, p.x, p.y, p.s) : '') + thing + relObj(q, p, a, 0);
-    } else { var sz = Math.min(zh * .8, (L.x1 - L.x0) * .5, 170), y = L.zb - 4; s = spot(cx, y, sz, done ? '#3ec46d' : '#ffffff') + drawItem(q, cx, y, sz) + (q.mark ? sign(q.mark === 'like' ? 'heart' : q.mark === 'yes' ? 'check' : 'no', cx - sz * .5, y - sz * .8, 1.7) : ''); }
+      s = (q.rel === 'behind' ? mv(K.use(q.obj, p.x, p.y, p.s)) : '') + thing + relObj(q, p, a, 0); single.at = [p.x, p.y];
+    } else { single.at = null; var sz = L.big ? Math.min(zh * (q.k < 1 ? 1.3 : q.k > 1 ? .78 : .92), (L.x1 - L.x0) * (q.n > 1 ? .94 : q.hold ? .8 : .7)) * (q.n > 3 ? 1.25 : 1) : Math.min(zh * .8, (L.x1 - L.x0) * .5, 170), y = L.zb - 4; s = spot(cx, y, sz, done ? '#3ec46d' : '#ffffff') + drawItem(q, cx, y, sz) + (q.mark ? sign(q.mark === 'like' ? 'heart' : q.mark === 'yes' ? 'check' : 'no', cx - sz * .5, y - sz * .8, 1.7) : ''); }
     return '<g class="enp-it enp-pic">' + s + '</g>';
   }
+  // ---- task "enteach": one item alone on a card of its own (a picture of a lesson, an answer of a question). The card is drawn in a
+  // box of 300 units across and scaled to w x h px, so a thing has the same place in every card of one size. -> { svg, at: [x, y] | null }
+  var CARD = [['#fff6dc', '#ffe3b0'], ['#e6f6ff', '#cfeaff'], ['#eaf9ee', '#d2f0dc'], ['#f3ecff', '#e2d6ff']];
+  function panel(q, w, h, o) {
+    o = o || {}; var VW = 300, VH = Math.round(300 * h / w), c = CARD[(o.tone || 0) % CARD.length], fl = Math.round(VH * .7), L = { W: VW, H: VH, x0: 0, x1: VW, z0: 14, zb: VH - Math.max(14, VH * .1), land: false, big: 1 }; L.u = Math.min(VW * .34, (L.zb - L.z0) * .44);
+    if (q.rel && (q.rel === 'next' || q.rel === 'behind')) { L.x0 = VW * .1; } // room at the side of the thing
+    var s = '<rect width="' + VW + '" height="' + VH + '" fill="' + c[0] + '"/><rect y="' + fl + '" width="' + VW + '" height="' + (VH - fl) + '" fill="' + c[1] + '"/>' + single(q, L, false).replace('fill="#ffffff" opacity=".5"', 'fill="#ffffff" opacity="0"').replace('stroke="#ffffff" stroke-width="4"', 'stroke="none"');
+    return { svg: '<svg class="enl-pic" viewBox="0 0 ' + VW + ' ' + VH + '" width="' + Math.round(w) + '" height="' + Math.round(h) + '" direction="ltr" preserveAspectRatio="xMidYMid slice">' + s + '</svg>', at: single.at };
+  }
+  // the scene of a page with nothing on it: the lesson and the questions of pictures stand on it as cards
+  function back(pg, W, H, st) { var L = layout(W, H, { top: (st || {}).top }); return wrap(W, H, K.scene(pg.scene, W, H, L, pg.sceneOpt)); }
   // ---- a page of tiles: letters (big 'Aa', a picture under them), syllables and words to read ----
   var TCOL = ['#e8413c', '#1e6fe0', '#2f9a4a', '#8e5cff', '#f07f2e', '#d81b72'];
   function tiles(pg, W, H, L, st, s) {
@@ -206,7 +218,18 @@ var EnPage = (function () {
     '.enp-strip .enp-spk{border:0;cursor:pointer}.enp-w{font-size:20px;font-weight:700;color:#2e2350;background:#e9f7ee;border-radius:10px;padding:4px 7px;display:inline-flex;align-items:center;min-height:36px;box-sizing:border-box}.enp-gap{width:34px;height:36px;border-radius:10px;border:2.4px dashed #b9b2c8;box-sizing:border-box}.enp-dot{font-size:26px;font-weight:700;color:#2e2350}.enp-w.pic{padding:2px;min-height:52px}.enp-w.pic svg{width:48px;height:48px}.enp-gap.pic{width:52px;height:52px}' +
     '.enp-pool{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;direction:ltr;min-height:116px;align-content:flex-start;background:rgba(236,231,250,.94);border-radius:18px;padding:6px 8px 10px;box-sizing:border-box;box-shadow:0 4px 0 rgba(46,35,80,.12)}.enp-pool.pic{min-height:92px}.enp-tile.pic{width:72px;height:72px;padding:0;border-radius:16px}.enp-tile{min-height:48px;min-width:48px;padding:0 13px;border-radius:14px;border:0;background:#fff;color:#2e2350;font:inherit;font-size:20px;font-weight:700;box-shadow:0 4px 0 #b9b2c8;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}.enp-tile.no{animation:enpno .45s}.enp-tile[disabled]{visibility:hidden}' +
     '.enp.land .enp-btn{left:auto;right:12px;transform:none;bottom:10px;height:48px;font-size:18px;padding:0 20px}.enp.land .enp-ask{left:auto;right:8px;margin:0;max-width:176px;min-height:52px;padding:4px 12px 4px 4px}.enp.land .enp-spk{width:42px;height:42px}.enp.land .enp-strip .enp-spk{width:48px;height:48px}.enp.land .enp-q{font-size:17px}.enp.land .enp-top{right:auto;gap:10px}.enp.land .enp-pool{min-height:0}' +
+    '.enl{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;direction:rtl}.enl-card{position:relative;border-radius:22px;overflow:hidden;background:#fff;box-shadow:0 6px 0 rgba(46,35,80,.2),0 0 0 4px #fff;flex:none;line-height:0}.enl-pic{display:block}' +
+    '.enl-card.in .enp-pic{animation:enppop .4s}.enl-card.go .enp-mv{animation:enlmv .7s cubic-bezier(.3,1.3,.5,1)}@keyframes enlmv{from{transform:translate(var(--dx,0px),var(--dy,0px))}}' +
+    '.enl-cap{display:flex;align-items:center;justify-content:center;gap:10px;max-width:100%;flex:none;direction:ltr}.enl-cap .enp-spk{border:0;cursor:pointer}.enl-txt{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;background:rgba(255,255,255,.97);border-radius:18px;padding:6px 14px;box-shadow:0 4px 0 rgba(46,35,80,.16)}' +
+    '.enl-say{font-size:20px;line-height:1.15;font-weight:700;color:#2e2350;direction:ltr;text-align:center}.enl-say b{color:#d81b72}.enl-gl{display:flex;align-items:center;gap:8px;font-size:22px;line-height:1.2;font-weight:700;color:#2e2350;direction:ltr;white-space:nowrap}.enl-gl b{color:#d81b72}.enl-gl i{font-style:normal;color:#8d84a6}.enl-gl span{direction:rtl}' +
+    '.enl-mic{width:50px;height:50px;border-radius:50%;border:0;background:#fff;box-shadow:0 4px 0 #b9b2c8;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer;position:relative}.enl-mic.on{background:#ffcc3d;box-shadow:0 4px 0 #d9a016;animation:enppulse 1.2s ease-in-out infinite}.enl-mic.ask:after{content:"";position:absolute;right:-2px;top:-2px;width:16px;height:16px;border-radius:50%;background:#1e6fe0;border:2px solid #fff}' +
+    '.enl-fb{position:absolute;left:50%;transform:translateX(-50%);max-width:calc(100% - 16px);background:#2e2350;color:#fff;border-radius:16px;padding:8px 14px;font-size:17px;line-height:1.25;font-weight:700;text-align:center;box-shadow:0 4px 0 rgba(26,18,56,.35);z-index:3;white-space:nowrap}.enl-fb.ok{background:#2f9a4a}.enl-fb bdi{color:#ffd23f}' +
+    '.enl-grid{display:grid;gap:10px;justify-content:center;align-content:center}.enl-opt{position:relative;padding:0;border:0;border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 5px 0 rgba(46,35,80,.22),0 0 0 4px #fff;cursor:pointer;line-height:0;font:inherit}.enl-opt.no{animation:enpno .45s}.enl-opt.was{box-shadow:0 2px 0 rgba(46,35,80,.2),0 0 0 4px #c9c2dc;transform:translateY(3px)}.enl-opt.was .enl-pic{opacity:.6}.enl-opt.yes{box-shadow:0 5px 0 #23803b,0 0 0 5px #3ec46d;animation:enpyes .6s}' +
+    '.enl-chip{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);background:#2e2350;color:#fff;border-radius:999px;padding:4px 12px;font-size:17px;line-height:1.3;font-weight:700;white-space:nowrap;display:flex;gap:6px;align-items:center;direction:ltr}.enl-opt.yes .enl-chip{background:#2f9a4a}.enl-chip span{direction:rtl}.enl-chip svg{width:16px;height:16px}' +
+    '.enl-skip{position:absolute;right:12px;bottom:16px;height:48px;padding:0 16px;border-radius:999px;border:0;background:rgba(255,255,255,.96);color:#2e2350;font:inherit;font-size:16px;font-weight:700;box-shadow:0 3px 0 rgba(46,35,80,.18);cursor:pointer}.enp.land .enl-skip{right:auto;left:12px;bottom:10px}' +
+    '.enmicb{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}.enmicb .btn{min-height:52px;font-size:18px;padding:8px 22px}.btn.enmicn{background:#fff;color:#5b4a3a;box-shadow:0 4px 0 rgba(0,0,0,.2);text-shadow:none}.enp-pill{cursor:default}' +
+    '@media (prefers-reduced-motion:reduce){.enl-card .enp-pic,.enl-card .enp-mv,.enl-opt,.enl-mic,' +
     '@media (prefers-reduced-motion:reduce){.enp-it,.enp-tile,.enp-wv,.enp-btn,.enp-rw,.enp-troll,.enp-troll *{animation:none!important}}';
-  return { art: art, render: render, layout: layout, slots: slots, CSS: CSS, SPK: SPK, tileIn: tileIn };
+  return { art: art, panel: panel, back: back, render: render, layout: layout, slots: slots, CSS: CSS, SPK: SPK, tileIn: tileIn };
 })();
 if (typeof module !== 'undefined') module.exports = EnPage;
