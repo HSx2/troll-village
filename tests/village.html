@@ -6,8 +6,10 @@
      the heart button makes that troll the companion (the heart moves, nobody changes place, the camp shows it); the shirt opens the dressing room
      on that troll and its back button returns to the card; a finished round gives the companion one point, a round that raises its level shows
      it on the end screen with a button to the village, the main button stays alone; the points change no prize.
+     Stage 5 (place): the card of a troll has "choose a place"; the open workplaces are offered (lit on the 3D land, a card on the flat village); one tap sends
+     the troll there and that is what is saved; the cross changes nothing; the companion and a village of one troll have no such button. #only=place runs it alone.
      Result in document.title: VILLAGE OK n / VILLAGE FAIL ...
-     Run: msedge --headless --mute-audio --disable-gpu --allow-file-access-from-files --virtual-time-budget=60000 --dump-dom tests/village.html -->
+     Run: msedge --headless --mute-audio --disable-gpu --allow-file-access-from-files --virtual-time-budget=240000 --dump-dom tests/village.html -->
 <style>body{margin:8px;font:13px sans-serif;background:#333;color:#fff}iframe{border:2px solid #000;margin:4px;background:#fff}</style>
 <div id="frames"></div><pre id="out"></pre>
 <script>
@@ -225,8 +227,93 @@ async function list() {
       check(!d.querySelector('.ovl') && !!fo && fo.getAttribute('data-id') === id2 && fr.top >= sc.top - 2 && fr.bottom <= sc.bottom + 2, 'a tap closes the list, the island moves to the troll and it is marked'); } }
   x.f.remove();
 }
+// village centre, stage 5: the child chooses where a troll works. From the card of a troll, "choose a place" offers the workplaces that are open; one tap sends
+// the troll there; the cross changes nothing; the companion is not placed; one troll has nothing to choose. With WebGL this is the 3D land (the workplaces
+// light up, the window shows all of them, a tap on a workplace of the land chooses it); without it, the flat village (a card with the same picture buttons).
+async function place(flat) { // flat: the flat village is asked for (&flat=1), as on a device without WebGL
+  var x = await frame('demo&s=village&vn=12&m3soft=1&hour=10&vcard=5' + (flat ? '&flat=1' : '')), d = x.d, w = x.w, i, J = function () { return JSON.parse(x.tv.vjobs()); };
+  for (i = 0; i < 160 && !d.querySelector('.v3w.v3on') && (i < 40 || d.querySelector('.v3w')); i++) await wait(250);
+  var is3 = !!d.querySelector('.v3w.v3on'), v = is3 ? w.__v3 : null, view = d.querySelector('.v3w');
+  notes.push(is3 ? 'placing a troll was checked on the 3D land' : flat ? 'and on the flat village' : 'no WebGL: placing a troll was checked on the flat village only'); if (flat) check(!is3, 'the flat village was asked for and is the one that is shown');
+  function pbox() { return is3 ? d.querySelector('.v3w.pick') : d.querySelector('.ovl .vpks'); }
+  async function openPick(id) { x.tv.vopen(id); await wait(200); var b = d.querySelector('.ovl .vlcard .vplace'); if (b) b.click(); await wait(400); if (v) v.sim(3); return pbox(); }
+  await until(function () { return !!d.querySelector('.ovl .vlcard[data-id]'); }, 8000); await settle(x);
+  var c = d.querySelector('.ovl .vlcard'), id = c ? +c.getAttribute('data-id') : 0, j0 = J(), pb = c && c.querySelector('.vplace'), db = c && c.querySelector('.vdress'), row = c && c.querySelector('.v3job');
+  check(!!pb && !!db && tappable(x, pb) && tappable(x, db) && !!pb.querySelector('svg.ic-pin') && /\S/.test(pb.textContent) && pb.getBoundingClientRect().height >= 51.5 && pb.getBoundingClientRect().width >= 100 && pb.scrollWidth <= pb.clientWidth + 1, 'the card of a troll has "choose a place": a whole button with a picture and a word, beside the shirt');
+  check(!!row && !!row.querySelector('img') && /\S/.test(row.textContent), 'the card says where the troll works, with the picture of the place');
+  check(j0.saved === null && j0.open === 6 && id !== j0.bud, 'nothing is saved before a choice; 12 trolls have 6 open workplaces');
+  var k0 = j0.now[id], k1 = (k0 + 2) % 6, k2 = (k0 + 3) % 6;
+  pb.click(); await wait(400); if (v) v.sim(3);
+  var box = pbox(), ts = box ? [].slice.call(box.querySelectorAll('.vpk')) : [];
+  check(!!box && ts.length === 6 && ts.every(function (b, n) { var r = b.getBoundingClientRect(); return +b.getAttribute('data-k') === n && tappable(x, b) && r.width >= 47.5 && r.height >= 47.5 && !!b.getAttribute('aria-label') && !!b.querySelector('img'); }), '"choose a place" offers the 6 open workplaces and only them, each a picture button in touch size with a name (' + ts.length + ')');
+  if (!box) { x.f.remove(); return; }
+  await until(function () { return ts.every(function (b) { var im = b.querySelector('img'); return im.complete && im.naturalWidth > 0; }); }, 6000);
+  check(ts.every(function (b) { var im = b.querySelector('img'); return im.complete && im.naturalWidth > 0 && im.getBoundingClientRect().width >= 36; }), 'every button shows the picture of its workplace');
+  var srcOf = ts.map(function (b) { return b.querySelector('img').src; }), cur = box.querySelectorAll('.vpk.cur');
+  check(cur.length === 1 && +cur[0].getAttribute('data-k') === k0 && !!cur[0].querySelector('.vpkme svg') && cur[0].getAttribute('aria-pressed') === 'true', 'the place the troll is at carries its face');
+  var hd = box.querySelector('.vpkh'), cross = hd && hd.querySelector('.vpkx');
+  check(!!hd && !!hd.querySelector('.vpkf svg') && /[\u05d0-\u05ea]/.test(hd.querySelector('.vpkn').textContent) && /[\u05b0-\u05c7]/.test(hd.querySelector('.vpkn').textContent) && !!cross && tappable(x, cross) && cross.getBoundingClientRect().width >= 47.5, 'the heading shows the troll and says what is chosen (vocalised), with a cross in touch size');
+  check(d.documentElement.scrollHeight <= x.f.height + 1 && d.documentElement.scrollWidth <= x.f.width + 1, 'the page does not scroll while a place is chosen');
+  if (is3) {
+    var tray = box.querySelector('.v3pkt'), l0 = v.life(), top = hd.offsetTop + hd.offsetHeight, bot = tray.offsetTop, W = view.clientWidth;
+    check(!d.querySelector('.ovl') && [].every.call(view.querySelectorAll('.v3o'), function (o) { return !o.offsetWidth; }), 'the card and the other buttons of the window stepped aside');
+    check(!!l0.pick && l0.pick.join() === '0,1,2,3,4,5', 'the open workplaces are lit on the land, and only they (' + JSON.stringify(l0.pick) + ')');
+    var at = [0, 1, 2, 3, 4, 5].map(function (k) { return v.where({ work: k }).slice(0, 2).map(Math.round); });
+    check(at.every(function (p) { return p[0] > 8 && p[0] < W - 8 && p[1] > top && p[1] < bot; }), 'the window shows every open workplace between the heading and the tray (' + JSON.stringify(at) + ', free ' + top + '..' + bot + ')');
+  }
+  cross.click(); await wait(300); if (v) v.sim(1);
+  check(J().saved === null && !d.querySelector('.vpk') && (is3 ? v.life().pick === null && v.life().mark === id && !d.querySelector('.v3w.pick') : !!d.querySelector('.ovl .vlcard:not(.vpks)') && +d.querySelector('.ovl .vlcard').getAttribute('data-id') === id), 'the cross changes nothing: ' + (is3 ? 'the lights go out and the troll is shown where it is' : 'the card of the troll is back'));
+  // the place it is at: a tap changes nothing either
+  box = await openPick(id); if (box) box.querySelector('.vpk.cur').click(); await wait(300); if (v) v.sim(1);
+  check(!!box && J().saved === null && !d.querySelector('.vpk'), 'a tap on the place it is at changes nothing');
+  // one tap on another workplace
+  box = await openPick(id); if (box) box.querySelector('.vpk[data-k="' + k1 + '"]').click(); await wait(400); if (v) v.sim(3);
+  var j1 = J();
+  check(!!box && !!j1.saved && Object.keys(j1.saved).join() === String(id) && j1.saved[id] === k1 && j1.now[id] === k1, 'one tap on a workplace sends the troll there, and that place is what is saved (' + JSON.stringify(j1.saved) + ')');
+  check(Object.keys(j0.now).every(function (t) { return +t === id || j1.now[t] === j0.now[t]; }) && j1.coins === j0.coins && j1.open === 6 && j1.owned === 12 && j1.bud === j0.bud, 'nobody else moved, nothing was paid, the same workplaces are open');
+  if (is3) {
+    var l1 = v.life(), me = l1.list.filter(function (a) { return a.id === id; })[0], wk = v.where({ work: k1 });
+    check(!d.querySelector('.vpk') && l1.pick === null && l1.mark === id && !!me && (me.kind === 'work' ? me.k === k1 : me.kind === 'guest') && Math.hypot(me.px - wk[0], me.py - wk[1]) < 260, 'the troll stands at its new workplace, marked (' + JSON.stringify(me) + ', the workplace at ' + wk.slice(0, 2).map(Math.round) + ')');
+    x.tv.vopen(id); await wait(200);
+  } else check(!!d.querySelector('.ovl .vlcard:not(.vpks)') && +d.querySelector('.ovl .vlcard').getAttribute('data-id') === id, 'the card of the troll comes back');
+  row = d.querySelector('.ovl .vlcard .v3job'); var lab1 = row ? row.getAttribute('aria-label') : '';
+  check(!!row && row.querySelector('img').src === srcOf[k1] && !!lab1, 'the card of the troll shows the new workplace');
+  if (is3) { // a tap on a workplace of the land itself
+    d.querySelector('.ovl .vlcard .vplace').click(); await wait(400); v.sim(3);
+    var p = v.where({ work: k2 }), q = view.getBoundingClientRect(), ev = function (type) { view.dispatchEvent(new w.PointerEvent(type, { pointerId: 73, clientX: q.left + p[0], clientY: q.top + p[1], bubbles: true, button: 0, isPrimary: true })); };
+    check(!!d.querySelector('.v3w.pick .vpk.cur[data-k="' + k1 + '"]'), 'the next time, the face is on the new place');
+    ev('pointerdown'); ev('pointerup'); await wait(300); v.sim(3);
+    check(J().saved[id] === k2 && J().now[id] === k2 && !d.querySelector('.vpk') && v.life().mark === id, 'a tap on a lit workplace of the land sends the troll there');
+    k1 = k2; x.tv.vopen(id); await wait(200); row = d.querySelector('.ovl .vlcard .v3job'); lab1 = row ? row.getAttribute('aria-label') : '';
+  }
+  // the village that is drawn again (the dressing room and back) keeps the place
+  d.querySelector('.ovl .vdress').click(); await wait(600);
+  var cart = scr(x, 'cart'); if (cart) cart.querySelector('.top .tgroup .icon').click(); await wait(600);
+  if (is3) { for (i = 0; i < 160 && !d.querySelector('.v3w.v3on'); i++) await wait(250); }
+  await until(function () { return !!d.querySelector('.ovl .vlcard .v3job'); }, 8000);
+  row = d.querySelector('.ovl .vlcard .v3job');
+  check(!!cart && !!row && row.getAttribute('aria-label') === lab1 && J().now[id] === k1 && J().saved[id] === k1, 'back from the dressing room the troll is still at the place that was chosen');
+  // the list of every troll shows the workplaces, and the troll under its new one
+  d.querySelector('.ovl .vx').click(); await wait(200);
+  var lb = d.querySelector('.v3all,.vall'); if (lb) lb.click(); await wait(600);
+  var cell = d.querySelector('.ovl .vallg .valc[data-id="' + id + '"]'), fl = d.querySelectorAll('.ovl .vallf button');
+  check(!!cell && !!cell.querySelector('.valj') && cell.querySelector('.valj').src === (is3 ? cell.querySelector('.valj').src : srcOf[k1]) && fl.length >= 3, 'the list of every troll shows the workplace of each, and can be narrowed to one workplace (' + fl.length + ' buttons)');
+  var xb = d.querySelector('.ovl .vx'); if (xb) xb.click(); await wait(200);
+  // the companion lives with the child: it is not placed
+  x.tv.vopen(j0.bud); await wait(200); c = d.querySelector('.ovl .vlcard');
+  check(!!c && +c.getAttribute('data-id') === j0.bud && !!c.querySelector('.vmineb') && !c.querySelector('.vplace') && !!c.querySelector('.vdress'), 'the card of the companion has no "choose a place"');
+  x.f.remove(); if (flat) return;
+  // one troll, one workplace: nothing to choose. Two trolls: two workplaces, and the second troll may choose
+  x = await frame('demo&s=village&vn=1&hour=10&flat=1&vcard=main'); d = x.d; await until(function () { return !!d.querySelector('.ovl .vlcard'); }, 6000);
+  check(!!d.querySelector('.ovl .vlcard') && !d.querySelector('.ovl .vplace') && JSON.parse(x.tv.vjobs()).open === 1, 'one troll: one workplace, and no button');
+  x.f.remove();
+  x = await frame('demo&s=village&vn=2&hour=10&flat=1&vcard=2'); d = x.d; await until(function () { return !!d.querySelector('.ovl .vlcard'); }, 6000);
+  var p2 = d.querySelector('.ovl .vplace'); if (p2) p2.click(); await wait(300);
+  check(!!p2 && d.querySelectorAll('.ovl .vpks .vpk').length === 2 && d.querySelectorAll('.ovl .vpks .vpk.cur').length === 1, 'two trolls: two workplaces to choose from');
+  x.f.remove();
+}
 (async function () {
-  try { if (/only=list/.test(location.hash)) await list(); else { await door(); await scroll(); await grow(); await zoom(); await list(); } } catch (e) { fails.push('threw: ' + e.message); }
+  try { if (/only=list/.test(location.hash)) await list(); else if (/only=place/.test(location.hash)) { await place(); await place(true); } else { await door(); await scroll(); await grow(); await zoom(); await list(); await place(); await place(true); } } catch (e) { fails.push('threw: ' + e.message); }
   document.title = (fails.length ? 'VILLAGE FAIL ' + fails.join(' | ') : 'VILLAGE OK ' + checks) + (notes.length ? ' [' + notes.join('; ') + ']' : '');
 })();
 </script>
