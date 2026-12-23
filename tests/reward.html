@@ -86,18 +86,18 @@ async function news() {
   a = x.d.querySelector('.ebtns .achb'); var key = a.getAttribute('data-key'); a.click(); await wait(600);
   var js = x.d.querySelector('.screen.jrn:not(.out)'), hot = js ? js.querySelectorAll('.jpage .jhot') : [];
   check(hot.length === 1 && hot[0].getAttribute('data-key') === key && /^h:/.test(key), 'the trophy opens the journal on the page of the new stamp, with a ring around it (' + key + ')');
-  x.d.querySelector('.top .tgroup button:last-child, .top button[aria-label="חֲזָרָה לַכְּפָר"]').click(); await wait(600);
+  x.d.querySelector('.top .tgroup button:last-child, .top button[aria-label="לַמַּחֲנֶה"]').click(); await wait(600);
   x.f.remove();
   // a rescue, and straight to the camp: the journal button counts the postcard; a tap opens the journal on it; back in the camp the count is gone
   x = await frame('demo&s=bossend&hour=10'); await wait(300);
   check(!!x.d.querySelector('.ebtns .dressn') && /^b:/.test((x.d.querySelector('.ebtns .achb') || x.d.body).getAttribute('data-key') || ''), 'a rescue: the rescued troll with a t-shirt, and the trophy with the postcard');
-  x.d.querySelector('.top button[aria-label="חֲזָרָה לַכְּפָר"]').click(); await wait(600);
+  x.d.querySelector('.top button[aria-label="לַמַּחֲנֶה"]').click(); await wait(600);
   var jb = x.d.querySelector('.screen.camp:not(.out) .jrnb'), bd = jb && jb.querySelector('.jbadge');
   check(!!jb && !!jb.querySelector('.ic-trophy') && !!bd && bd.textContent === '1', 'the camp: a trophy on the journal button, with the number 1');
   jb.click(); await wait(600);
   hot = x.d.querySelectorAll('.screen.jrn:not(.out) .jpage .jcard.jhot');
   check(hot.length === 1, 'the journal opens on the new postcard, with a ring around it');
-  x.d.querySelector('.top button[aria-label="חֲזָרָה לַכְּפָר"]').click(); await wait(600);
+  x.d.querySelector('.top button[aria-label="לַמַּחֲנֶה"]').click(); await wait(600);
   jb = x.d.querySelector('.screen.camp:not(.out) .jrnb');
   check(!!jb && !jb.querySelector('.jbadge'), 'after the journal was opened the number is gone');
   jb.click(); await wait(600);

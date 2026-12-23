@@ -38,10 +38,10 @@ function coins(x) { return +x.d.querySelector('.coinchip').getAttribute('data-n'
 
 async function door() { // the camp -> the village -> a card -> my companion -> the dressing room and back -> the camp
   var x = await frame('demo&s=home&vn=12&hour=10'); await wait(400);
-  var b = x.d.querySelector('.camp .folk .vilb'), hEarly = b ? b.getBoundingClientRect().height : 0; await settle(x);
+  var b = x.d.querySelector('.camp .hrow .vilb'), hEarly = b ? b.getBoundingClientRect().height : 0; await settle(x);
   if (b && hEarly < 47.5) notes.push('at 400 ms the door measured ' + hEarly.toFixed(1) + ' px high (the screen was still coming in)');
   var early = b ? (tappable(x, b) ? '' : ' (at 400 ms it was under ' + atMid(x, b) + ')') : ' (at 400 ms there was no door)';
-  await until(function () { b = x.d.querySelector('.camp .folk .vilb'); return !!b && tappable(x, b) && b.getBoundingClientRect().height >= 47.5; });
+  await until(function () { b = x.d.querySelector('.camp .hrow .vilb'); return !!b && tappable(x, b) && b.getBoundingClientRect().height >= 47.5; });
   if (early) notes.push('at 400 ms the door of the camp was not ready yet' + early);
   check(!!b && tappable(x, b) && !!b.querySelector('img') && b.getBoundingClientRect().height >= 47.5, 'the camp has the door to the village, a whole touch target with a picture' + (b ? ', now under ' + atMid(x, b) : ''));
   b.click(); await wait(500);
@@ -138,7 +138,7 @@ async function grow() { // a finished round: one point for the companion; the ro
   check(s.classList.contains('fin') && x.w.getComputedStyle(x.d.querySelector('.ecaps .egrow')).animationName === 'none', 'a tap after one second skips the show, the level-up with it');
   x.f.remove();
   x = await frame('demo&s=end&hatch&news=2&grow=2&hour=10'); await wait(1500);
-  check(!!x.d.querySelector('.ecaps .egrow') && !x.d.querySelector('.growb') && x.d.querySelectorAll('.ebtns .newb').length === 2, 'two picture buttons already: the level-up is a caption only');
+  check(!!x.d.querySelector('.ecaps .egrow') && !x.d.querySelector('.growb') && x.d.querySelectorAll('.ebtns .newb').length === 3, 'the row of picture buttons is full already (dress, the village, the stamp): the level-up is a caption only');
   x.f.remove();
   // the points change no prize: the same round with a companion at level 1 and at level 5
   var a = await frame('demo&s=end&stg=1&stars=2&hour=10'), z = await frame('demo&s=end&stg=1&stars=2&grow=5&hour=10'); await wait(600);
