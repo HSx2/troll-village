@@ -1725,6 +1725,23 @@ t('stage 5, a place for every troll: without a choice every troll stands where i
   const less = JSON.parse(J(s1)); delete less.jobs; less.owned = less.owned.filter(x => x !== id); const again = L.loadState(L.keepAll(J(less), J(s1)));
   assert(again.owned.indexOf(id) >= 0); assert.strictEqual(again.jobs[id], to);
 });
+t('the words of English that come back (en.m) are not lost to the copy of an older page at a sync', () => {
+  const J = JSON.stringify, P = x => JSON.parse(J(x));
+  const s = L.loadState(J(Object.assign(L.newState(), { coins: 40, en: { d: { p1: 2 }, w: { cat: 100005 }, n: 2, m: { cat: 207310, dog: 207332 } } })));
+  assert.deepStrictEqual(P(s.en.m), { cat: 207310, dog: 207332 }, 'the field is loaded');
+  // the older page: its own cleaning drops m, it plays on (coins, more pages) and its copy wins the sync
+  const older = P(s); delete older.en.m; older.en.n = 5; older.en.d.p2 = 1; older.coins = 77;
+  const kept = L.loadState(L.keepAll(J(older), J(s)));
+  assert.deepStrictEqual(P(kept.en.m), { cat: 207310, dog: 207332 }); assert.deepStrictEqual([kept.coins, kept.en.n, kept.en.d.p2, kept.en.w.cat], [77, 5, 1, 100005], 'everything else is the winner\'s');
+  assert.strictEqual(L.keepAll(J(kept), J(s)), null, 'nothing is missing: nothing is written');
+  // a winner that knows the field keeps its own list: a word that was learned and left it does not come back, a new due day is not turned back
+  const newer = P(s); delete newer.en.m.cat; newer.en.m.dog = 207400; assert.strictEqual(L.keepAll(J(newer), J(s)), null);
+  // a winner without any English yet gets the list and nothing invented beside it; a loser without the list changes nothing
+  const none = P(s); delete none.en; const k2 = L.loadState(L.keepAll(J(none), J(s))); assert.deepStrictEqual(P(k2.en), { d: {}, w: {}, n: 0, m: { cat: 207310, dog: 207332 } });
+  assert.strictEqual(L.keepAll(J(s), J(older)), null); assert.strictEqual(L.keepAll(J(older), J(older)), null);
+  // junk in the loser's list never arrives
+  const bad = P(s); bad.en.m = { cat: -1, dog: 'x', ok: 12 }; assert.deepStrictEqual(P(L.loadState(L.keepAll(J(older), J(bad))).en.m), { ok: 12 });
+});
 t('the village: every won house has a plot of its own that never moves; no two plots are close, for a player who won every house of every subject', () => {
   // the whole game: the logic with every subject pack, as the page loads it
   const c2 = { window: { TROLL_PACKS: [] } }; vm.createContext(c2);

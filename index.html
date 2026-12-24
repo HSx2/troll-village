@@ -6677,6 +6677,9 @@ var TrollLogic = (function () {
     gone.forEach(function (id) { if (l.grow && l.grow[id]) { w.grow = Object.assign({}, w.grow); w.grow[id] = l.grow[id]; } });
     if (l.names) Object.keys(l.names).forEach(function (id) { if (!(w.names && w.names[id])) { w.names = Object.assign({}, w.names); w.names[id] = l.names[id]; } }); // a name the child gave is never lost to a copy that does not know it
     if (l.jobs) Object.keys(l.jobs).forEach(function (id) { if (!(w.jobs && w.jobs[id] != null)) { w.jobs = Object.assign({}, w.jobs); w.jobs[id] = l.jobs[id]; } }); // (stage 5) a place the child chose for a troll is never lost to a copy that does not know it; a place that the winner has stays the winner's
+    // (task "enteach") the words of English that come back on a later day (en.m): a page that does not know the field drops ALL of it, so when the winner has none
+    // the list of this copy is kept. A winner that has the field keeps its own (it knows which words were learned and left the list); the rest of en is the winner's.
+    if (l.en && l.en.m && !(w.en && w.en.m)) { w.en = Object.assign({ d: {}, w: {}, n: 0 }, w.en); w.en.m = l.en.m; }
     var out = JSON.stringify(loadState(JSON.stringify(w)));
     return out === had ? null : out;
   }
@@ -13964,7 +13967,7 @@ var TrollModels = (function () {
       var JOBS = L.villageJobs(state), planV = L.villagePlan(N);
       function jobsNow() { var seen = {}; state.owned.forEach(function (id) { seen[JOBS[id]] = 1; }); return Object.keys(seen).map(Number).sort(function (a, b) { return a - b; }); }
       function jobPut(id, k) { var s2 = L.jobSet(state, id, k), nj, f; if (s2 === state) return false; state = s2; save(); nj = L.villageJobs(state); for (f in nj) JOBS[f] = nj[f]; return true; }
-      function wpic(k) { return on3 ? on3.pic(k) : 'assets/work/w' + k + '.png'; }
+      function wpic(k) { return on3 ? on3.pic(k) : 'assets/work/' + HUB_WK[k] + '.png'; }
       function canPlace(id) { return planV.open > 1 && id !== buddyId() && state.owned.indexOf(id) >= 0; }
       function pickSay(id) { return specOf(id).name + ': בּוֹחֲרִים מָקוֹם בַּכְּפָר'; }
       function pickHead(id, onX) { return h('div', { class: 'vpkh', 'data-id': id }, h('span', { class: 'vpkf', 'aria-hidden': 'true', html: A.trollSVG(noPet(specOf(id)), { size: 44 }) }), h('span', { class: 'vpkn' }, h('b', { text: specOf(id).name }), h('span', { text: 'בּוֹחֲרִים מָקוֹם בַּכְּפָר' })),
