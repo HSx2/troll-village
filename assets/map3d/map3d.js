@@ -37,7 +37,9 @@ var TrollMap3D = (function () {
     if (scene) return !!R || plan;
     if (!plan) {
       if (glTried && !R) return false; glTried = true;
-      canvas = document.createElement('canvas'); canvas.className = 'm3c'; canvas.setAttribute('aria-hidden', 'true');
+      // the page asked "is there a real graphics chip?" with a context of exactly these options, on a canvas it hands over (window.TrollGL): that context is used, a second one is not made
+      var pc = window.TrollGL || null, pg; window.TrollGL = null; if (pc) { try { pg = pc.getContext('webgl2') || pc.getContext('webgl'); if (!pg || pg.isContextLost()) pc = null; } catch (e) { pc = null; } }
+      canvas = pc || document.createElement('canvas'); canvas.className = 'm3c'; canvas.setAttribute('aria-hidden', 'true');
       // a browser that would draw WebGL in software (no graphics chip, a blocked driver) says no here, and the flat map stays. A forced step (&q=) takes any WebGL: the headless checks draw in software
       try { R = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, powerPreference: 'low-power', failIfMajorPerformanceCaveat: !forced }); } catch (e) { R = null; }
       if (!R) return false;
