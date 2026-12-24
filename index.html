@@ -12549,7 +12549,7 @@ var TrollModels = (function () {
   }
 
   // ---------- who is playing ----------
-  function enter(id) { if (race) quitRace(); profiles.cur = id; saveProfiles(); refresh(); sfx.pop(); home(); presence.start(); }
+  function enter(id) { if (race) quitRace(); profiles.cur = id; saveProfiles(); refresh(); sfx.pop(); hubWon = []; hubKeep = null; home(); presence.start(); } // (hubWon: a house that another player just won does not rise for this one)
   function gradeRow(curG, pickG) { // four round buttons: the school grade
     var row = h('div', { class: 'grow' });
     [1, 2, 3, 4].forEach(function (g) {
@@ -13755,11 +13755,12 @@ var TrollModels = (function () {
   // the window when the window is at home, and the flat land shows its places as whole targets
   function hubCheck(no) {
     var IW = window.innerWidth, IH = window.innerHeight, win = cur.querySelector('.v3w,.hland'), go = cur.querySelector('.hcardw .hgo'), row = cur.querySelector('.hrow2'), bub = cur.querySelector('.hbub'), flat = cur.classList.contains('hflat');
-    var listOn = vallCheck.call(null, function (w) { if (w !== 'vallbtn' || state.owned.length) no(w); }), pcOn = pcardCheck(no), cardOn = !!document.querySelector('.ovl');
+    var picking3 = !!win && win.classList.contains('pick'); // (a place is being chosen on the 3D land: the button of the list stepped aside with the others)
+    var listOn = vallCheck.call(null, function (w) { if ((w !== 'vallbtn' || state.owned.length) && !(picking3 && w === 'vallbtn')) no(w); }), pcOn = pcardCheck(no), cardOn = !!document.querySelector('.ovl');
     if (!win || !go || !row) { no('hubparts'); return; }
     var pks = document.querySelector('.ovl .vpks'); if (pks) { pickCheck(no, pks); return; } // (stage 5 from the hub) the card "choose a place" of the flat land
     if (win.classList.contains('pick')) { if (!win.classList.contains('v3on') || !win.querySelector('.m3c')) no('v3off'); pickCheck(no, win); return; } // ... and on the 3D land: the heading and the tray over the window
-    if (sandbox && /[#&]vpick=/.test(hash) && state.owned.length > 2) no('hubnopick');
+    if (sandbox && /[#&]vpick=/.test(hash) && !/[#&]vput=/.test(hash) && state.owned.length > 2) no('hubnopick'); // (&vput: the place was chosen already, the card of the troll is back)
     // stage 4: the moment of a new house. Its shield covers the window (one tap ends it), and its caption is whole inside the window and cuts no word
     var sk = cur.querySelector('.hwin .hskip'), hw = cur.querySelector('.hwin').getBoundingClientRect();
     if (sandbox && /[#&]hrise=2/.test(hash) && !sk) no('hubnorise');
@@ -13767,7 +13768,8 @@ var TrollModels = (function () {
       if (sr.left > hw.left + 1 || sr.right < hw.right - 1 || sr.top > hw.top + 1 || sr.bottom < hw.bottom - 1) no('hubskip');
       if (cr0.left < hw.left - 1 || cr0.right > hw.right + 1 || cr0.top < hw.top - 1 || cr0.bottom > hw.bottom + 1 || cr0.height < 44) no('hubnewcap');
       [].forEach.call(cp.querySelectorAll('b,small'), function (x) { if (x.scrollWidth > x.clientWidth + 1) no('hubnewcut'); });
-      if (flat && (!win.querySelector('.hlh.hrise.up') || win.querySelector('.hlh.hrise.up').getBoundingClientRect().bottom > hw.bottom + 1)) no('hubrisehouse'); }
+      if (flat && tv.grow && tv.grow.state === 'hold0' && (!win.querySelector('.hlh.hrise') || win.querySelector('.hlh.hrise.up'))) no('hubrisewait'); // (before it rises: the plot is there, in mist)
+      if (flat && !(tv.grow && tv.grow.state === 'hold0') && (!win.querySelector('.hlh.hrise.up') || win.querySelector('.hlh.hrise.up').getBoundingClientRect().bottom > hw.bottom + 1)) no('hubrisehouse'); }
     var wr = win.getBoundingClientRect(), side = IW >= 900 || IH <= 520;
     if (wr.height < (side ? 200 : 240) || wr.width < Math.min(IW, 300) - 2 || wr.left < -1 || wr.right > IW + 1 || wr.bottom > IH + 1) no('hubwin');
     if (!flat && (!win.classList.contains('v3on') || !win.querySelector('.m3c'))) no('v3off');
