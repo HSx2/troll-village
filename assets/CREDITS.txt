@@ -9,7 +9,8 @@ Music and sound effects of the game (snd/troll/*.mp3): original works of the own
   the village, road.mp3 the maps, night.mp3 the camp at night, shop.mp3, race.mp3, play.mp3 for a round of exercises, which the game does not play today) and the
   effects (tap, pop, whoosh, giggle, wrong, right_0 to right_6, star_0 to star_9, hatch, win, levelup, item). Composed as one score (one motif, the key of C) and
   computed by the programs of tools/sound/ (Python with numpy; encoded to MP3 by ffmpeg): the instruments are synthesised from numbers (struck bars as sums of
-  decaying partials, plucked strings by the Karplus-Strong method, filtered noise for the light percussion, a computed room). No recording, no sample, no loop and no
+  decaying partials, plucked strings by the Karplus-Strong method, filtered noise for the light percussion of the tunes, a computed room). Every effect is
+  notes of those instruments (nothing imitates a real thing, nothing is a noise). No recording, no sample, no loop and no
   melody from outside. The same command makes the same files again. This is what the game plays (the word OWN in the sound block of index.html).
 The sound set of before, kept in the folder but not played unless OWN is set to false (or the address ends with #snd=old), still needs its credit while the files are here:
   Music (snd/carefree.mp3, snd/wholesome.mp3, snd/easylemon.mp3, snd/race.mp3): "Carefree", "Wholesome", "Easy Lemon", "Monkeys Spinning Monkeys" by Kevin MacLeod (incompetech.com)

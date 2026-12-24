@@ -227,6 +227,36 @@ def loop_check(x, label):
 
 
 # ---------- pictures ----------
+def tonality(mono, lo=150.0, hi=8000.0):
+    """Is this a note or a noise? Three numbers, from frames of 93 ms (weighted by their energy):
+    tonal: the share of the energy between lo and hi that stands in narrow lines above the floor of the spectrum. The floor is the
+           median of the power in the 300 Hz around every frequency; what is more than three times the floor counts as a line.
+           A played note is nearly all lines (0.9 and more), air or a hiss is nearly all floor (about 0.1 to 0.3).
+    flat:  spectral flatness between lo and hi (geometric mean / arithmetic mean of the power): near 0 for notes, towards 1 for noise.
+    centroid: where the middle of the energy is, in Hz (how bright the sound is)."""
+    n = 4096
+    if len(mono) < n:
+        mono = np.concatenate((mono, np.zeros(n - len(mono))))
+    frames = np.lib.stride_tricks.sliding_window_view(mono, n)[::n // 2]
+    f = np.fft.rfftfreq(n * 2, 1 / SR)
+    sel = (f >= lo) & (f <= hi)
+    f = f[sel]
+    P = np.concatenate([np.abs(np.fft.rfft(frames[i:i + 256] * np.hanning(n), n * 2, axis=1)[:, sel]) ** 2 for i in range(0, len(frames), 256)])
+    e = P.sum(axis=1)
+    keep = e > e.max() * 1e-3  # (frames 30 dB under the loudest one are the tail: they are not what the sound is)
+    P, e = P[keep], e[keep]
+    half = int(150.0 / (f[1] - f[0]))
+    tonal = np.zeros(len(P))
+    for i in range(0, len(P), 128):
+        pad = np.pad(P[i:i + 128], ((0, 0), (half, half)), mode='reflect')
+        floor = np.median(np.lib.stride_tricks.sliding_window_view(pad, 2 * half + 1, axis=1)[:, :, ::3], axis=2)
+        tonal[i:i + 128] = np.maximum(P[i:i + 128] - 3.0 * floor, 0).sum(axis=1) / e[i:i + 128]
+    flat = np.exp(np.mean(np.log(P + 1e-20), axis=1)) / (np.mean(P, axis=1) + 1e-20)
+    cen = (P * f).sum(axis=1) / e
+    w = e / e.sum()
+    return float((tonal * w).sum()), float((flat * w).sum()), float((cen * w).sum())
+
+
 def spectro(ax, mono, t0=0.0, fmax=8000, title=''):
     n, hop = 2048, 256
     w = np.hanning(n)
@@ -284,15 +314,28 @@ def pictures(out, tracks, effects, facts):
 
 
 EAR = [
-    'The files are in tune, in key, not clipped, even in loudness and continuous at the loop point. None of that says the music is good. Only a listener can decide:',
+    'The files are in tune, in key, not clipped, even in loudness and continuous at the loop point, and no effect is a noise. None of that says the music is good, or that it sounds like one band. Only a listener can decide:',
     '',
     '- whether the theme is pleasant, and whether the hop (E E A G) stays in the head or gets on the nerves after twenty minutes;',
-    '- whether the computed instruments sound like friendly toys or like a cheap keyboard (the whistle and the ukulele are the riskiest);',
+    '- whether the computed instruments sound like friendly toys or like a cheap keyboard (the ukulele is the riskiest);',
+    '- whether the effects and the tunes now sound like one band. Every effect is notes of the same instruments in the same room, but "the same character" is heard, not measured. The soft percussion inside the tunes (a shaker, wood blocks, a hand drum) is still there: if it is what sounds like a noise, it is one line per tune to take out;',
+    '- whether a stroke of the ukulele at every change of screen is pleasant or too much (it was air before), and whether the tap is still felt as a tap;',
     '- whether "wrong" feels kind, and whether "right" is still welcome the fiftieth time in a row;',
     '- whether the effects sit well over the music at the volumes of the game (music 0.2, effects 0.3 to 0.6) on the small speaker of a phone;',
     '- whether the breath at the end of every tune sounds like a breath or like a stop. The join itself is measured on the decoded file; how a browser repeats an MP3 was not measured, and a phone may add a short silence there (which is why the join lies in a quiet moment);',
     '- which of the three characters of the main theme (A, B, C) fits the island, and whether exercises should stay silent or get the quiet tune.',
 ]
+
+
+def game_volumes():
+    """How loud the game plays every file of our own set: the numbers of playFile('troll/...', volume) in index.html; a tune plays at 0.2."""
+    import re
+    src = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+    block = src[src.index('var sfxOwn = {'):src.index('var sfx = OWN')]
+    vols = {}
+    for name, vol in re.findall(r"playFile\('troll/([a-z_]+)'(?: \+ [^;]*?\)\))?, ([0-9.]+)\)", block):
+        vols[name] = float(vol)
+    return vols
 
 
 def main(out):
@@ -310,6 +353,7 @@ def main(out):
         b = basics(x)
         I, lra, tp = ebur128(path)
         b.update(name=name, size=os.path.getsize(path), lufs=I, lufs_own=float(S.lufs(x)), lra=lra, tp_ffmpeg=tp)
+        b['tonal'], b['flat'], b['centroid'] = tonality(x.mean(axis=1))
         rows.append(b)
         master = read_wav(os.path.join(BUILD, name + '.wav'))
         lp = loop_check(x, name)
@@ -336,6 +380,9 @@ def main(out):
         audio_f[name] = x
         b = basics(x)
         b.update(name=name, size=os.path.getsize(path), lufs=loud_max(x), lufs_whole=float(S.lufs(x, gated=False)))
+        b['tonal'], b['flat'], b['centroid'] = tonality(x[:, 0])
+        if b['tonal'] < 0.85 or b['flat'] > 0.03:
+            FAILS.append('%s: sounds like a noise, not like a note (tonal share %.2f, flatness %.3f)' % (name, b['tonal'], b['flat']))
         rows.append(b)
         # (a whistled note of the giggle slides onto its pitch: it is looked for in its second half. The strings of a strummed chord
         # sound together with the bars and ring for half a second: they get a window of 120 ms, long enough to tell the notes of the chord apart)
@@ -361,7 +408,18 @@ def main(out):
             else:
                 b.update(lufs=loud_max(x))
             b.update(name=fn[:-4], size=os.path.getsize(path))
+            b['tonal'], b['flat'], b['centroid'] = tonality(x.mean(axis=1))
             old_rows.append(b)
+    first_rows = []  # the first version of our own set (v1.20.0), when a copy of it is kept in build/v1: what the effects were before they became notes
+    V1 = os.path.join(BUILD, 'v1')
+    for name in (fx if os.path.isdir(V1) else []):
+        path = os.path.join(V1, name + '.mp3')
+        if os.path.exists(path):
+            x = decode(path, 1)
+            b = dict(name=name, lufs=loud_max(x), seconds=len(x) / SR)
+            b['tonal'], b['flat'], b['centroid'] = tonality(x[:, 0])
+            first_rows.append(b)
+    vols = game_volumes()
     for b in rows:
         if b['clipped']:
             FAILS.append('%s: %d clipped samples' % (b['name'], b['clipped']))
@@ -407,7 +465,31 @@ def main(out):
           '| effect | written notes | all among C D E G A | found at their pitch | median / worst error |', '|---|---|---|---|---|']
     for k in fxk:
         L.append('| %s | %s | %s | %s | %s |' % (k['name'], k['notes'] or '(no pitch: air)', 'yes' if k['penta'] else 'NO', '%d of %d' % (k['found'], k['total']) if k['total'] else '-', '%.1f / %.1f cents' % (k['med'], k['worst']) if k['found'] else '-'))
-    L += ['', 'Wood blocks, the hand drum and the bass note of a stinger are tuned to C or G but too short or too low to measure this way; they are not counted.', '',
+    L += ['', 'The bass note of a stinger is too low to measure this way; it is not counted.', '',
+          '## A note or a noise, and how an effect sits on a tune', '',
+          '| file | tonal share | flatness | middle of the energy | loudest moment in the game | above the tune |', '|---|---|---|---|---|---|']
+    tune_level = -18.0 + 20 * np.log10(0.2)
+    for b in rows:
+        if 'lra' in b:
+            L.append('| %s | %.2f | %.3f | %.0f Hz | %.1f dB (integrated) | - |' % (b['name'], b['tonal'], b['flat'], b['centroid'], b['lufs'] + 20 * np.log10(0.2)))
+        else:
+            v = vols.get(b['name'], vols.get(b['name'].rstrip('0123456789')))
+            lev = b['lufs'] + 20 * np.log10(v)
+            L.append('| %s | %.2f | %.3f | %.0f Hz | %.1f dB (volume %.2g) | %+.1f dB |' % (b['name'], b['tonal'], b['flat'], b['centroid'], lev, v, lev - tune_level))
+    L += ['', 'Tonal share: how much of the energy between 150 Hz and 8 kHz stands in narrow lines above the floor of the spectrum (frames of 93 ms; the floor is the median of the 300 Hz around every frequency, a line is more than three times the floor). White noise gives 0.12, a single ringing note 1.00. Flatness: geometric mean / arithmetic mean of the power, near 0 for notes, 0.56 for white noise.',
+          'An effect fails under a tonal share of 0.85 or over a flatness of 0.03. A tune has soft percussion in it (a shaker, a drum), so its share is lower than that of an effect; that is the band, not an effect.',
+          'Loudest moment in the game: the loudest 0.1 s of the file (K-weighted) times the volume the game plays it at; a tune is its integrated loudness times 0.2 (%.1f dB). Every effect is made in the room of camp.mp3 (the same impulse response) and with the sends of the tunes.' % tune_level, '']
+    if first_rows:
+        L += ['### The effects before they became notes (the first own set, v1.20.0)', '', '| file | tonal share | flatness | middle of the energy | what it was |', '|---|---|---|---|---|']
+        was = {'tap': 'a wood block and a marimba, no room', 'pop': 'a sliding sine ("bubble"), no room', 'whoosh': 'filtered noise ("air"), no room', 'giggle': 'a whistle that slides, a kalimba',
+               'hatch': 'wood blocks and a shaker ("cracks"), a sliding sine, bells', 'item': 'a hand drum and a wood block ("lid"), bells'}
+        for b in first_rows:
+            L.append('| %s | %.2f | %.3f | %.0f Hz | %s |' % (b['name'], b['tonal'], b['flat'], b['centroid'], was.get(b['name'], 'notes of the marimba, the bells, the kalimba, the ukulele (as now)')))
+        L += ['', 'The meter tells a noise from a note. It cannot tell a wood block, a sliding sine or a whistle from a marimba: those are pitched too. What they were is known from the score that made them, and make.py now refuses an effect that uses anything but the pitched instruments of the tunes.', '']
+    L += ['### The set of before that (third party), for comparison', '', '| file | tonal share | flatness | middle of the energy |', '|---|---|---|---|']
+    for b in old_rows:
+        L.append('| %s | %.2f | %.3f | %.0f Hz |' % (b['name'], b['tonal'], b['flat'], b['centroid']))
+    L += ['',
           '## The set before, for comparison', '', '| file | size | seconds | peak dBFS | loudness | < 300 Hz | 300 Hz - 4 kHz | 4 - 6 kHz | > 6 kHz |', '|---|---|---|---|---|---|---|---|---|']
     for b in old_rows:
         loud = '%.1f LUFS (LRA %.1f)' % (b['lufs'], b['lra']) if 'lra' in b else '%.1f LUFS*' % b['lufs']

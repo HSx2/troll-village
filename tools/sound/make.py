@@ -32,7 +32,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(ROOT, 'assets', 'snd', 'troll')
 BUILD = os.path.join(HERE, 'build')
 MUSIC_LUFS, FX_LUFS, CEILING = -18.0, -12.0, -1.5
-FX_OWN = {'tap': -18.0}  # the tap is heard more than anything else: its file is already soft
+FX_OWN = {'tap': -18.0, 'whoosh': -16.0, 'pop': -14.0}  # what is heard all the time is quieter: every button, every change of screen, every choice
 
 
 def loud_max(x, win=0.1):
@@ -87,9 +87,18 @@ def make_track(name, fn, out_dir):
 
 def make_effect(name):
     fn, args = sfx.EFFECTS[name]
-    m, levels, room = fn(*args)
-    x, facts = m.render(levels, room=room, target=FX_OWN.get(name, FX_LUFS), ceiling=CEILING, loud=lambda z: loud_max(z.mean(axis=1)))
-    mono = x.mean(axis=1)
+    m, levels, room, fade = fn(*args)
+    other = sorted(m.used - set(sfx.ALLOWED))
+    if other:
+        sys.exit('%s: an effect is made of the pitched instruments of the tunes only, not of %s' % (name, ', '.join(other)))
+    k = int(len(next(iter(m.stems.values()))) * fade)
+
+    def closed(z):  # the room rings to the end of the file; the last part of the file fades out, so nothing is cut
+        z = z.copy()
+        z[-k:] *= (0.5 * (1 + np.cos(np.linspace(0, np.pi, k))))[:, None]
+        return z
+    x, facts = m.render(levels, room=room, target=FX_OWN.get(name, FX_LUFS), ceiling=CEILING, loud=lambda z: loud_max(closed(z).mean(axis=1)))
+    mono = closed(x).mean(axis=1)
     write_wav(os.path.join(BUILD, name + '.wav'), mono)
     write_mp3(os.path.join(OUT, name + '.mp3'), mono, 64)
     facts.update(kind='effect', seconds=len(mono) / SR, notes=[(inst, int(p), round(float(t), 4)) for _, inst, p, t, _, _ in m.log if inst != 'pad'])

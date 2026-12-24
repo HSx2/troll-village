@@ -4,14 +4,43 @@
 <!-- Task "own sound": the game plays its own sound set (assets/snd/troll, made by tools/sound/make.py), and the right tune in the right place:
      the camp and the village the theme, a map the tune of the road, the camp at night the lullaby, the shop its own, a round of exercises
      none. Every effect comes from the own set, every file the code names exists and can be played, and #snd=old brings the set of before.
+     Task "one band" (the owner heard two characters, music and foley): with our own set NO file of the set of before is ever asked for,
+     anywhere: every sound file that any code asks for is watched (new Audio, a src that is set, play, and the list of the sound block)
+     on the hub, its "house rises" moment, the village and its "choose a place" mode, the English lesson, a round, its end, the shop, and
+     through whole self-plays with the real buttons (a round, a race, the hub, the village, an English round). No noise is made either:
+     the stand-in of a file that cannot be played is notes too.
      Result in document.title: SOUND OK <checks> or SOUND FAIL <what>. Run in a browser that allows autoplay (the test taps first). -->
 <style>iframe{border:1px solid #000;margin:4px}</style>
 <script>
-var fails = [], n = 0;
+var fails = [], n = 0, seen = 0, lists = [];
 function check(ok, what) { n++; if (!ok) fails.push(what); }
 function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 function load(hash) { return new Promise(function (r) { var f = document.createElement('iframe'); f.width = 390; f.height = 800; f.src = '../index.html#' + hash; (document.body || document.documentElement).appendChild(f); f.onload = function () { setTimeout(function () { r({ f: f, w: f.contentWindow, d: f.contentDocument }); }, 2500); }; }); }
 function tap(x) { x.d.dispatchEvent(new x.w.PointerEvent('pointerdown', { bubbles: true })); }
+// Watches every sound file a page asks for, from before its first script runs to the end: x.urls
+function watch(hash) {
+  return new Promise(function (r) {
+    var f = document.createElement('iframe'), x = { f: f, urls: [] }, on = false; f.width = 390; f.height = 800;
+    function rec(u) { if (!u) return; u = String(u); try { u = new URL(u, f.contentWindow.location.href).href; } catch (e) {} x.urls.push(u); } // (a whole address, so a file is known by its folder)
+    function hook() {
+      var w = f.contentWindow; if (on || !w || !w.HTMLMediaElement || w.location.href === 'about:blank') return;
+      on = true;
+      var P = w.HTMLMediaElement.prototype, d = Object.getOwnPropertyDescriptor(P, 'src'), play0 = P.play, A0 = w.Audio;
+      Object.defineProperty(P, 'src', { get: d.get, set: function (v) { rec(v); d.set.call(this, v); }, configurable: true });
+      P.play = function () { rec(this.currentSrc || this.src); return play0.apply(this, arguments); };
+      w.Audio = function (src) { rec(src); return arguments.length ? new A0(src) : new A0(); }; w.Audio.prototype = A0.prototype;
+    }
+    var iv = setInterval(hook, 1);
+    f.onload = function () { x.early = on; hook(); clearInterval(iv); x.w = f.contentWindow; x.d = f.contentDocument; setTimeout(function () { r(x); }, 2500); };
+    f.src = '../index.html#' + hash; (document.body || document.documentElement).appendChild(f);
+  });
+}
+function heard(x) { // everything the page asked for: what was watched, what the sound block lists, what the browser fetched
+  var all = x.urls.slice(), s = x.w.__tv.snd();
+  s.files.forEach(function (n) { all.push(new URL('assets/snd/' + n + '.mp3', x.w.location.href).href); }); // (the list of the sound block has names; the watch has the whole addresses)
+  try { x.w.performance.getEntriesByType('resource').forEach(function (e) { if (/\.(mp3|ogg|wav|m4a|webm)(\?|$)/.test(e.name)) all.push(e.name); }); } catch (e) {}
+  return all.filter(function (u, j) { return all.indexOf(u) === j; });
+}
 function loads(x, src) { return new Promise(function (r) { var a = new x.w.Audio(), done = false; function end(ok) { if (!done) { done = true; r(ok); } } a.addEventListener('loadedmetadata', function () { end(a.duration > 0); }); a.addEventListener('error', function () { end(false); }); a.preload = 'metadata'; a.src = src; }); } // (no timer: under virtual time a timer runs out long before a file is read; a file that never answers leaves the title "running")
 (async function () {
   try {
@@ -30,7 +59,7 @@ function loads(x, src) { return new Promise(function (r) { var a = new x.w.Audio
       var s = x.w.__tv.snd();
       check(s.set === (own ? 'own' : 'old'), S + 'the set is ' + (own ? 'our own' : 'the one of before') + ' (' + s.set + ')');
       check(s.want === SC[i][1], S + 'the place is ' + SC[i][1] + ' (' + s.want + ')');
-      check(SC[i][2] ? s.music === 1 && s.tune.slice(-SC[i][2].length) === SC[i][2] : s.music === 0, S + 'the tune is ' + (SC[i][2] || 'silence') + ' (' + s.music + ' ' + s.tune + ')');
+      check(SC[i][2] ? s.music === 1 && s.tune.replace(/\?\d+$/, '').slice(-SC[i][2].length) === SC[i][2] : s.music === 0, S + 'the tune is ' + (SC[i][2] || 'silence') + ' (' + s.music + ' ' + s.tune + ')');
       if (i === 0 || i === 7) { // every effect of the set: which file it plays, and that the file is there
         var asked = [], play0 = x.w.HTMLMediaElement.prototype.play;
         x.w.HTMLMediaElement.prototype.play = function () { asked.push(this.src); return play0.apply(this, arguments); };
@@ -47,10 +76,42 @@ function loads(x, src) { return new Promise(function (r) { var a = new x.w.Audio
         for (k = 0; k < uniq.length; k++) check(await loads(x, uniq[k]), S + 'the file can be played: ' + uniq[k].split('/assets/')[1]);
         var tunes = own ? ['troll/camp', 'troll/road', 'troll/night', 'troll/play', 'troll/shop', 'troll/race'] : ['carefree', 'wholesome', 'easylemon', 'race'];
         for (k = 0; k < tunes.length; k++) check(await loads(x, 'assets/snd/' + tunes[k] + '.mp3'), S + 'the tune can be played: ' + tunes[k]);
+        if (own) { // a file that cannot be played: the stand-in is notes, never the noise of the synth of before, and no other file is asked for
+          var f0 = x.w.__tv.snd().files.length; x.w.__tv.fxOff();
+          ['tap', 'pop', 'whoosh', 'giggle', 'wrong', 'hatch', 'win', 'levelup', 'item'].forEach(function (name) { fx[name](); });
+          for (k = 0; k <= 8; k++) fx.correct(k);
+          for (k = 0; k <= 11; k++) fx.star(k);
+          await wait(200);
+          check(x.w.__tv.snd().noise === 0, S + 'the stand-in of our own set makes no noise (' + x.w.__tv.snd().noise + ' bursts)');
+          check(x.w.__tv.snd().files.length === f0, S + 'the stand-in asks for no file');
+        }
       }
       x.f.remove();
     }
+    // One band: with our own set nothing of the set of before is asked for, anywhere. [the screen or the self-play, what it covers]
+    var OLDF = /\/assets\/snd\/[^\/]+\.mp3/, OK = /\/assets\/snd\/troll\/[a-z_0-9]+\.mp3(\?\d+)?$|\/assets\/(envoice|hevoice)\/[^\/]+\.mp3(\?\d+)?$|^data:audio\//;
+    var W = [['demo&s=home&hub=1&home=mid&hour=10', 'the hub'], ['demo&s=home&hub=1&home=mid&hour=10&vback=1&hrise=1', 'the hub: a house rises'], ['demo&s=home&hub=1&home=mid&hour=10&vback=1&hrise=3&hwake=1', 'the hub: the third rise, a troll wakes'],
+      ['demo&s=home&hub=1&home=mid&hour=10&hnews=2', 'the hub: news'], ['demo&s=village&vn=6&vpick=1&hour=10', 'the village: choose a place'], ['demo&s=village&vn=6&vpick=1&vput=1&hour=10', 'the village: a place is chosen'],
+      ['demo&g=1&s=en&enp=farm&enm=learn', 'English: a page is learnt'], ['demo&g=1&s=en&enp=farm&enm=practice&entap=right', 'English: a right tap'], ['demo&g=1&s=en&enp=farm&enm=practice&entap=wrong', 'English: a wrong tap'], ['demo&g=1&s=en&enp=farm&enm=fin', 'English: a page is finished'],
+      ['demo&s=round&race=1', 'a round inside a race'], ['demo&s=end&t=add', 'the end of a round'], ['demo&s=dress&hour=10', 'the shop'],
+      ['auto&g=2&t=mix', 'self-play: a whole round'], ['auto&g=2&t=mix&race=1', 'self-play: a whole race'], ['auto&g=2&tap=1&hub=1', 'self-play: the hub, by taps'], ['auto&g=2&vil=1&vn=3&hub=1', 'self-play: the village from the hub'],
+      ['auto&g=1&t=eng1listen&l=2&st=1', 'self-play: an English round'], ['auto&g=1&tap=1', 'self-play: grade 1 by taps']];
+    for (i = 0; i < W.length; i++) {
+      var y = await watch(W[i][0]), T = W[i][1] + ': ', auto = /^auto/.test(W[i][0]), q;
+      check(y.early && !!y.w.__tv && y.w.__tv.snd().set === 'own', T + 'the page is watched from its start and plays our own set');
+      tap(y);
+      if (auto) { for (q = 0; q < 400 && !/^DONE/.test(y.d.title); q++) await wait(500); check(/^DONE/.test(y.d.title), T + 'the self-play ended (' + y.d.title.slice(0, 60) + ')'); }
+      else await wait(2500);
+      var H = heard(y), bad = H.filter(function (u) { return OLDF.test(u) && !/\/snd\/troll\//.test(u); }), odd = H.filter(function (u) { return !OK.test(u); });
+      check(!bad.length, T + 'NO file of the set of before is asked for (' + bad.join(' ') + ')');
+      check(!odd.length, T + 'every sound file is of our own set or a voice (' + odd.join(' ') + ')');
+      check(y.w.__tv.snd().noise === 0, T + 'no noise is made (' + y.w.__tv.snd().noise + ' bursts)');
+      if (auto) check(H.some(function (u) { return /\/snd\/troll\//.test(u); }), T + 'sound was really asked for (' + H.length + ' files)');
+      seen += H.length; lists.push(W[i][1] + ' = ' + H.map(function (u) { return u.replace(/^.*\/assets\//, '').replace(/\?\d+$/, '').replace(/^(envoice|hevoice)\/.*$/, '$1/*'); }).filter(function (u, j, a) { return a.indexOf(u) === j; }).sort().join(' ')); y.f.remove();
+    }
+    check(seen > 60, 'the watch saw the sound files of the game (' + seen + ')');
   } catch (e) { fails.push('error: ' + (e && e.stack || e)); }
   document.title = 'SOUND ' + (fails.length ? 'FAIL ' + fails.join(' | ') : 'OK ' + n);
+  document.body.appendChild(document.createElement('pre')).textContent = 'HEARD\n' + lists.join('\n') + '\nEND'; // (what every watched screen asked for, for the one who reads the page)
 })();
 </script>
