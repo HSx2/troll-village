@@ -18,7 +18,11 @@ function loads(x, src) { return new Promise(function (r) { var a = new x.w.Audio
     // which tune: [the screen, the place the sound block decides, the file that plays ('' = no tune)]
     var SC = [['demo&s=home&hour=10', 'home', 'troll/camp.mp3'], ['demo&s=home&hour=22', 'night', 'troll/night.mp3'], ['demo&s=subjects&hour=10', 'map', 'troll/road.mp3'],
       ['demo&s=region&t=add&hour=22', 'map', 'troll/road.mp3'], ['demo&s=village&hour=10', 'home', 'troll/camp.mp3'], ['demo&s=dress&hour=10', 'shop', 'troll/shop.mp3'],
-      ['demo&s=round&t=add&l=3&fmt=choice&hour=10', 'play', ''], ['demo&s=home&hour=10&snd=old', 'home', 'snd/carefree.mp3'], ['demo&s=subjects&hour=22&snd=old', 'home', 'snd/carefree.mp3']];
+      ['demo&s=round&t=add&l=3&fmt=choice&hour=10', 'play', ''], ['demo&s=home&hour=10&snd=old', 'home', 'snd/carefree.mp3'], ['demo&s=subjects&hour=22&snd=old', 'home', 'snd/carefree.mp3'],
+      // the hub (the land of the village as the home screen, the switch on): the land is the home in all its parts, so it plays the theme by day and the lullaby
+      // at night, also when the window stands over a district or the land takes the place of the screen of the subjects; the map of a topic keeps the tune of the road
+      ['demo&s=home&hub=1&home=mid&hour=10', 'home', 'troll/camp.mp3'], ['demo&s=home&hub=1&home=mid&hour=22', 'night', 'troll/night.mp3'], ['demo&s=home&hub=1&home=mid&hsub=geo&hour=10', 'home', 'troll/camp.mp3'],
+      ['demo&s=subjects&hub=1&hour=10', 'home', 'troll/camp.mp3'], ['demo&s=region&t=add&hub=1&hour=10', 'map', 'troll/road.mp3'], ['demo&s=home&hub=1&home=mid&vback=1&hrise=2&hour=10', 'home', 'troll/camp.mp3']];
     for (var i = 0; i < SC.length; i++) {
       var x = await load(SC[i][0]), S = SC[i][0].replace('demo&s=', '') + ': ', own = !/snd=old/.test(SC[i][0]);
       check(typeof x.w.__tv.snd === 'function' && !!x.w.__tv.fx, S + 'the sound block is there');

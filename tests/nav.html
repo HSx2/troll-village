@@ -8,6 +8,7 @@
      4. a round returns to where it was started;
      5. the door of the village on the camp, "to the village" in the dressing room;
      6. the home icon says "camp", the English page has it, leaving a race leaves its exercises.
+     tests/nav.html#hub: the same ways with the switch of the hub on (the land of the village is the home screen; "the camp" below is then the hub).
      Result in document.title: NAV OK n / NAV FAIL ...
      Run: msedge --headless --disable-gpu --allow-file-access-from-files --virtual-time-budget=120000 --dump-dom tests/nav.html -->
 <style>body{margin:8px;font:13px sans-serif;background:#333;color:#fff}iframe{border:2px solid #000;margin:4px;background:#fff}</style>
@@ -19,11 +20,13 @@ function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 function until(fn, max) { var n = 0; return new Promise(function (ok) { (function tick() { var v = null; try { v = fn(); } catch (e) {} if (v || ++n > (max || 80)) ok(v); else setTimeout(tick, 50); })(); }); }
 function frame(hash) {
   return new Promise(function (res) {
-    var f = document.createElement('iframe'); f.width = 390; f.height = 800; f.src = '../index.html#' + hash;
+    var f = document.createElement('iframe'); f.width = 390; f.height = 800; f.src = '../index.html#' + hash + (HUBON ? '&hub=1' : '');
     document.getElementById('frames').appendChild(f);
     (function poll() { var d = f.contentDocument, s = d && d.querySelector('.screen'), tv = f.contentWindow && f.contentWindow.__tv; if (s && tv) res({ f: f, d: d, w: f.contentWindow, tv: tv }); else setTimeout(poll, 20); })();
   });
 }
+var HUBON = /(^|[#&])hub(&|$)/.test(location.hash); // tests/nav.html#hub: the same ways with the land of the village as the home screen (the switch on)
+function home(x) { return HUBON ? scr(x, 'hub') : x.d.querySelector('.screen.camp:not(.out)'); }
 function scr(x, cls) { return x.d.querySelector('.screen' + (cls ? '.' + cls : '') + ':not(.out)'); }
 function q(x, sel) { return x.d.querySelector('.screen:not(.out) ' + sel); }
 function bare(t) { return String(t || '').replace(/[\u0591-\u05c7]/g, ''); } // Hebrew without its niqqud, to compare words
@@ -53,7 +56,7 @@ async function leaving() {
   await tap(x, '.navhome', 300);
   check(!!ask(x) && !!scr(x, 'xr'), 'home in the middle of a round asks too');
   await tap(x, '.ovl .lgo');
-  check(!ask(x) && !!scr(x, 'camp'), '"leave": the camp');
+  check(!ask(x) && !!home(x), '"leave": the camp');
   x.f.remove();
   // the phone's own back
   x = await frame('demo&s=round&t=g2add&l=3'); await wait(500);
@@ -69,11 +72,12 @@ async function leaving() {
   await sysBack(x); await tap(x, '.ovl .lgo');
   check(!!scr(x, 'map'), "the phone's back, then \"leave\": the map of the topic");
   how = await sysBack(x);
-  check(!!scr(x, 'map') && !!x.d.querySelector('.mnode[data-t]'), "the phone's back on the map of a topic: the world map (" + how + ')');
+  if (HUBON) check(!!scr(x, 'hub') && !scr(x, 'map'), "the phone's back on the map of a topic: the land, which is the world map now (" + how + ')');
+  else check(!!scr(x, 'map') && !!x.d.querySelector('.mnode[data-t]'), "the phone's back on the map of a topic: the world map (" + how + ')');
   how = await sysBack(x);
-  check(!!scr(x, 'camp'), "the phone's back on the world map: the camp");
+  check(!!home(x), "the phone's back on the world map: the camp");
   how = await sysBack(x); var how2 = await sysBack(x);
-  check(how === '' && how2 === '' && !!scr(x, 'camp') && x.w.location.href === url, "the phone's back on the camp, twice: nothing happens, the game stays");
+  check(how === '' && how2 === '' && !!home(x) && x.w.location.href === url, "the phone's back on the camp, twice: nothing happens, the game stays");
   x.f.remove();
   // a self-test: asked once an answer was marked
   x = await frame('demo&s=qtest&quiz=mix'); await wait(500);
@@ -142,8 +146,8 @@ async function chips() {
   if (b) { b.click(); await wait(900); }
   c = x.d.querySelector('.ovl .vlcard');
   check(!x.d.getElementById('rankup') && !!scr(x, 'vil') && !!c && c.getAttribute('data-id') === id, 'it closes the celebration and opens the village on that troll');
-  await tap(x, '.ovl .vx', 200); await tap(x, '.navback');
-  check(!!scr(x, 'camp'), 'back: the camp, where the rank came');
+  await tap(x, '.ovl .vx', 200); if (!HUBON) await tap(x, '.navback'); // (with the hub the village IS the screen where the rank came: there is nothing to go back to)
+  check(!!home(x) && (!HUBON || !q(x, '.top .navback')), 'back: the camp, where the rank came');
   x.f.remove();
   // the gold troll: the result of the test is never lost
   x = await frame('demo&g=2&s=xgold'); await wait(600);
@@ -160,27 +164,66 @@ async function chips() {
   x.f.remove();
 }
 
+async function originsHub() { // the same ways when the land of the village is the home screen: its card starts the round, the trolls stand on the land itself
+  var x = await frame('demo&s=home&vn=6&hour=10'); await until(function () { return scr(x, 'hub') && x.tv.hub && x.tv.hub.api; }, 200); await wait(500);
+  var go = q(x, '.hcardw .hgo'); go.click(); await until(function () { return scr(x, 'xr'); }, 120); await wait(300);
+  check(!!scr(x, 'xr'), 'the card of the hub starts a round');
+  await tap(x, '.navback');
+  check(!!home(x), 'back from a round that the hub started: the hub');
+  check(!q(x, '.hrow .vilb') && !q(x, '.top .navback') && !q(x, '.top .navhome') && !!q(x, '.top .who'), 'the hub is the village: no door to it, no back arrow, the chip of the player');
+  await until(function () { return q(x, '.hlm .hltr') || q(x, '.v3w.v3on'); }, 100);
+  var r = q(x, '.hlm .hltr'), was = q(x, '.hlhome .hlbud') ? q(x, '.hlhome .hlbud').getAttribute('aria-label') : null;
+  if (r) { var name = r.getAttribute('aria-label'); r.click(); await wait(900);
+    var c = x.d.querySelector('.ovl .vlcard');
+    check(!!home(x) && !!c && c.getAttribute('aria-label') === name && !!c.querySelector('.vmain') && !!c.querySelector('.vdress'), 'a tap on a troll of the land shows its card: "my companion" and "dress"');
+    await tap(x, '.ovl .vx', 300);
+    check(!!home(x) && !x.d.querySelector('.ovl') && (q(x, '.hlhome .hlbud') ? q(x, '.hlhome .hlbud').getAttribute('aria-label') : null) === was, 'the card closes: the hub, and the companion did not change by itself'); }
+  x.f.remove();
+  x = await frame('demo&s=region&t=g2add'); await wait(800);
+  var mgo = q(x, '.mgo'); mgo.click(); await until(function () { return scr(x, 'xr'); }, 120); await wait(300);
+  check(!!scr(x, 'xr'), 'the map of a topic starts a round');
+  await tap(x, '.navback');
+  check(!!scr(x, 'map') && !x.d.querySelector('.screen:not(.out) .mnode[data-t]'), 'back from a round that the map started: the map of the topic');
+  x.f.remove();
+  // the dressing room: "to the village" on the troll that is dressed, and back through the room to the hub
+  x = await frame('demo&s=home&vn=6&hour=10'); await until(function () { return scr(x, 'hub') && x.tv.hub && x.tv.hub.api; }, 200); await wait(500);
+  await tap(x, '.hdress', 700); await until(function () { return scr(x, 'cart'); }); await wait(300);
+  var tv = q(x, '.cacts .tovil'), nm = q(x, '.cname').textContent; await until(function () { return big(tv); });
+  check(!!tv && big(tv) && /\u05dc\u05db\u05e4\u05e8/.test(bare(tv.textContent)), 'the dressing room has "to the village", a whole touch target');
+  await tap(x, tv, 900);
+  c = x.d.querySelector('.ovl .vlcard');
+  check(!!home(x) && !!c && c.querySelector('.vname').textContent === nm, 'it opens the land on the troll that was being dressed');
+  check(!!q(x, '.top .navback') && big(q(x, '.top .navback')) && !q(x, '.top .who'), 'the land that a waiting screen opened has the back arrow (in the place of the chip of the player)');
+  check(q(x, '.top').scrollWidth <= q(x, '.top').clientWidth + 1 && q(x, '.top').getBoundingClientRect().height < 70, 'and its top bar is still one row');
+  await tap(x, '.ovl .vx', 200); await tap(x, '.navback');
+  check(!!scr(x, 'cart') && q(x, '.cname').textContent === nm, 'back from the land: the dressing room, on that troll');
+  await tap(x, '.navback');
+  check(!!home(x) && !q(x, '.top .navback') && !!q(x, '.top .who'), 'back from the dressing room: the hub, the home screen again (no back arrow)');
+  x.f.remove();
+}
+
 async function origins() {
+  if (HUBON) return originsHub();
   // the big button of the camp -> a round -> back = the camp
   var x = await frame('demo&s=home&vn=6&hour=10'); await wait(800);
-  var go = q(x, '.cgo'); go.click(); await wait(100); if (scr(x, 'camp')) go.click(); await until(function () { return scr(x, 'xr'); }); await wait(300);
+  var go = q(x, '.cgo'); go.click(); await wait(100); if (home(x)) go.click(); await until(function () { return scr(x, 'xr'); }); await wait(300);
   check(!!scr(x, 'xr'), 'the big button of the camp starts a round');
   await tap(x, '.navback');
-  check(!!scr(x, 'camp'), 'back from a round that the camp started: the camp');
+  check(!!home(x), 'back from a round that the camp started: the camp');
   // the door of the village, and a resident
   var door = q(x, '.hrow .vilb'); await until(function () { return big(door); });
   check(!!door && !!door.querySelector('img') && big(door) && /\u05db\u05e4\u05e8/.test(bare(door.textContent)), 'the camp has a door to the village among its buttons, with a picture and its name');
   check(!x.d.querySelector('.folk .vilb'), 'the small tile at the end of the strip is gone');
-  door.click(); await wait(100); if (scr(x, 'camp')) door.click(); await until(function () { return scr(x, 'vil'); }); await wait(400);
+  door.click(); await wait(100); if (home(x)) door.click(); await until(function () { return scr(x, 'vil'); }); await wait(400);
   check(!!scr(x, 'vil') && !x.d.querySelector('.ovl'), 'the door opens the village');
   await tap(x, '.navback');
-  check(!!scr(x, 'camp'), 'back: the camp');
+  check(!!home(x), 'back: the camp');
   var r = q(x, '.folk .rt'), name = r.getAttribute('aria-label'), was = q(x, '.cbud').getAttribute('aria-label');
   r.click(); await wait(900);
   var c = x.d.querySelector('.ovl .vlcard');
   check(!!scr(x, 'vil') && !!c && c.getAttribute('aria-label') === name && !!c.querySelector('.vmain') && !!c.querySelector('.vdress'), 'a tap on a resident shows its card: "my companion" and "dress"');
   await tap(x, '.ovl .vx', 200); await tap(x, '.navback');
-  check(!!scr(x, 'camp') && q(x, '.cbud').getAttribute('aria-label') === was, 'back: the camp, and the companion did not change by itself');
+  check(!!home(x) && q(x, '.cbud').getAttribute('aria-label') === was, 'back: the camp, and the companion did not change by itself');
   x.f.remove();
   // the map of a topic -> a round -> back = that map
   x = await frame('demo&s=region&t=g2add'); await wait(800);
@@ -191,7 +234,7 @@ async function origins() {
   x.f.remove();
   // the dressing room: "to the village" on the troll that is dressed, and back through the room to where it was opened
   x = await frame('demo&s=home&vn=6&hour=10'); await wait(800);
-  var db = q(x, '.hrow .dressb'); db.click(); await wait(100); if (scr(x, 'camp')) db.click(); await until(function () { return scr(x, 'cart'); }); await wait(300);
+  var db = q(x, '.hrow .dressb'); db.click(); await wait(100); if (home(x)) db.click(); await until(function () { return scr(x, 'cart'); }); await wait(300);
   var tv = q(x, '.cacts .tovil'), nm = q(x, '.cname').textContent; await until(function () { return big(tv); });
   check(!!tv && big(tv) && /\u05dc\u05db\u05e4\u05e8/.test(bare(tv.textContent)), 'the dressing room has "to the village", a whole touch target');
   await tap(x, tv, 900);
@@ -200,22 +243,23 @@ async function origins() {
   await tap(x, '.ovl .vx', 200); await tap(x, '.navback');
   check(!!scr(x, 'cart') && q(x, '.cname').textContent === nm, 'back from the village: the dressing room, on that troll');
   await tap(x, '.navback');
-  check(!!scr(x, 'camp'), 'back from the dressing room: the camp, where it was opened');
+  check(!!home(x), 'back from the dressing room: the camp, where it was opened');
   x.f.remove();
 }
 
 async function names() {
   var x = await frame('demo&s=region&t=g2add'); await wait(600);
   var hb = q(x, '.top .navhome');
-  check(!!hb && bare(hb.getAttribute('aria-label')) === '\u05dc\u05de\u05d7\u05e0\u05d4' && /[\u05b0-\u05c7]/.test(hb.getAttribute('aria-label')), 'the home icon is called "to the camp" (vocalised), not "back to the village"');
-  await tap(x, hb); check(!!scr(x, 'camp'), 'and it opens the camp');
+  if (HUBON) check(!!hb && bare(hb.getAttribute('aria-label')) === '\u05d4\u05d1\u05d9\u05ea\u05d4' && /[\u05b0-\u05c7]/.test(hb.getAttribute('aria-label')), 'the home icon is called "home" (vocalised): the camp is not the home screen any more');
+  else check(!!hb && bare(hb.getAttribute('aria-label')) === '\u05dc\u05de\u05d7\u05e0\u05d4' && /[\u05b0-\u05c7]/.test(hb.getAttribute('aria-label')), 'the home icon is called "to the camp" (vocalised), not "back to the village"');
+  await tap(x, hb); check(!!home(x), 'and it opens the camp');
   x.f.remove();
   // the English page has the home icon beside its back arrow
   x = await frame('demo&g=1&s=en&enp=1'); await until(function () { return q(x, '.enp-top .navhome') && q(x, '.enp-top .navhome').getBoundingClientRect().width > 40; }, 200); await wait(300);
   var bk = q(x, '.enp-top .navback'), hm = q(x, '.enp-top .navhome'), pill = q(x, '.enp-top .enp-pill');
   check(!!bk && !!hm && hm.getBoundingClientRect().width >= bk.getBoundingClientRect().width - 0.5 && Math.abs(bk.getBoundingClientRect().top - hm.getBoundingClientRect().top) < 2 && bk.getBoundingClientRect().left - hm.getBoundingClientRect().right >= 4, 'an English page has back and home, side by side' + box(bk) + box(hm));
   check(!!pill && pill.getBoundingClientRect().width > 20 && pill.getBoundingClientRect().right < hm.getBoundingClientRect().left, 'the title of the page is still there, and nothing covers it');
-  await tap(x, hm); check(!!scr(x, 'camp'), 'home on an English page: the camp');
+  await tap(x, hm); check(!!home(x), 'home on an English page: the camp');
   x.f.remove();
   // out of the race is out of its list of exercises
   x = await frame('demo&s=home&race=1&rr=1');
@@ -223,7 +267,7 @@ async function names() {
   check(!!scr(x, 'xrace') && !!x.d.querySelector('#track'), 'a race: its round and its track');
   x.d.querySelector('#track .tx').click(); await wait(300);
   x.d.querySelector('#track .ask .y').click(); await wait(700);
-  check(!x.d.querySelector('#track') && !!scr(x, 'camp') && !scr(x, 'xrace'), 'leaving the race: no track, and the camp, not a leftover round');
+  check(!x.d.querySelector('#track') && !!home(x) && !scr(x, 'xrace'), 'leaving the race: no track, and the camp, not a leftover round');
   x.f.remove();
 }
 

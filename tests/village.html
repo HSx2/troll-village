@@ -14,11 +14,12 @@
 <div id="frames"></div><pre id="out"></pre>
 <script>
 var fails = [], checks = 0, notes = [];
+var HUBON = /(^|[#&])hub(&|$)/.test(location.hash); // tests/village.html#hub: the parts that still hold when the land of the village is the home screen (the switch on)
 function check(ok, what) { checks++; if (!ok) fails.push(what); document.getElementById('out').textContent += (ok ? 'ok   ' : 'FAIL ') + what + '\n'; }
 function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 function frame(hash, w, h) {
   return new Promise(function (res) {
-    var f = document.createElement('iframe'); f.width = w || 390; f.height = h || 800; f.src = '../index.html#' + hash;
+    var f = document.createElement('iframe'); f.width = w || 390; f.height = h || 800; f.src = '../index.html#' + hash + (HUBON ? '&hub=1' : '');
     document.getElementById('frames').appendChild(f);
     (function poll() { var d = f.contentDocument, s = d && d.querySelector('.screen'); if (s && f.contentWindow.__tv) res({ f: f, d: d, w: f.contentWindow, tv: f.contentWindow.__tv }); else setTimeout(poll, 20); })();
   });
@@ -129,7 +130,7 @@ async function grow() { // a finished round: one point for the companion; the ro
   check(!!b && tappable(x, b) && !b.classList.contains('nxt') && x.d.querySelectorAll('.ebtns .nxt').length === 1 && all[0].classList.contains('nxt') && tappable(x, all[0]), 'a button to the village, after the one main button');
   b.click(); await wait(600);
   var v = scr(x, 'vil'), c = x.d.querySelector('.ovl .vlcard');
-  check(!!v && !!c && full(c.querySelector('.vlvl')) === 3 && !!c.querySelector('.vmineb') && !!v.querySelector('.vtr[data-id="' + c.getAttribute('data-id') + '"] .vmine'), 'it opens the village on the card of the companion, with its three stars');
+  check(!!v && !!c && full(c.querySelector('.vlvl')) === 3 && !!c.querySelector('.vmineb') && (HUBON ? !!scr(x, 'hub') : !!v.querySelector('.vtr[data-id="' + c.getAttribute('data-id') + '"] .vmine')), 'it opens the village on the card of the companion, with its three stars');
   check(c.querySelectorAll('.vway .vdot').length === 5 && c.querySelectorAll('.vway .vdot.on').length === 0, 'the meter starts again: five rounds to the next star, none played');
   x.f.remove();
   x = await frame('demo&s=end&stg=1&grow=3&show=1&hour=10');
@@ -159,6 +160,15 @@ async function grow() { // a finished round: one point for the companion; the ro
   c = x.d.querySelector('.ovl .vlcard');
   check(!!c && full(c.querySelector('.vlvl')) === 5 && !!c.querySelector('.vway.vtier .gpl.now[data-n="50"]') && !!c.querySelector('.vway.vtier .gpl.nx[data-n="100"]') && !!c.querySelector('.vbig.vh1') && c.querySelector('.vway').getBoundingClientRect().right <= c.getBoundingClientRect().right + 1 && c.querySelector('.vway').getBoundingClientRect().left >= c.getBoundingClientRect().left - 1, 'its card: five stars, the plate of 50, the way to the plate of 100, and the halo');
   x.f.remove();
+  if (HUBON) { // the land of the hub has no row of every troll and no heart chip: the plate and the halo of a veteran are on its card (the list of all shows the stars)
+    x = await frame('demo&s=village&vn=8&vpts=730.250.120.60.30.20.18.5&flat=1&hour=10'); await until(function () { return x.tv.vopen && x.tv.vjobs; }, 8000); await wait(400);
+    var own = JSON.parse(x.tv.vjobs()), idsH = Object.keys(own.now).map(Number), seenP = [];
+    for (i = 0; i < idsH.length; i++) { x.tv.vopen(idsH[i]); await wait(250); var cd = x.d.querySelector('.ovl .vlcard'), pq = cd && cd.querySelector('.vway.vtier .gpl.now'); seenP.push((pq ? pq.getAttribute('data-n') : 's' + (cd ? full(cd.querySelector('.vlvl')) : '?')) + (cd && cd.querySelector('.vbig.vh2') ? 'G' : cd && cd.querySelector('.vbig.vh1') ? 'S' : '')); var xb0 = x.d.querySelector('.ovl .vx'); if (xb0) xb0.click(); await wait(120); }
+    var want = ['730G', '250G', '120G', '60S', '30', '20', '18', 's2']; // (the same stars, halos and troll without a plate as the row of the village of before shows)
+    check(seenP.slice().sort().join(' ') === want.slice().sort().join(' '), 'the hub: every veteran has its plate on its card, a halo from silver and a stronger one from gold (' + seenP.join(' ') + ')');
+    x.f.remove();
+    return;
+  }
   x = await frame('demo&s=village&vn=8&vpts=730.250.120.60.30.20.18.5&hour=10'); await wait(600);
   var pls = [].map.call(scr(x, 'vil').querySelectorAll('.vtr'), function (t) { var q = t.querySelector('.gpl'); return (q ? q.getAttribute('data-n') + ':' + q.getAttribute('data-t') : 's' + full(t)) + (t.classList.contains('vh2') ? 'G' : t.classList.contains('vh1') ? 'S' : ''); }).join(' ');
   check(pls === '730:10G 250:5G 120:4G 60:3S 30:2 20:1 18:1 s2', 'the village: every veteran with its plate, a halo from silver and a stronger one from gold (' + pls + ')');
@@ -214,11 +224,20 @@ async function list() {
       check(!d.querySelector('.ovl'), 'a tap on a troll closes the list');
       check(!!me && l1.mark === id, 'the troll is out in the village and marked (it rested inside before: ' + !out[id] + ')');
       check(!!me && me.in && Math.abs(me.px - vw.width / 2) < vw.width * 0.3 && me.py > vw.height * 0.15 && me.py < vw.height * 0.85, 'the window went to it: it stands in the middle (' + (me ? me.px + ',' + me.py : '-') + ' of ' + Math.round(vw.width) + 'x' + Math.round(vw.height) + ')');
-      var p = v.where({ troll: id }); if (p) { var ev = function (t) { d.querySelector('.v3w').dispatchEvent(new w.PointerEvent(t, { bubbles: true, pointerId: 7, isPrimary: true, button: 0, clientX: vw.left + p[0], clientY: vw.top + p[1] })); }; ev('pointerdown'); ev('pointerup'); await wait(900); var tc = d.querySelector('.ovl .vlcard'); check(!!tc && +tc.getAttribute('data-id') === id, 'a tap on the marked troll opens its card'); var jb = tc && tc.querySelector('.v3job'); check(!!jb && /search/.test(jb.innerHTML), 'the card has "show me in the village"'); if (jb) { jb.click(); await wait(100); v.sim(1); check(!d.querySelector('.ovl') && v.life().mark === id, '"show me in the village" closes the card and marks the troll'); } }
+      var p = v.where({ troll: id }); if (p) { var ev = function (t) { d.querySelector('.v3w').dispatchEvent(new w.PointerEvent(t, { bubbles: true, pointerId: 7, isPrimary: true, button: 0, clientX: vw.left + p[0], clientY: vw.top + p[1] })); }; ev('pointerdown'); ev('pointerup'); await wait(900); var tc = d.querySelector('.ovl .vlcard'); check(!!tc && +tc.getAttribute('data-id') === id, 'a tap on the marked troll opens its card'); var jb = tc && tc.querySelector('.v3job'); check(!!jb && /search/.test(jb.innerHTML), 'the card has "show me in the village"'); if (jb) { jb.click(); await wait(100); v.sim(1); check(!d.querySelector('.ovl') && v.life().mark === id, '"show me in the village" closes the card and marks the troll' + (d.querySelector('.ovl') ? ' [still open: ' + d.querySelector('.ovl').firstElementChild.className + ']' : v.life().mark !== id ? ' [mark ' + v.life().mark + ', not ' + id + ']' : '')); } }
       v.sim(9); check(v.life().mark == null, 'the mark goes away after a few seconds');
     }
   } else notes.push('no WebGL: the list of the 3D village was not checked');
   x.f.remove();
+  if (HUBON) { // the flat land of the hub: the same button, the same list; a tap closes the list and shows the troll (on the land when it stands there, else its card)
+    x = await frame('demo&s=village&vn=60&vh=mid&flat=1'); d = x.d; for (i = 0; i < 60 && !d.querySelector('.hland .v3all'); i++) await wait(250);
+    var hb = d.querySelector('.hland .v3all'); check(!!hb && !d.querySelector('.v3w.v3on') && hb.offsetHeight >= 47.5 && /60/.test(hb.textContent), 'the flat land of the hub has the same button');
+    if (hb) { hb.click(); await wait(100); var g3 = d.querySelector('.ovl .vallg'); for (i = 0; g3 && i < 40 && +g3.getAttribute('data-drawn') < 60; i++) await wait(100);
+      var c3 = g3 ? [].slice.call(g3.querySelectorAll('.valc')) : []; check(c3.length === 60, 'and the same list of every troll (' + c3.length + ')');
+      if (c3.length) { var id3 = c3[c3.length - 1].getAttribute('data-id'); c3[c3.length - 1].click(); await wait(1200); var oc = d.querySelector('.ovl .vlcard'), ot = d.querySelector('.hlm .hltr[data-id="' + id3 + '"]');
+        check(!d.querySelector('.ovl .vallc') && ((!!oc && oc.getAttribute('data-id') === id3) || (!!ot && tappable(x, ot))), 'a tap closes the list and shows that troll (' + (oc ? 'its card' : ot ? 'on the land' : 'nothing') + ')'); } }
+    x.f.remove(); return;
+  }
   x = await frame('demo&s=village&vn=60&vh=mid&flat=1'); d = x.d; for (i = 0; i < 60 && !d.querySelector('.vall'); i++) await wait(250);
   var fbn = d.querySelector('.vall'); check(!!fbn && !d.querySelector('.v3w') && fbn.offsetHeight >= 48 && /60/.test(fbn.textContent), 'the flat village has the same button');
   if (fbn) { fbn.click(); await wait(100); var g2 = d.querySelector('.ovl .vallg'); for (i = 0; g2 && i < 40 && +g2.getAttribute('data-drawn') < 60; i++) await wait(100);
@@ -313,7 +332,7 @@ async function place(flat) { // flat: the flat village is asked for (&flat=1), a
   x.f.remove();
 }
 (async function () {
-  try { if (/only=list/.test(location.hash)) await list(); else if (/only=place/.test(location.hash)) { await place(); await place(true); } else { await door(); await scroll(); await grow(); await zoom(); await list(); await place(); await place(true); } } catch (e) { fails.push('threw: ' + e.message); }
+  try { var one = (/only=(\w+)/.exec(location.hash) || [])[1]; if (HUBON && one) await ({ grow: grow, zoom: zoom, list: list, place: place })[one](); else if (HUBON) { await grow(); await zoom(); await list(); await place(); await place(true); } else if (/only=list/.test(location.hash)) await list(); else if (/only=place/.test(location.hash)) { await place(); await place(true); } else { await door(); await scroll(); await grow(); await zoom(); await list(); await place(); await place(true); } } catch (e) { fails.push('threw: ' + e.message); }
   document.title = (fails.length ? 'VILLAGE FAIL ' + fails.join(' | ') : 'VILLAGE OK ' + checks) + (notes.length ? ' [' + notes.join('; ') + ']' : '');
 })();
 </script>

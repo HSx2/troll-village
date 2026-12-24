@@ -8,9 +8,9 @@ const { spawn } = require('child_process'), fs = require('fs'), os = require('os
 const root = path.join(__dirname, '..'), EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const quick = process.argv[2] === 'quick', MAX = Math.max(1, Math.floor(+process.env.MAX) || 1);
 const page = 'file:///' + root.replace(/\\/g, '/').replace(/ /g, '%20');
-function run(cmd, args, ms) {
+function run(cmd, args, ms, env) {
   return new Promise(res => {
-    let out = ''; const p = spawn(cmd, args, { cwd: root, stdio: ['ignore', 'pipe', 'ignore'] });
+    let out = ''; const p = spawn(cmd, args, { cwd: root, stdio: ['ignore', 'pipe', 'ignore'], env: env ? Object.assign({}, process.env, env) : process.env });
     const t = setTimeout(() => { try { spawn('taskkill', ['/F', '/T', '/PID', String(p.pid)]); } catch (e) {} res('TIMEOUT'); }, ms);
     p.stdout.on('data', d => out += d);
     p.on('close', () => { clearTimeout(t); res(out); }); p.on('error', e => { clearTimeout(t); res('ERROR ' + e.message); });
@@ -57,6 +57,16 @@ job('mute', /^MUTE OK/, () => edge(page + '/tests/mute.html', 60000));
 // documents that nobody can delete: only `node tests/all.js cloud` (the full run plus this check), or by hand: node tests/run-page.js tests/autolink.html 300
 if (process.argv[2] === 'cloud') job('autolink (real database)', /^AUTOLINK OK/, () => run('node', ['tests/run-page.js', 'tests/autolink.html', '300'], 330000).then(o => o.split('\n')[0]));
 job('village', /^VILLAGE OK/, () => edge(page + '/tests/village.html', 240000)); job('hub', /^HUB OK/, () => edge(page + '/tests/hub.html', 300000)); // task "hub": the land of the village as the home screen, through its real buttons (the flat land; the 3D part: tests/hub.html#gl in a browser that draws) // task "village": the village of the trolls through its real buttons, the levels on the end screens
+// The merged tree with the switch of the hub ON (the land of the village as the home screen; default off): every screen at the phone (and at the laptop in the
+// full run), the ways between the screens, the village parts that still hold, a tap on the card and a round of a place of the land. Then the checks that need the
+// real 3D picture, in a headless browser with software WebGL (tools/shoot3d.js; each takes its turn through tools/edge-slot.sh): the 3D hub through its buttons,
+// and the layout of the 3D screens of the hub (tests/fit3d.js). A machine whose headless browser draws no WebGL reports HUB3D SKIP, which counts as a failure here.
+(quick ? ['360x640&hub=1'] : ['360x640&hub=1', '1366x650&hub=1']).forEach(sz => job('fit ' + sz, /^FIT OK/, () => edge(page + '/tests/fit.html#' + sz, 90000)));
+job('nav (hub on)', /^NAV OK/, () => edge(page + '/tests/nav.html#hub', 200000)); job('village (hub on)', /^VILLAGE OK/, () => edge(page + '/tests/village.html#hub', 240000));
+(quick ? ['auto&g=2&tap=1&hub=1', 'auto&g=2&vil=1&vn=3&hub=1'] : ['auto&g=1&tap=1&hub=1', 'auto&g=2&tap=1&hub=1', 'auto&g=4&tap=1&hub=1', 'auto&g=2&tap=1&home=mid&hub=1', 'auto&g=1&vil=1&vn=1&hub=1', 'auto&g=2&vil=1&vn=3&hub=1', 'auto&g=4&vil=1&vn=3&hub=1'])
+  .forEach(h => job('play ' + h.replace('auto&', ''), /^DONE/, () => edge(page + '/index.html#' + h, 150000).then(t => t.slice(0, 40))));
+job('hub 3D', /^HUB3D OK/, () => run('sh', ['tools/edge-slot.sh', 'node', 'tools/shoot3d.js', '-', '390x800', 'gl', '2000', "(async()=>{for(var i=0;i<1100&&!/^HUB3D/.test(document.title);i++)await new Promise(r=>setTimeout(r,500));return document.title})()"], 620000, { LIMIT: '590000', PAGE: 'tests/hub.html' }).then(o => { const m = /^js "(.*)"\r?$/m.exec(o); return m ? m[1] : 'NO RESULT ' + o.slice(-120).replace(/\s+/g, ' '); }));
+job('fit 3D (hub)', /^FIT3D OK/, () => run('node', ['tests/fit3d.js'].concat(quick ? ['360x640'] : []), 3600000).then(o => o.trim().split('\n').pop()));
 job('map3d', /^MAP3D OK/, () => edge(page + '/tests/map3d.html' + (quick ? '#360x640' : ''), 600000)); // task "map3d": the 3D picture of every trail map puts nothing over a label, a badge, the companion or a button (the geometry only, no WebGL)
 job('walk', /^WALK OK/, () => edge(page + '/tests/walk.html', 200000)); // task "mapwalk": the companion walks on the maps: a tap, the walk, then the round; the second tap; a closed house; leaving in the middle; a race and reduced motion at once
 job('life', /^LIFE OK/, () => edge(page + '/tests/life.html', 200000)); // task "camp life": the companion that lives on the island of the camp (its activities, taps, night, the walk before a screen opens)
