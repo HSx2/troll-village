@@ -10998,7 +10998,7 @@ var TrollModels = (function () {
       var nextT = h('span'), nextB = h('button', { class: 'enp-btn', on: { click: function () { sfx.pop(); onNext(); } } }, nextT);
       nextB.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M12,2 L3,8 L12,14 Z" fill="#fff"/></svg>');
       // (task "nav": the home icon beside the back arrow, as on every other screen)
-      top.appendChild(h('span', { class: 'enp-nav' }, iconBtn('back', 'חֲזָרָה', function () { toMap(idx); }, 'navback'), iconBtn('home', 'לַמַּחֲנֶה', home, 'navhome'))); var pill = h('span', { class: 'enp-pill', text: pg.title }); top.appendChild(dots); top.appendChild(pill);
+      top.appendChild(h('span', { class: 'enp-nav' }, iconBtn('back', 'חֲזָרָה', function () { toMap(idx); }, 'navback'), iconBtn('home', HUB ? 'הַבַּיְתָה' : 'לַמַּחֲנֶה', home, 'navhome'))); var pill = h('span', { class: 'enp-pill', text: pg.title }); top.appendChild(dots); top.appendChild(pill);
       [artH, top, askB, bw, trollEl, nextB].forEach(function (x) { wrap.appendChild(x); }); el.appendChild(wrap);
       // task "enteach": a first meeting before any question (T.lesson: one picture at a time, the word heard, its Hebrew where a picture cannot
       // show it, then a choice between two); the questions of a sentence are pictures that differ in the word of the page (T.options).
@@ -13384,10 +13384,12 @@ var TrollModels = (function () {
   var hubAt = null, HUB_GUIDE = -1; // hubAt: the hub opens on that district (one time): { sub, ch }
   var HUB_WORK = [[-3, 27.9], [9.5, 20.8], [-11, 16.2], [3.5, 7.8], [13.5, 3.2], [-13, -1.3], [4.5, -7.8], [-6.5, -14.3], [15, -16.9], [-11.5, -22.7], [3.5, -26.6], [9.5, -30.5]]; // where the workplaces stand: the numbers of WORK in village3d.js (tests/hub.html compares them)
   var HUB_WK = ['camp', 'garden', 'bakery', 'fountain', 'workshop', 'school', 'market', 'mill', 'light', 'wheel', 'castle', 'rocket']; // assets/work/<name>.png: pictures of the 3D models of the workplaces (tools/work-icons.js)
-  function homeTop() { // the top bar of the home screen: the chip of the player, music and sound, the counters (the coins open the dressing room)
-    var tb = topBar(false), coinc = tb.querySelector('.coinchip');
+  // (back: the hub was opened by a screen that waits for the child, such as the end of a round or the result of a test with its "to the village": the back arrow
+  //  stands where the chip of the player is, and leads back there, so that screen and its buttons are never lost)
+  function homeTop(back) { // the top bar of the home screen: the chip of the player, music and sound, the counters (the coins open the dressing room)
+    var tb = topBar(false, back || null), coinc = tb.querySelector('.coinchip');
     if (coinc && state.owned.length) { coinc.classList.add('tap'); coinc.setAttribute('role', 'button'); coinc.setAttribute('tabindex', '0'); coinc.addEventListener('click', function () { sfx.tap(); dress(); }); }
-    tb.insertBefore(h('button', { class: 'chip who', 'aria-label': 'הַחְלָפַת שַׂחְקָן', on: { click: function () { sfx.tap(); who(); } } }, icon('player', 'm'), h('span', { class: 'whon', text: curName() })), tb.firstChild);
+    if (!back) tb.insertBefore(h('button', { class: 'chip who', 'aria-label': 'הַחְלָפַת שַׂחְקָן', on: { click: function () { sfx.tap(); who(); } } }, icon('player', 'm'), h('span', { class: 'whon', text: curName() })), tb.firstChild);
     return tb;
   }
   // the places of the next grade, when its gate is open: one site a topic, by the order the trail of the topic recommends (its newest open house, then an earlier one that was not won)
@@ -13969,6 +13971,8 @@ var TrollModels = (function () {
   }
   // &v3chk=1 (sandbox): the finger on the 3D village, with real pointer events on the window. The result is written to the title.
   function vil3Drive(view, inst, P) {
+    // (on the hub the first workplace is the child's home and a tap on the companion is its own game, not a card: the drive takes the second workplace, and a troll that is out)
+    var W0 = HUB ? 1 : 0; if (HUB) { var outs = inst.life().list.filter(function (a) { return a.id !== P.first; }); if (outs.length) P.first = outs[0].id; }
     var out = {}, r = view.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, steps = [], pid = 71;
     function ev(type, x, y) { view.dispatchEvent(new PointerEvent(type, { pointerId: pid, clientX: x, clientY: y, bubbles: true, button: 0, isPrimary: true })); }
     function drag(dx, dy, then) { var k = 0, n = 8; ev('pointerdown', cx, cy); (function mv() { k++; ev('pointermove', cx + dx * k / n, cy + dy * k / n); if (k < n) setTimeout(mv, 16); else { ev('pointerup', cx + dx, cy + dy); then(); } })(); }
@@ -13989,20 +13993,20 @@ var TrollModels = (function () {
     steps.push(function () { if (!P.next) { out.chip = 'none'; next(); return; } var e0 = P.chip.classList.contains('edge'); P.chip.click(); pass(1800, function () { out.chip = { edgeBefore: e0, edgeAfter: P.chip.classList.contains('edge'), at: at() }; next(); }); });
     steps.push(function () { inst.goTroll(P.first); pass(1500); });
     steps.push(function () { var p = inst.where({ troll: P.first }), q = view.getBoundingClientRect(); if (!p) { out.troll = 'not out'; next(); return; } tap(q.left + p[0], q.top + p[1]); setTimeout(function () { var c = document.querySelector('.ovl .vlcard'); out.troll = { card: !!c, id: c ? +c.getAttribute('data-id') === P.first : false, job: !!(c && c.querySelector('.v3job')) }; closeExplain(); next(); }, 800); });
-    steps.push(function () { inst.goWork(0); pass(1500); });
-    steps.push(function () { var p = inst.where({ work: 0 }), q = view.getBoundingClientRect(); ev('pointerdown', q.left + p[0], q.top + p[1]); var k = 0; (function mv() { k++; ev('pointermove', q.left + p[0] + k * 6, q.top + p[1]); if (k < 6) setTimeout(mv, 16); else { ev('pointerup', q.left + p[0] + 36, q.top + p[1]); out.dragOnWork = { card: !!document.querySelector('.ovl') }; pass(1200); } })(); });
-    steps.push(function () { inst.goWork(0); pass(1500); });
-    steps.push(function () { var p = inst.where({ work: 0 }), q = view.getBoundingClientRect(), folk = inst.life().list, offs = [[0, 0], [0, -18], [0, -32], [-22, -14], [22, -14], [0, 16]], k; // (a troll that stands before the tent is tapped first: the finger lands on a free part of the tent)
+    steps.push(function () { inst.goWork(W0); pass(1500); });
+    steps.push(function () { var p = inst.where({ work: W0 }), q = view.getBoundingClientRect(); ev('pointerdown', q.left + p[0], q.top + p[1]); var k = 0; (function mv() { k++; ev('pointermove', q.left + p[0] + k * 6, q.top + p[1]); if (k < 6) setTimeout(mv, 16); else { ev('pointerup', q.left + p[0] + 36, q.top + p[1]); out.dragOnWork = { card: !!document.querySelector('.ovl') }; pass(1200); } })(); });
+    steps.push(function () { inst.goWork(W0); pass(1500); });
+    steps.push(function () { var p = inst.where({ work: W0 }), q = view.getBoundingClientRect(), folk = inst.life().list, offs = [[0, 0], [0, -18], [0, -32], [-22, -14], [22, -14], [0, 16]], k; // (a troll that stands before the tent is tapped first: the finger lands on a free part of the tent)
       for (k = 0; k < offs.length; k++) if (!folk.some(function (a) { return a.on && Math.hypot(a.px - p[0] - offs[k][0], a.py - 20 - p[1] - offs[k][1]) < 46; })) { p = [p[0] + offs[k][0], p[1] + offs[k][1]]; break; }
       tap(q.left + p[0], q.top + p[1]); setTimeout(function () { var c = document.querySelector('.ovl .v3card'); out.work = { card: !!c, name: c ? c.querySelector('.vname').textContent : '', folk: c ? c.querySelectorAll('.v3f').length : 0 }; next(); }, 300); });
     // the zoom: the wheel (the page must not scroll), two fingers (no card, the ground between them stays), the two buttons to both ends
     function ev2(type, id, x, y) { view.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: x, clientY: y, bubbles: true, button: 0 })); }
     function zm() { return +inst.view2().zoom.toFixed(3); }
-    steps.push(function () { closeExplain(); inst.goWork(0); pass(1500); });
+    steps.push(function () { closeExplain(); inst.goWork(W0); pass(1500); });
     steps.push(function () { var z0 = zm(), a = at(), kept = true, i, e; for (i = 0; i < 3; i++) { e = new WheelEvent('wheel', { deltaY: 100, clientX: cx, clientY: cy, bubbles: true, cancelable: true }); view.dispatchEvent(e); kept = kept && e.defaultPrevented; }
       var z1 = zm(), b = at(); e = new WheelEvent('wheel', { deltaY: -900, clientX: cx, clientY: cy, bubbles: true, cancelable: true }); view.dispatchEvent(e); e = new WheelEvent('wheel', { deltaY: -900, clientX: cx, clientY: cy, bubbles: true, cancelable: true }); view.dispatchEvent(e); e = new WheelEvent('wheel', { deltaY: -900, clientX: cx, clientY: cy, bubbles: true, cancelable: true }); view.dispatchEvent(e);
       out.wheel = { from: z0, out: z1, back: zm(), pageHeld: kept, centreHeld: Math.hypot(a[0] - b[0], a[1] - b[1]) < 1.5 }; pass(300); });
-    steps.push(function () { var z0 = zm(), g0 = inst.where({ work: 0 }), k = 0, n = 8; ev2('pointerdown', 81, cx - 90, cy); ev2('pointerdown', 82, cx + 90, cy);
+    steps.push(function () { var z0 = zm(), g0 = inst.where({ work: W0 }), k = 0, n = 8; ev2('pointerdown', 81, cx - 90, cy); ev2('pointerdown', 82, cx + 90, cy);
       (function mv() { k++; var d = 90 - 66 * k / n; ev2('pointermove', 81, cx - d, cy); ev2('pointermove', 82, cx + d, cy); if (k < n) { setTimeout(mv, 16); return; }
         var z1 = zm(), mid = inst.view2().pinch; ev2('pointerup', 81, cx - 24, cy); var c1 = !!document.querySelector('.ovl'); ev2('pointermove', 82, cx + 60, cy + 40); ev2('pointerup', 82, cx + 60, cy + 40);
         out.pinch = { from: z0, to: z1, out: z1 > z0 + 0.2, on: mid, card: c1 || !!document.querySelector('.ovl'), still: !inst.view2().drag && !inst.view2().vx }; pass(300); })(); });
@@ -14040,7 +14044,7 @@ var TrollModels = (function () {
     show(function (el) {
       here = HUB ? 'home' : 'village'; if (HUB) reopen = home;
       el.classList.add('rmap', 'vil'); if (HUB) el.classList.add('hub');
-      el.appendChild(HUB ? homeTop() : topBar(true, back || home));
+      el.appendChild(HUB ? homeTop(back && back !== home ? back : null) : topBar(true, back || home));
       if (!HUB) el.appendChild(h('h2', { class: 'h2', text: 'כְּפַר הַטְּרוֹלִים שֶׁלִּי' }));
       var N = state.owned.length, wide = window.innerWidth >= 900;
       function lvOf(id) { return L.growLevel(L.growOf(state, id)); }
@@ -16577,7 +16581,7 @@ var TrollModels = (function () {
   else if (scr === 'gift') { gift(); if (/[#&]open=1/.test(hash)) cur.querySelector('.gift').click(); }
   else if (scr === 'subjects') subjects();
   else if (scr === 'en') enDemo();
-  else if (scr === 'village') village(vilDemoCard());
+  else if (scr === 'village') village(vilDemoCard(), /[#&]hbk=1/.test(hash) ? function () { home(); } : undefined); // (&hbk=1: opened by a screen that waits, the hub then has the back arrow)
   else if (scr === 'ranks') ranks();
   else if (scr === 'journal') journal((/[#&]pg=(\w+)/.exec(hash) || [])[1], /[#&]t=/.test(hash) ? ht : null);
   else if (scr === 'cloud') cloud(/noroom=1/.test(hash) ? noRoom([8, 1]) : '', /cj=1/.test(hash) ? 'code' : ''); // &noroom=1: the longest message of the screen

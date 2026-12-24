@@ -703,7 +703,8 @@ var TrollVillage3D = (function () {
       c.sort(function (p, q) { return p.sc - q.sc; });
       for (i = 0; i < c.length && made < nMax && actors.length < CAP; i++) { var w = whoFor(c[i]); if (w) { actorNew(c[i], w); made++; } }
       return made >= nMax && actors.length < CAP; }
-    function casting() { CAP = capNow(); while (actors.length > CAP) { var fa = null, fd = -1; actors.forEach(function (b) { if (b.role === 'bud') return; var d = Math.hypot(b.T.x - CX, b.T.z - CZ + 4); if (d > fd) { fd = d; fa = b; } }); if (!fa) break; retire(fa); }
+    function casting() { CAP = capNow(); while (actors.length > CAP) { var fa = null, fd = -1; actors.forEach(function (b) { if (b.role === 'bud' || (mark && mark.a === b)) return; // (the troll the child asked to see is never the one that leaves)
+        var d = Math.hypot(b.T.x - CX, b.T.z - CZ + 4); if (d > fd) { fd = d; fa = b; } }); if (!fa) break; retire(fa); }
       actors.slice().forEach(function (a) { if (a.role === 'bud' || (a.pin && time < a.pin) || (a.seat.pin && a.seat.until != null && time < a.seat.until + 8)) return; var far = !near(a.T.x, a.T.z, 9); if (a.done || (far && (a.farT += 1) > 5)) retire(a); else if (!far) a.farT = 0; });
       fill(1); petsCast(); }
     // -- the pets walk with their trolls: the animals of the companion, and of the nearest other trolls that have one (three animals at most) --

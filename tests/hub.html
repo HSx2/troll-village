@@ -9,11 +9,17 @@
      4. hub -> each side screen -> back = the hub;
      5. one world: the screens of the subjects and of a subject are the hub; the doors of a district (the mixed round, the gate, the pages of English);
         the trail of a topic opens from the land and returns to it;
-     6. the flat land: a finger drags it by its own way on the screen, it stops at its edge, two buttons change between near and far.
+     6. the flat land: a finger drags it by its own way on the screen, it stops at its edge, two buttons change between near and far;
+     6a. stage 4, growth is seen: a house that was won rises on the land when the child is back (the window on it, one tap or the phone's back ends the
+         moment, then the window is at home); the first house of a district; the troll that came; what is new on the first opening of a day; nothing of it
+         with the switch off;
+     6b. the chips at the edge of the window: one for every recommended place that is off the window, a few at most, none on another button;
+     6c. "choose a place" from the hub: the chosen places are the ones the land shows, a troll that is placed stands at its new workplace, the cross changes nothing.
      With WebGL (tests/hub.html#gl in a browser that draws: sh tools/edge-slot.sh node tools/shoot3d.js - 390x800 "gl" 90000 "document.title", with PAGE=tests/hub.html):
      7. the 3D village: a drag that starts over the sea moves the window exactly as a drag over the land; at the shore the window stops softly and does not
         shake (held still: it stands; let go: one even glide back); the wheel and the small map near the shore do not shake either;
-     8. the 3D hub: its parts, the home in the window, the way home, a subject flies to its district; the workplaces of the flat land stand where the 3D ones do.
+     8. the 3D hub: its parts, the home in the window, the way home, a subject flies to its district; the workplaces of the flat land stand where the 3D ones do;
+        the house that rises (its own model, out of mist), "choose a place" on the 3D land of the hub, the chips at the edge.
      Result in document.title: HUB OK n / HUB FAIL ...   (with #gl: HUB3D OK n / HUB3D FAIL ... / HUB3D SKIP no WebGL)
      Run: msedge --headless --disable-gpu --allow-file-access-from-files --virtual-time-budget=200000 --dump-dom tests/hub.html -->
 <style>body{margin:8px;font:13px sans-serif;background:#333;color:#fff}iframe{border:2px solid #000;margin:4px;background:#fff}</style>
@@ -253,6 +259,152 @@ async function oneWorld() {
   x.f.remove();
 }
 
+async function sysBack(x) { x.tv.arm(); x.tv.back = null; x.w.history.back(); await until(function () { return x.tv.back != null; }); await wait(500); return x.tv.back; }
+function over(a, b) { return a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1; }
+async function growth() {
+  // a real round: a place of the bar, its card, the round, and home by the home icon (not by the button "to the village")
+  var x = await frame('demo&s=home&hub=1&home=mid&hour=10'), hub = await hubOf(x);
+  if (!q(x, '.hland')) { x.f.remove(); return; }
+  var houses0 = qa(x, '.hlm .hlh').length;
+  qa(x, '.vsbar .vsb')[0].click(); await until(function () { return qa(x, '.hlm .hls.rec').some(function (b) { return seen(x, b) && !b.classList.contains('br'); }); }, 120); await wait(300);
+  var st = qa(x, '.hlm .hls.rec').filter(function (b) { return seen(x, b) && !b.classList.contains('br'); })[0];
+  if (!st) { check(false, 'no recommended house in the window to play'); x.f.remove(); return; }
+  var key = st.getAttribute('data-site'); st.click(); await wait(500);
+  await tap(x, '.ovl .pcgo', 300); await until(function () { return scr(x, 'xr'); }, 120);
+  await playOut(x); await until(function () { return scr(x, 'endm'); }, 200); await until(function () { return x.tv.done; }, 200); await wait(2500);
+  var coins = x.d.querySelector('.coinchip') && x.d.querySelector('.coinchip').getAttribute('data-n');
+  check(!!scr(x, 'endm'), 'the round of the place is played to its end screen (' + key + ')');
+  await tap(x, '.top .navhome', 300); if (x.d.querySelector('.ovl .lgo')) await tap(x, '.ovl .lgo');
+  hub = await hubOf(x);
+  var g = x.tv.grow, sk = q(x, '.hwin .hskip'), he = q(x, '.hlm .hlh.hrise');
+  check(!!g && g.site === key && (g.state === 'wait' || g.state === 'up'), 'back on the hub: the moment of the new house starts (' + (g && g.site) + ', ' + (g && g.state) + ')');
+  check(!!sk && big(sk) && !!sk.querySelector('.hnewc b') && /[\u05b0-\u05c7]/.test(sk.textContent), 'a caption names the house, vocalised: ' + bare(sk && sk.textContent).slice(0, 50));
+  var wr = q(x, '.hland').getBoundingClientRect(), hr = he && he.getBoundingClientRect();
+  check(!!he && he.getAttribute('data-h') === key && hr.left >= wr.left && hr.right <= wr.right && hr.top >= wr.top && hr.bottom <= wr.bottom, 'the window is on the plot of that house');
+  check(scr(x, 'hub').classList.contains('away'), 'the window is not at home yet');
+  await until(function () { return x.tv.grow.state === 'up'; }, 60);
+  check(!!he && he.classList.contains('up'), 'the house rises');
+  await until(function () { return x.tv.grow.state === 'done'; }, 120); await wait(700);
+  check(x.tv.grow.state === 'done' && !q(x, '.hwin .hskip'), 'the moment ends by itself (within a few seconds)');
+  check(!scr(x, 'hub').classList.contains('away') && !!q(x, '.hbub').offsetWidth, 'and the window is back at home, with the troll');
+  check(qa(x, '.hlm .hlh').length === houses0 + 1 && !q(x, '.hlm .hls[data-site="' + key + '"]'), 'the land has one more house, and the place is not offered any more');
+  check((x.d.querySelector('.coinchip') || {}).getAttribute && x.d.querySelector('.coinchip').getAttribute('data-n') === coins, 'the moment pays nothing: the coins are those of the end screen (' + coins + ')');
+  // the hub again: nothing rises a second time
+  await tap(x, '.hrow2 .jrnb', 700); await tap(x, '.top .navback', 700); hub = await hubOf(x);
+  check(!q(x, '.hwin .hskip') && !q(x, '.hlm .hlh.hrise'), 'the next time the hub opens nothing rises again');
+  x.f.remove();
+  // one tap ends the moment
+  x = await frame('demo&s=home&hub=1&home=mid&hour=10&vback=1&hrise=1'); hub = await hubOf(x);
+  sk = q(x, '.hwin .hskip'); check(!!sk, 'the moment is on (&hrise=1)');
+  var others = qa(x, '.hland > button, .hland > .v3zoom button').filter(function (b) { return b !== sk && b.offsetWidth > 0 && x.w.getComputedStyle(b).visibility !== 'hidden'; });
+  check(others.length === 0, 'for these seconds the window holds the picture and the caption alone (' + others.length + ' other buttons)');
+  if (sk) { sk.click(); await wait(700); }
+  check(x.tv.grow.state === 'done' && !q(x, '.hwin .hskip') && !scr(x, 'hub').classList.contains('away'), 'one tap ends it: the house stands and the window is at home');
+  check(!!q(x, '.hlm .hlh.hrise.done'), 'the house stands whole');
+  x.f.remove();
+  // the phone's own back ends it too; then, when the window is away, it is the way home; at home it does nothing
+  x = await frame('demo&s=home&hub=1&home=mid&hour=10&vback=1&hrise=1'); hub = await hubOf(x);
+  var how = await sysBack(x);
+  check(how === 'grow' && x.tv.grow.state === 'done' && !!scr(x, 'hub'), 'the back of the phone ends the moment (' + how + ')');
+  qa(x, '.vsbar .vsb')[1].click(); await wait(800);
+  check(scr(x, 'hub').classList.contains('away'), 'a subject: the window is away');
+  how = await sysBack(x);
+  check(how === 'hubhome' && !scr(x, 'hub').classList.contains('away') && !!scr(x, 'hub'), 'the back of the phone, the window away: the way home (' + how + ')');
+  how = await sysBack(x);
+  check(how === '' && !!scr(x, 'hub'), 'the back of the phone at home: nothing, the hub stays');
+  x.f.remove();
+  // the first house of a district: the mist over the district lifts with it
+  x = await frame('demo&s=home&hub=1&home=mid&hour=10&vback=1&hrise=3&hwake=1'); hub = await hubOf(x);
+  var dz = q(x, '.hlm .hldist.hwake');
+  check(!!dz && !dz.classList.contains('up') && x.tv.grow.wake === true, 'the first house of a district: the district lies in mist until the house rises');
+  x.f.remove();
+  x = await frame('demo&s=home&hub=1&home=mid&hour=10&vback=1&hrise=2&hwake=1'); hub = await hubOf(x);
+  check(!!q(x, '.hlm .hldist.hwake.up') && !!q(x, '.hlm .hlh.hrise.up'), 'and wakes with it');
+  x.f.remove();
+  // the troll that came since the last visit walks in to the home
+  x = await frame('demo&s=home&hub=1&vn=6&hour=10&v3new=1'); hub = await hubOf(x); await wait(900);
+  var nt = q(x, '.hlm .hltr.hnewt'), hm = q(x, '.hlm .hlhome');
+  check(!!nt && nt.classList.contains('in') && big(nt) && seen(x, nt), 'the troll that came stands by the home, a whole button');
+  if (nt && hm) { var a = nt.getBoundingClientRect(), b = hm.getBoundingClientRect(); check(Math.hypot(a.left + a.width / 2 - b.left - b.width / 2, a.top + a.height / 2 - b.top - b.height / 2) < 190, 'near the home'); }
+  if (nt) { nt.click(); await wait(400); check(!!x.d.querySelector('.ovl .vlcard[data-id="' + nt.getAttribute('data-id') + '"]'), 'a tap opens its card'); }
+  x.f.remove();
+  // what is new, on the first opening of a day
+  x = await frame('demo&s=home&hub=1&home=mid&hour=10&hnews=2.3'); hub = await hubOf(x);
+  var bub = q(x, '.hbub');
+  check(!!bub && bub.getAttribute('data-mem') === 'news' && /2/.test(bub.textContent) && /3/.test(bub.textContent) && /[\u05b0-\u05c7]/.test(bub.textContent), 'the companion says what is new: ' + bare(bub && bub.textContent));
+  check(!!bub && bub.getBoundingClientRect().height <= parseFloat(x.w.getComputedStyle(bub).lineHeight) * 3 + 20, 'in at most three lines');
+  x.f.remove();
+  x = await frame('demo&s=home&hub=1&home=mid&hour=10'); hub = await hubOf(x);
+  check(q(x, '.hbub').getAttribute('data-mem') !== 'news' && !q(x, '.hwin .hskip') && !q(x, '.hltr.hnewt'), 'nothing new: no moment, no news, nobody walks in');
+  x.f.remove();
+  // the switch off: the village of before, with none of it
+  x = await frame('demo&s=village&vn=6&hour=10&vback=1&hrise=1&hnews=2.3'); await wait(900);
+  check(!!scr(x, 'vil') && !scr(x, 'hub') && !x.d.querySelector('.hskip') && !x.tv.grow, 'the switch off: no moment of a new house in the village of before');
+  x.f.remove();
+}
+async function chips() {
+  for (var k = 0; k < 2; k++) {
+    var W = k ? 1366 : 390, H = k ? 650 : 800, x = await frame('demo&s=home&hub=1&home=mid&hour=10', W, H), hub = await hubOf(x);
+    if (!q(x, '.hland')) { x.f.remove(); return; }
+    var all = qa(x, '.hland .hsitec'), on = all.filter(function (b) { return b.offsetWidth > 0; }), max = W >= 900 ? 4 : 3;
+    check(all.length >= 2 && on.length >= 1 && on.length <= max, W + ': ' + on.length + ' chips of offered places at the edge of the window (at most ' + max + ', of ' + all.length + ')');
+    check(on.every(big) && on.every(function (b) { return !!b.querySelector('.hsf img') && !!b.getAttribute('aria-label'); }), W + ': each is a whole button with the picture of its subject and a name');
+    var subs = on.map(function (b) { var st = hub.x.v3 && b.getAttribute('data-site'); return st; });
+    check(subs.length === subs.filter(function (v, i) { return subs.indexOf(v) === i; }).length, W + ': no place has two chips');
+    var wr = q(x, '.hland').getBoundingClientRect(), btns = qa(x, '.hland button').filter(function (b) { return b.offsetWidth > 0 && !b.closest('.hlm') && x.w.getComputedStyle(b).visibility !== 'hidden'; }), bad = [];
+    btns.forEach(function (a, i) { var ra = a.getBoundingClientRect(); if (ra.left < wr.left - 1 || ra.right > wr.right + 1 || ra.top < wr.top - 1 || ra.bottom > wr.bottom + 1) bad.push('out:' + a.className); btns.slice(i + 1).forEach(function (b) { if (over(ra, b.getBoundingClientRect())) bad.push(a.className.split(' ').pop() + '/' + b.className.split(' ').pop()); }); });
+    check(!bad.length, W + ': no button over the window lies on another or leaves the window' + (bad.length ? ' (' + bad.slice(0, 4).join(', ') + ')' : ''));
+    on.forEach(function (b) { var key = b.getAttribute('data-site'), pl = q(x, '.hlm .hls[data-site="' + key + '"]'); if (pl && seen(x, pl)) { var r = pl.getBoundingClientRect(); if (r.left >= wr.left && r.right <= wr.right && r.top >= wr.top + 30 && r.bottom <= wr.bottom) bad.push('shown ' + key); } });
+    check(!bad.length, W + ': a chip is shown only for a place that is off the window');
+    // a tap: the window goes to that place, the card takes its subject, and the chip of that place goes
+    var c = on[on.length - 1], key2 = c.getAttribute('data-site'), lab = c.getAttribute('aria-label');
+    c.click(); await until(function () { var p = q(x, '.hlm .hls[data-site="' + key2 + '"]'); return p && seen(x, p); }, 30); q(x, '.hlm').style.transition = 'none'; await wait(300); // (in a headless frame the glide of the land may not run: it is ended here; where the window stands is the land's own doing)
+    var pl2 = q(x, '.hlm .hls[data-site="' + key2 + '"]');
+    check(!!pl2 && seen(x, pl2) && scr(x, 'hub').classList.contains('away'), W + ': a tap on a chip brings the window to its place (' + key2 + ')' + (pl2 && !seen(x, pl2) ? ' [' + JSON.stringify(pl2.getBoundingClientRect()) + ' under ' + ((x.d.elementFromPoint(pl2.getBoundingClientRect().left + 34, pl2.getBoundingClientRect().top + 34) || {}).className || '-') + ']' : ''));
+    check(!!q(x, '.hcardw .hgo') && bare(lab).indexOf(bare(q(x, '.hcardw .hgo .hgs b').textContent)) >= 0, W + ': and the card takes the subject of that place');
+    check(!c.offsetWidth, W + ': the place is in the window now: its chip is gone');
+    x.f.remove();
+  }
+}
+async function placeFromHub() {
+  var x = await frame('demo&s=home&hub=1&vn=9&hour=10'), hub = await hubOf(x);
+  if (!q(x, '.hland')) { x.f.remove(); return; }
+  var j0 = JSON.parse(x.tv.vjobs()), ids = Object.keys(j0.now).map(Number).filter(function (id) { return id !== j0.bud; }), id = ids[ids.length - 1], was = j0.now[id];
+  check(j0.saved === null && j0.open >= 3, 'nine trolls on the hub: ' + j0.open + ' open workplaces, no place was chosen yet');
+  x.tv.vopen(id); await wait(400);
+  var pb = x.d.querySelector('.ovl .vlcard .vplace');
+  check(!!pb && big(pb), 'the card of a troll on the hub has "choose a place"');
+  check(!!x.d.querySelector('.ovl .vlcard .vfjob[data-k="' + was + '"] img') && x.d.querySelector('.ovl .vlcard .vfjob img').naturalWidth > 0, 'and shows where it works, with the picture of the workplace');
+  if (!pb) { x.f.remove(); return; }
+  pb.click(); await wait(400);
+  var sheet = x.d.querySelector('.ovl .vpks'), tiles = [].slice.call(x.d.querySelectorAll('.ovl .vpks .vpk'));
+  check(!!sheet && tiles.length === j0.open && tiles.every(big) && tiles.every(function (b) { return b.querySelector('img').naturalWidth > 0; }), '"choose a place" opens over the hub: ' + tiles.length + ' open workplaces, each a whole button with its picture');
+  check(sheet.querySelectorAll('.vpk.cur').length === 1 && +sheet.querySelector('.vpk.cur').getAttribute('data-k') === was, 'the place it is at is marked');
+  // the cross (and the phone's back) change nothing
+  var how = await sysBack(x);
+  check(how === 'ovl' && !x.d.querySelector('.ovl .vpks') && !!x.d.querySelector('.ovl .vlcard[data-id="' + id + '"]') && JSON.parse(x.tv.vjobs()).saved === null, 'the back of the phone closes it: the card of the troll is back and nothing is saved');
+  x.d.querySelector('.ovl .vlcard .vplace').click(); await wait(400);
+  var to = (was + 1) % j0.open; if (to === 0) to = (was + 2) % j0.open;
+  x.d.querySelector('.ovl .vpks .vpk[data-k="' + to + '"]').click(); await wait(600);
+  var j1 = JSON.parse(x.tv.vjobs());
+  check(j1.saved && j1.saved[id] === to && j1.now[id] === to && Object.keys(j1.saved).length === 1, 'one tap sends the troll there, and that is what is saved (' + was + ' -> ' + to + ')');
+  check(j1.coins === j0.coins && j1.owned === j0.owned, 'nothing else changes: the coins and the trolls are the same');
+  check(!!x.d.querySelector('.ovl .vlcard[data-id="' + id + '"] .vfjob[data-k="' + to + '"]'), 'its card comes back with the new place on it');
+  x.d.querySelector('.ovl .vx').click(); await wait(700);
+  var te = q(x, '.hlm .hltr[data-id="' + id + '"]'), wk = q(x, '.hlm .hlw[data-work="' + to + '"]');
+  check(!!te && seen(x, te) && big(te), 'on the land the troll stands in the window now');
+  if (te && wk) { var a = te.getBoundingClientRect(), b = wk.getBoundingClientRect(); check(Math.hypot(a.left + a.width / 2 - b.left - b.width / 2, a.top + a.height / 2 - b.top - b.height / 2) < 150, 'beside the workplace that was chosen'); }
+  if (wk) { wk.click(); await wait(400); check([].some.call(x.d.querySelectorAll('.ovl .hubc .v3f'), function (f) { return f.getAttribute('aria-label') === te.getAttribute('aria-label'); }), 'and the card of that workplace lists it among its workers'); x.d.querySelector('.ovl .vx').click(); await wait(200); }
+  // the hub drawn again (as after a side screen): the place holds
+  await tap(x, '.hrow2 .jrnb', 700); await tap(x, '.top .navback', 700); hub = await hubOf(x);
+  check(JSON.parse(x.tv.vjobs()).now[id] === to, 'the place holds when the hub is drawn again');
+  x.f.remove();
+  // a new player on the hub: no troll, no place, nothing to choose, and nothing breaks
+  x = await frame('demo&s=home&hub=1&home=new&g=2&hour=10'); hub = await hubOf(x);
+  var jn = JSON.parse(x.tv.vjobs());
+  check(jn.owned === 0 && jn.saved === null && Object.keys(jn.now).length === 0 && !!q(x, '.hlm .hlhome .hlbud'), 'a new player: the guide at the home, no places and nothing to choose');
+  x.f.remove();
+}
 async function flatPan() {
   var x = await frame('demo&s=home&hub=1&home=mid&hour=10'), hub = await hubOf(x), win = q(x, '.hland');
   if (!win) { check(true, '(no flat land here: the 3D village is on)'); x.f.remove(); return; }
@@ -374,12 +526,55 @@ async function hub3d() {
   var st = v.stats();
   check(st.calls > 0 && st.tris > 0, 'the picture is drawn: ' + st.calls + ' calls, ' + st.tris + ' triangles, first picture after ' + st.readyMs + ' ms');
   x.f.remove();
+  // stage 4 on the 3D land: the house that was won is a model of its own, hidden in mist; it rises; one tap ends the moment and the window flies home
+  x = await frame('demo&s=home&hub=1&home=mid&gl=1&m3soft=1&hour=10&vback=1&hrise=1');
+  v = await until(function () { return x.w.__v3 && q(x, '.v3w.v3on') && x.tv.hub && x.tv.hub.api && x.tv.grow && x.w.__v3; }, 600);
+  if (!v) { check(false, 'the 3D hub with a new house did not come up'); x.f.remove(); return; }
+  win = q(x, '.v3w'); var p0 = v.riseAt();
+  check(!!q(x, '.hwin .hskip') && scr(x, 'hub').classList.contains('away'), '3D: the moment of the new house is on, the window away from home');
+  check(!!p0 && p0[0] > win.clientWidth * 0.2 && p0[0] < win.clientWidth * 0.8 && p0[1] > win.clientHeight * 0.15 && p0[1] < win.clientHeight * 0.85, '3D: the plot of the house is in the middle of the window (' + (p0 ? Math.round(p0[0]) + ', ' + Math.round(p0[1]) : '-') + ' of ' + win.clientWidth + ' x ' + win.clientHeight + ')');
+  check(qa(x, '.v3w > .v3o').every(function (b) { return !b.offsetWidth || x.w.getComputedStyle(b).visibility === 'hidden' || b.classList.contains('hbub') || b.classList.contains('hrank') || b.classList.contains('hdress'); }), '3D: the buttons of the window stepped aside for the moment');
+  await until(function () { return x.tv.grow.state !== 'wait'; }, 100);
+  check(v.riseNow() >= 0, '3D: the house started to rise (' + v.riseNow() + ')');
+  v.sim(1.5); await wait(200);
+  check(v.riseNow() === 1, '3D: after a second and a half it stands');
+  var sk3 = q(x, '.hwin .hskip'); if (sk3) sk3.click(); v.sim(3); await wait(300); v.sim(0.3);
+  check(x.tv.grow.state === 'done' && !q(x, '.hwin .hskip') && !scr(x, 'hub').classList.contains('away') && win.getAttribute('data-home') === '1', '3D: one tap: the window is at home again');
+  // the chips at the edge
+  var on3 = qa(x, '.v3w .hsitec').filter(function (b) { return b.offsetWidth > 0; }), btn3 = qa(x, '.v3w > button, .v3w .v3zoom button').filter(function (b) { return b.offsetWidth > 0 && x.w.getComputedStyle(b).visibility !== 'hidden'; }), bad3 = [];
+  btn3.forEach(function (a, i) { btn3.slice(i + 1).forEach(function (b) { if (over(a.getBoundingClientRect(), b.getBoundingClientRect())) bad3.push(a.className.split(' ')[0] + '/' + b.className.split(' ')[0]); }); });
+  check(on3.length >= 1 && on3.length <= 3 && on3.every(big), '3D: ' + on3.length + ' chips of offered places at the edge of the window');
+  check(!bad3.length, '3D: no button over the window lies on another' + (bad3.length ? ' (' + bad3.slice(0, 4).join(', ') + ')' : ''));
+  x.f.remove();
+  // "choose a place" from the 3D hub
+  x = await frame('demo&s=home&hub=1&vn=9&gl=1&m3soft=1&hour=10');
+  v = await until(function () { return x.w.__v3 && q(x, '.v3w.v3on') && x.tv.hub && x.tv.hub.api && x.w.__v3; }, 600);
+  if (!v) { check(false, 'the 3D hub with nine trolls did not come up'); x.f.remove(); return; }
+  await wait(500); v.sim(0.5); win = q(x, '.v3w');
+  var j0 = JSON.parse(x.tv.vjobs()), ids = Object.keys(j0.now).map(Number).filter(function (id) { return id !== j0.bud; }), id = ids[ids.length - 1], was = j0.now[id], to = was === 1 ? 2 : 1;
+  x.tv.vopen(id); await wait(400);
+  var pb = x.d.querySelector('.ovl .vlcard .vplace'); check(!!pb, '3D: the card of a troll on the hub has "choose a place"');
+  if (pb) { pb.click(); v.sim(3); await wait(300); v.sim(0.3);
+    check(win.classList.contains('pick') && !x.d.querySelector('.ovl') && !!q(x, '.v3w .v3pkh') && qa(x, '.v3w .v3pkt .vpk').length === j0.open, '3D: the card closes and the land itself is the chooser: the heading and ' + j0.open + ' workplaces in the tray');
+    check(qa(x, '.v3w > .v3o').every(function (b) { return !b.offsetWidth; }), '3D: every button of the home screen over the window stepped aside (the bubble, the rank, the shirt, the chips)');
+    var lf = v.life(); check(lf.pick && lf.pick.length === j0.open, '3D: the open workplaces are lit (' + (lf.pick || []).join(',') + ')');
+    var how3 = await sysBack(x); v.sim(2); await wait(200);
+    check(how3 === 'pick' && !win.classList.contains('pick') && JSON.parse(x.tv.vjobs()).saved === null && !!scr(x, 'hub'), '3D: the back of the phone is the cross: nothing is saved, the hub stays (' + how3 + ')');
+    check(!!q(x, '.hhomeb') && qa(x, '.v3w > .v3o').some(function (b) { return b.offsetWidth > 0; }), '3D: the buttons of the window are back');
+    x.tv.vopen(id); await wait(300); x.d.querySelector('.ovl .vlcard .vplace').click(); v.sim(3); await wait(300);
+    q(x, '.v3w .v3pkt .vpk[data-k="' + to + '"]').click(); v.sim(3); await wait(300); v.sim(0.3);
+    var j1 = JSON.parse(x.tv.vjobs());
+    check(j1.saved && j1.saved[id] === to && j1.now[id] === to && !win.classList.contains('pick'), '3D: a tap on a workplace of the tray sends the troll there (' + was + ' -> ' + to + ')');
+    var bt = qa(x, '.v3w > button, .v3w .v3zoom button').filter(function (b) { return b.offsetWidth > 0 && x.w.getComputedStyle(b).visibility !== 'hidden'; }), bd = [];
+    bt.forEach(function (a, i) { bt.slice(i + 1).forEach(function (b) { if (over(a.getBoundingClientRect(), b.getBoundingClientRect())) bd.push(a.className.split(' ')[0] + '/' + b.className.split(' ')[0]); }); });
+    check(!bd.length, '3D: after the choice no button over the window lies on another' + (bd.length ? ' (' + bd.slice(0, 4).join(', ') + ')' : '')); }
+  x.f.remove();
 }
 
 (async function () {
   try {
     if (GL) { var ok = await pan3d(); if (!ok) { document.title = 'HUB3D SKIP no WebGL (' + why3 + ')'; return; } await hub3d(); document.title = 'HUB3D ' + (fails.length ? 'FAIL ' + fails.join(' | ') : 'OK ' + checks); return; }
-    var ALL = { theSwitch: theSwitch, parts: parts, placeRound: placeRound, sides: sides, oneWorld: oneWorld, flatPan: flatPan }, only = (/only=(\w+)/.exec(location.hash) || [])[1]; // hub.html#only=sides: one part
+    var ALL = { theSwitch: theSwitch, parts: parts, placeRound: placeRound, sides: sides, oneWorld: oneWorld, flatPan: flatPan, growth: growth, chips: chips, placeFromHub: placeFromHub }, only = (/only=(\w+)/.exec(location.hash) || [])[1]; // hub.html#only=sides: one part
     for (var k in ALL) if (!only || only === k) await ALL[k]();
   } catch (e) { check(false, 'the test stopped: ' + (e && e.stack || e)); }
   document.title = (GL ? 'HUB3D ' : 'HUB ') + (fails.length ? 'FAIL ' + fails.join(' | ') : 'OK ' + checks);
