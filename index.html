@@ -2815,6 +2815,155 @@ body.toy .ovl .card.plcard,.ovl .card.plcard{position:relative;width:min(100%,40
 .plcard .btn.pcgo .ic{width:28px;height:28px}
 .pclink{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;margin:-4px 0 -6px;padding:0 var(--sp3);border:0;background:none;color:var(--ink-2);font-size:var(--t-cap);line-height:var(--lh-cap);font-weight:var(--w-bold);text-decoration:underline;text-underline-offset:3px}
 .pclink .ic{width:18px;height:18px}
+/* task "hub" (village centre, stages 2 and 3): the land of the village as the home screen (.screen.hub). .hmain = the window of the land (.hwin: the 3D window
+   .v3w.hubw, or the flat land .hland) and under it (beside it on a wide or a low screen) .hside: the bar of the subjects, the small place card (.hgo), the row of
+   the side screens (.hrow2). Over the window: what the companion says (.hbub), the rank (.hrank), the shirt (.hdress), the way home (.hhomeb), the chip of the
+   next place (.hsitec), the doors of a district (.v3door) */
+.screen.hub{padding:0;gap:0;overflow:hidden;background:#49b6f2}
+.hub>.top{padding:6px 8px;background:var(--surface);box-shadow:0 2px 0 var(--line);position:relative;z-index:4;flex-wrap:nowrap}
+.hmain{flex:1 1 0;min-height:0;align-self:stretch;display:flex;flex-direction:column}
+.hwin{position:relative;flex:1 1 0;min-width:0;min-height:0;display:flex}
+.hub .v3w{margin:0;flex:1 1 0}
+.hside{position:relative;z-index:3;flex:0 0 auto;display:flex;flex-direction:column;gap:6px;padding:0 8px 8px;background:var(--surface);box-shadow:0 -2px 0 var(--line),0 -6px 14px rgba(46,35,80,.12)}
+.hub .vsbar{margin:0 -8px;padding:6px 8px 2px;box-shadow:none;background:none}
+.hbarw:empty{display:none}.hbarw:empty+.hcardw{margin-top:8px}
+.hcardw{display:flex}
+/* the small place card: one button. A stripe in the colour of the subject (its picture, its word, the land of the topic), the house, what happens, the gain */
+.hgo{position:relative;flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:stretch;padding:0;border:0;border-radius:var(--r-l);background:var(--surface);color:var(--ink);text-align:start;font:inherit;overflow:hidden;box-shadow:0 0 0 2px var(--c),0 5px 0 var(--c),0 10px 16px rgba(46,35,80,.2);margin-bottom:5px;transition:transform var(--d-fast) var(--ease)}
+.hgo:active{transform:translateY(3px);box-shadow:0 0 0 2px var(--c),0 2px 0 var(--c)}
+.hgs{display:flex;align-items:center;gap:6px;min-height:30px;padding:2px 12px;background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.1)),var(--c);font-size:var(--t-cap);line-height:20px;white-space:nowrap}
+.hgs img{display:block;width:26px;height:26px;flex:none;margin-block:-2px;filter:drop-shadow(0 1px 0 rgba(46,35,80,.25))}
+.hgs b{flex:none;font-weight:var(--w-black);font-size:16px;overflow:hidden}
+.hgs .hgw{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:var(--w-bold);opacity:.86;text-align:end}
+.hgm{display:flex;align-items:center;gap:10px;min-height:66px;padding:4px 12px 6px}
+.hgp{position:relative;flex:none;width:56px;height:56px;display:grid;place-items:center}
+.hgp img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 0 rgba(46,35,80,.14))}
+.hgt{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:0}
+.hgt b{font-weight:var(--w-black);font-size:22px;line-height:26px;white-space:nowrap;overflow:hidden}
+.hgt small{font-size:var(--t-cap);line-height:18px;font-weight:var(--w-bold);color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hgt small.hgr{display:none}
+.hgg{display:flex;align-items:center;gap:10px;min-height:20px}
+.hgc{display:inline-flex;align-items:center;gap:3px;font-size:var(--t-cap);line-height:20px;font-weight:var(--w-black);color:var(--ink)}.hgt .hgc b{font-size:var(--t-cap);line-height:20px}
+.hgc .ic{width:18px;height:18px}.hgc .hge{display:block;width:17px;height:20px}.hgc .hge svg{display:block;width:100%;height:100%}
+.hga{flex:none;width:52px;height:52px;display:grid;place-items:center;border-radius:50%;background:var(--tnext);color:#fff;box-shadow:0 4px 0 var(--tnexte)}
+.hga .ic{width:30px;height:30px}
+.hgo.gold{--c:#ffc83d!important}.hgo.gold .hgs{background:linear-gradient(100deg,#fff3b0,#ffc83d 55%,#f4a300)}
+.hgo.none .hgm{min-height:72px}
+.hgo.incard{flex:none;width:100%;margin-top:var(--sp2)}
+/* the row of the side screens */
+.hrow2{display:flex;justify-content:center;gap:6px;direction:rtl}
+.hrb{position:relative;flex:1 1 0;min-width:48px;max-width:120px;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:2px 1px;border:0;border-radius:var(--r-m);background:var(--surface-2);color:var(--ink);font:inherit;font-size:12px;line-height:15px;font-weight:var(--w-bold);box-shadow:inset 0 -3px 0 var(--line)}
+.hrb:active{transform:scale(.96)}
+.hrb .ci{display:grid;place-items:center;height:28px}.hrb .ci .ic,.hrb .ci img{display:block;width:26px;height:26px}
+.hrb .cl{max-width:100%;white-space:nowrap;overflow:hidden}
+.hrb.wig{background:#fff1c4;box-shadow:inset 0 -3px 0 #f0c64a}
+.hrb .jbadge{position:absolute;top:1px;inset-inline-end:max(2px,calc(50% - 30px));min-width:20px;height:20px;padding:0 5px;border-radius:var(--r-full);background:var(--primary);color:#fff;font-size:12px;line-height:20px;font-weight:var(--w-black);text-align:center;box-shadow:0 0 0 2px var(--surface);pointer-events:none}
+/* over the window */
+.hub .v3w .v3all,.hland .v3all{right:8px;top:8px}
+.hub .hrank{position:absolute;left:8px;top:8px;z-index:2;--rs:52px;width:52px;height:52px;filter:drop-shadow(0 3px 0 rgba(46,35,80,.3))}
+.hub .hrank:active,.hub .hdress:active,.hhomeb:active{transform:scale(.94)}
+.hub .hdress{position:absolute;left:9px;top:66px;z-index:2;width:50px;height:50px;background:var(--surface);color:var(--ink);border-radius:50%;box-shadow:var(--e1)}
+.hub .hdress .hgoal{position:absolute;left:7px;right:7px;bottom:5px;height:5px;border-radius:3px;background:linear-gradient(90deg,var(--accent) var(--p),var(--line) 0);pointer-events:none}
+.hub .hdress.hasgoal .ic{transform:translateY(-3px)}.hub .hdress.ready{box-shadow:0 0 0 3px var(--accent),var(--e1)}
+.hub .hbub{position:absolute;top:8px;left:68px;right:var(--br,106px);margin:0 auto;width:fit-content;max-width:none;min-height:48px;z-index:2;border:0;font:inherit;font-weight:700;font-size:15px;line-height:1.25;padding:4px 10px;border-radius:16px;background:#fffdf6;color:var(--ink);box-shadow:var(--e1);text-wrap:balance;display:grid;place-items:center}
+.hub .hbub span{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+.hub .hbub:after{display:none}
+.hub.away .hbub,.hub.away .hrank,.hub.away .hdress{display:none}
+.hhomeb{position:absolute;right:8px;bottom:8px;z-index:2;width:60px;height:60px;padding:0;border:0;border-radius:50%;background:var(--surface);box-shadow:0 0 0 3px var(--accent),var(--e2);display:none;place-items:center}
+.hub.away .hhomeb{display:grid}
+.hhomeb img{display:block;width:44px;height:44px;object-fit:contain;margin-top:-4px}
+.hhomeb .hha{position:absolute;left:-2px;bottom:-4px;width:26px}.hhomeb .hha svg{display:block;width:100%;height:auto}.hhomeb .hha svg *{animation:none!important}
+.v3chip.hsitec{padding:3px 8px;gap:4px;background:var(--surface);color:var(--ink);box-shadow:0 0 0 3px var(--c),var(--e2)}
+.v3chip.hsitec .hsf{display:block;width:34px;height:34px}.v3chip.hsitec .hsf img{display:block;width:100%;height:100%}
+.v3chip.hsitec .v3arr{display:grid}
+.v3heart b{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:11px;line-height:1;font-weight:var(--w-black)}
+/* the doors of a district: the temple of the mixed round, the gate of the next grade, the pages of English */
+.v3door{position:absolute;left:0;top:0;z-index:1;width:52px;height:52px;padding:0;border:0;border-radius:50%;background:none;display:grid;place-items:center}
+.v3door img{display:block;width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 3px 0 rgba(46,35,80,.2))}
+.v3w .v3door img{opacity:0}.v3w .v3door{will-change:transform}
+.v3door.shut img{filter:grayscale(.8) brightness(1.1) opacity(.75)}
+.v3door:active{transform:scale(.94)}
+.hubc .hdl{font-size:var(--t-body);line-height:1.35;font-weight:var(--w-bold);color:var(--ink-2);text-align:center;text-wrap:balance}
+.hubc.zz .v3pic{filter:grayscale(.8) brightness(1.1) opacity(.7)}
+.hubc .v3pw{position:relative;display:grid;place-items:center}
+/* the flat land */
+.hland{position:relative;flex:1 1 0;min-width:0;min-height:0;overflow:hidden;isolation:isolate;touch-action:none;-webkit-user-select:none;user-select:none;cursor:grab;background:linear-gradient(180deg,#63c8fb,#36a3ea)}
+.hland.drag{cursor:grabbing}
+.hlm{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;z-index:0}
+.hlg{position:absolute;left:0;top:0;display:block;pointer-events:none}
+.hli{position:absolute;transform:translate(-50%,-50%);padding:0;border:0;background:none;font:inherit;color:var(--ink)}
+button.hli{display:grid;place-items:center;border-radius:50%}
+button.hli:active{filter:brightness(.92)}
+.hldeco{width:40px;height:40px;pointer-events:none;filter:drop-shadow(0 4px 0 rgba(30,90,40,.25))}
+.hli img{display:block;pointer-events:none;-webkit-user-drag:none}
+.hlh{width:50px;height:50px}.hlh img{width:44px;height:44px;filter:drop-shadow(0 4px 0 rgba(30,90,40,.3))}
+.hlt{width:54px;height:54px}.hlt img{width:50px;height:50px;filter:drop-shadow(0 4px 0 rgba(30,90,40,.3))}
+.hld{width:54px;height:54px;position:absolute}.hld img{width:46px;height:46px}
+.hls{width:58px;height:58px}.hls.rec{width:68px;height:68px}
+.hls .vsart{position:relative;display:block;width:44px;height:44px}.hls.rec .vsart{width:50px;height:50px}
+.hls .vsim{width:100%;height:100%;filter:grayscale(.75) brightness(1.12) opacity(.7)}.hls.br .vsim{filter:none}.hls.br .vsmist{display:none}
+.hls .vflag{position:absolute;right:-4px;top:-18px;transform:scale(.72);transform-origin:100% 0}.hls.rec .vflag{transform:scale(.9);top:-22px}
+.hls.gold .vsim{filter:sepia(.5) saturate(1.6) brightness(1.1)}
+.hlw{width:72px;height:72px}.hlw img{width:70px;height:70px;object-fit:contain;filter:drop-shadow(0 5px 0 rgba(30,90,40,.28))}
+.hlw.zz img{filter:grayscale(.85) brightness(1.14) opacity(.62)}.hlw .vsmist{bottom:0}
+.hlw .hlneed{position:absolute;left:50%;top:-6px;transform:translateX(-50%);padding:1px 8px;border-radius:var(--r-full);background:var(--ink);color:#ffd23f;font-size:14px;line-height:18px;font-weight:var(--w-black)}
+.hldist{width:88px;height:88px;flex-direction:column;display:flex!important;align-items:center;justify-content:center;gap:0}
+.hldist img{width:56px;height:56px;filter:drop-shadow(0 5px 0 rgba(30,90,40,.3))}
+.hldist .cl{padding:0 8px;border-radius:var(--r-full);background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,.15)),var(--c);font-size:13px;line-height:20px;font-weight:var(--w-black);white-space:nowrap;box-shadow:0 2px 0 rgba(46,35,80,.2)}
+.hldist.gold .cl{background:linear-gradient(100deg,#fff3b0,#ffc83d 55%,#f4a300)}
+.hltr{width:50px;height:50px}.hlta{display:block;pointer-events:none}.hlta svg{display:block}.hlta svg *{animation:none!important}
+.hltr .hlta{width:44px;filter:drop-shadow(0 3px 0 rgba(30,90,40,.25))}.hltr .hlta svg{width:44px;height:auto}
+.hlhome{width:190px;height:164px;pointer-events:none}
+.hlhome .hlhp{position:absolute;left:40px;top:0;width:136px;height:136px;object-fit:contain;filter:drop-shadow(0 6px 0 rgba(30,90,40,.28))}
+.hlhome .hlcrest{position:absolute;pointer-events:none}
+.hlhome .hlfire{position:absolute;left:146px;top:118px;width:40px;height:40px}.hlhome .hlfire img{width:100%;height:100%}
+.hlhome .hlbud{position:absolute;left:0;top:78px;width:68px;height:84px;padding:0;border:0;background:none;display:grid;place-items:end center;pointer-events:auto;border-radius:24px}
+.hlhome .hlbud .hlta{width:62px;filter:drop-shadow(0 4px 0 rgba(30,90,40,.28))}.hlhome .hlbud .hlta svg{width:62px;height:auto}
+.hlhome .hlbud .v3heart{left:auto;right:-4px;top:2px}
+.hlhome .hlpet{position:absolute;width:30px;height:30px;top:132px;pointer-events:none}.hlhome .hlpet.p0{left:70px}.hlhome .hlpet.p1{left:106px;top:136px}
+.hland .v3zoom{left:8px;bottom:8px}
+.hland.far .hli{visibility:hidden}
+.hland.far .hli.far,.hland.far .hlhome{visibility:visible;transform:translate(calc(-50% + var(--fx,0px)),calc(-50% + var(--fy,0px))) scale(var(--ik))}
+.hland.far .hlhome{transform:translate(-50%,-50%) scale(calc(var(--ik)*.5))}.hland.far .hlhome .hlbud{pointer-events:none}.hland.far .hlhome .hlpet,.hland.far .hlhome .v3heart{display:none}
+.hland.far .hldist{width:64px;height:64px}.hland.far .hldist img{width:40px;height:40px}.hland.far .hldist .cl{font-size:12px;line-height:17px;padding:0 6px}
+.hldist .hlfl{display:none;position:absolute;right:0;top:-8px;width:24px;height:24px}.hldist .hlfl img,.hland.far .hldist .hlfl img{width:24px;height:24px}.hland.far .hldist .hlfl{display:block}
+body.night .hland{background:linear-gradient(180deg,#1c3f78,#142c59)}
+body.night .hlg,body.night .hldeco{filter:brightness(.6) saturate(.85)}
+body.night .screen.hub{background:#16305f}
+/* a wide screen, or a low one (a phone on its side): the subjects, the card and the row stand beside the window */
+@media (min-width:900px),(max-height:520px){
+  .hmain{flex-direction:row}
+  .hside{flex:0 0 clamp(292px,34vw,400px);justify-content:center;gap:10px;padding:8px 12px 12px;box-shadow:-2px 0 0 var(--line),-6px 0 14px rgba(46,35,80,.1);order:2}
+  .hub .vsbar{flex-wrap:wrap;margin:0;padding:0}
+  .hub .vsb{flex:1 1 30%;max-width:none}
+  .hrow2{flex-wrap:wrap}
+}
+@media (min-width:900px) and (min-height:521px){
+  .hgm{min-height:92px;padding:10px 14px 12px}.hgp{width:76px;height:76px}.hgt b{font-size:26px;line-height:32px}.hgt small{font-size:var(--t-body);line-height:22px}.hgt small.hgr{display:block}
+  .hgs{min-height:38px;font-size:var(--t-body)}.hgs b{font-size:18px}.hga{width:60px;height:60px}
+  .hrb{min-height:64px;font-size:var(--t-cap);line-height:18px}.hrb .ci{height:34px}.hrb .ci .ic,.hrb .ci img{width:32px;height:32px}
+  .hub .hbub{font-size:19px;padding:6px 16px;left:96px}
+  .hub .hrank{--rs:64px;width:64px;height:64px;left:16px;top:12px}.hub .v3w .v3all,.hland .v3all{right:16px;top:12px}.hub .hdress{left:20px;top:84px;width:56px;height:56px}
+  .hhomeb{right:16px;bottom:16px;width:68px;height:68px}.hland .v3zoom{left:16px;bottom:16px}
+}
+@media (max-height:520px){
+  .hub>.top{padding:2px 8px}
+  .hside{gap:6px;padding:4px 8px 6px}
+  .hub .vsb{min-height:48px}
+  .hgs{min-height:26px}.hgm{min-height:58px;padding:2px 10px 4px}.hgp{width:48px;height:48px}.hga{width:48px;height:48px}
+  .hrb{min-height:48px}
+  .hub .hbub{font-size:14px}
+  .hub .vsb{flex-direction:column;gap:0;min-height:50px;padding:1px 1px 5px;font-size:12px;line-height:15px}.hub .vsb .sbp{height:26px}
+}
+/* a low window that a race or an invitation makes lower still: the subjects stand in one row, by their pictures (their names stay for a screen reader and on the card) */
+@media (max-height:520px){
+  body.racing .hub .vsbar,body.invited .hub .vsbar{flex-wrap:nowrap}
+  body.racing .hub .vsb,body.invited .hub .vsb{flex:1 1 0;min-width:48px;min-height:48px;padding:1px 1px 4px}
+  body.racing .hub .vsb .cl,body.invited .hub .vsb .cl{font-size:0;line-height:0;height:0}
+  body.racing .hub .vsb .sbp,body.invited .hub .vsb .sbp{height:34px}
+}
+@media (max-width:359px){.hgt b{font-size:19px}.hgm{gap:6px;padding-inline:8px}.hgp{width:48px;height:48px}}
+@media (prefers-reduced-motion:reduce){.hgo{transition:none}}
 @media (max-height:680px){.pcmain{gap:var(--sp2);padding-top:var(--sp2)}.pcpic{width:80px;height:80px}.pchead{min-height:56px}.plcard .btn.pcgo{min-height:56px}}
 @media (min-width:700px) and (min-height:521px){body.toy .ovl .card.plcard{width:min(100%,440px)}.pcname{font-size:22px}.pcpic{width:112px;height:112px}}
 @media (max-height:520px){body.toy .ovl .card.plcard{width:min(100%,740px)}.pchead{min-height:52px;padding-top:2px;padding-bottom:2px}.pcmain{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:var(--sp4);align-items:center;padding:var(--sp2) var(--sp4)}.pcwho{grid-template-columns:minmax(0,1fr);justify-items:center;gap:var(--sp1)}.pcnames{align-items:center;text-align:center}.pcpic{width:72px;height:72px}.plcard .btn.pcgo{min-height:52px}.pcwhat{gap:6px}.pclink{margin:-6px 0}}
@@ -6874,6 +7023,22 @@ var TrollLogic = (function () {
     TOPICS.forEach(function (t) { for (var l = 1; l <= t.levels.length; l++) if (houseWon(state, t.id, l)) { var p = VILLAGE_LAND.plots[t.id + '|' + l]; if (p) out.push({ t: t.id, l: l, i: l - 1, n: t.levels.length, sub: t.sub || 'math', g: t.g, x: p.x, z: p.z, ry: p.ry, h: p.h }); } });
     return out;
   }
+  // task "hub": where the doors of a district stand (the temple of the mixed round, the gate of the next grade, the pages of English): three free spots near the
+  // middle of a hamlet, as far from its plots and its landmarks as the middle allows. From the fixed land alone, so they never move. Nothing is saved.
+  var VILLAGE_DOORS = {};
+  function villageDoors(key) {
+    if (VILLAGE_DOORS[key]) return VILLAGE_DOORS[key];
+    var land = villageHamlets(), hm = null, pts = [], out = [], k, r, a;
+    land.hamlets.forEach(function (x) { if (x.key === key) hm = x; }); if (!hm) return [];
+    hm.topics.forEach(function (t) { pts.push([t.x, t.z, 2.2]); }); Object.keys(land.plots).forEach(function (pk) { var p = land.plots[pk]; if (p.h === key) pts.push([p.x, p.z, 2.0]); });
+    pts.push([hm.x, hm.z, 3.0]); // (the landmark of the subject stands in the middle)
+    for (k = 0; k < 3; k++) { var best = null, bs = -1e9;
+      for (r = 4.2; r <= 6.01; r += 0.6) for (a = 0; a < 24; a++) { var an = a * Math.PI / 12 + 0.3, x = hm.x + Math.cos(an) * r, z = hm.z + Math.sin(an) * r, s = 1e9;
+        pts.forEach(function (p) { s = Math.min(s, Math.hypot(x - p[0], z - p[1]) - p[2]); }); s += (z - hm.z) * 0.08 - (r - 4.2) * 0.3; // (rather in front, and near the middle)
+        if (s > bs) { bs = s; best = [+x.toFixed(2), +z.toFixed(2)]; } }
+      out.push(best); pts.push([best[0], best[1], 3.4]); }
+    return (VILLAGE_DOORS[key] = out);
+  }
   // ---------- task "village centre", stage 1: the places the village offers now (pure, read-only: nothing is saved and no rule changes) ----------
   // offers(state) -> { next: nextStep(state), rec: { subject: its site | null }, sites: [site] }
   // A site is what one tile (topic) of the player's own grade offers now, by the very rule of nextStep (stepTile): its newest open house while it was
@@ -7248,7 +7413,7 @@ var TrollLogic = (function () {
     RACE: RACE, racePoints: racePoints, raceRank: raceRank, raceDone: raceDone,
     ITEMS: ITEMS, ITEM: ITEM, EMOJI_SLOTS: EMOJI_SLOTS, PET3: PET3, PET_MAX: PET_MAX, forSale: forSale, petsOf: petsOf, petsAdd: petsAdd, petPut: petPut, petDrop: petDrop, buy: buy, homeOf: homeOf, HOME_PRICE: HOME_PRICE, priceOf: priceOf, fxOf: fxOf, setFx: setFx, goalOf: goalOf, setGoal: setGoal, roundReward: roundReward,
     loadProfiles: loadProfiles, addProfile: addProfile, removeProfile: removeProfile,
-    VILLAGE_STEPS: VILLAGE_STEPS, VILLAGE_MORE: VILLAGE_MORE, villagePlan: villagePlan, villageJob: villageJob, villageJobs: villageJobs, jobSet: jobSet, jobsClean: jobsClean, villageHamlets: villageHamlets, villagePlot: villagePlot, villageHouses: villageHouses, offers: offers, siteGain: siteGain, BOSS_PAY: BOSS_PAY, stepTile: stepTile, stepInSub: stepInSub,
+    VILLAGE_STEPS: VILLAGE_STEPS, VILLAGE_MORE: VILLAGE_MORE, villagePlan: villagePlan, villageJob: villageJob, villageJobs: villageJobs, jobSet: jobSet, jobsClean: jobsClean, villageHamlets: villageHamlets, villagePlot: villagePlot, villageHouses: villageHouses, villageDoors: villageDoors, offers: offers, siteGain: siteGain, BOSS_PAY: BOSS_PAY, stepTile: stepTile, stepInSub: stepInSub,
     newCode: newCode, mergeCloud: mergeCloud, keepAll: keepAll, revSeed: revSeed, cloudNum: cloudNum, stampOf: stampOf, linkKey: linkKey, CODE_RE: CODE_RE,
     explain: explain, hop: hop, startLevel: startLevel, span: span, setGrade: setGrade, topicsFor: topicsFor, challengeFor: challengeFor, challengeOpen: challengeOpen, nextStep: nextStep, roundBack: roundBack, roundBusy: roundBusy, tileOf: tileOf, SRC: SRC, ownTopic: ownTopic, shiftOf: shiftOf, toFmt: toFmt, formatsFor: formatsFor, semOf: semOf,
     ROUND_SIZE: ROUND_SIZE, AB_MAX: AB_MAX, JITTER: JITTER, BADGE_TIERS: BADGE_TIERS, roundStars: roundStars, roundWon: roundWon, houseCount: houseCount, houseWon: houseWon, houseOpen: houseOpen, badgeTier: badgeTier,
@@ -8084,6 +8249,9 @@ var TrollModels = (function () {
   var hash = location.hash || '', sandbox = /demo|auto/.test(hash); // sandbox: never touches saved progress
   if (sandbox && /[#&]rm=1/.test(hash)) reduced = true; // debug: the game behaves as with reduced motion (tests/walk.html)
   var TOY = !/[&#]skin=old/.test(hash); // the skin "the toy island" (body.toy). At the flip this becomes !/[&#]skin=old/.test(hash)
+  // task "hub" (village centre, stages 2 and 3): the land of the village is the home screen. &hub=1 in the address turns it on and &hub=0 turns it off; the choice is
+  // remembered on this device (never in the saved game, never synced). OFF by default: without the switch the game is exactly as it was.
+  var HUB = (function () { var m = /[#&]hub=([01])/.exec(hash), v = m ? m[1] : null; try { if (m && !sandbox) localStorage.setItem('troll-hub', v); else if (!m && !sandbox) v = localStorage.getItem('troll-hub'); } catch (e) {} return TOY && v === '1'; })();
   var state, app = document.getElementById('app'), fx, cur = null, timers = [];
   var tv = window.__tv = { round: null, done: false };
   var GRADE_HE = ['', "א'", "ב'", "ג'", "ד'", "ה'"];
@@ -9452,7 +9620,7 @@ var TrollModels = (function () {
       if (q) { askLeave(q, fn); return; }
       fn();
     }
-    var homeB = withHome ? iconBtn('home', 'לַמַּחֲנֶה', function () { nav(home); }, 'navhome') : null; // (the home icon opens the camp, and says so)
+    var homeB = withHome ? iconBtn('home', HUB ? 'הַבַּיְתָה' : 'לַמַּחֲנֶה', function () { nav(home); }, 'navhome') : null; // (the home icon opens the camp, and says so)
     var backB = backFn ? iconBtn('back', 'חֲזָרָה', function () { nav(backFn); }, 'navback') : null;
     var cnt = h('div', { class: 'chips cnt' },
       counter('xpchip', 'energy', state.xp, 'נְקֻדּוֹת נִסָּיוֹן: נְקֻדָּה עַל כָּל תַּרְגִּיל שֶׁנִּפְתַּר', state.xp + ' נְקֻדּוֹת נִסָּיוֹן'),
@@ -9500,6 +9668,7 @@ var TrollModels = (function () {
   var swapped = false; // task "flowfix home": a small troll was just made the companion, so the camp that is drawn next cheers with it
   function home() {
     if (onbGate()) return; // task "onboard": the invitation to the family account comes before the camp, when it is due
+    if (HUB) { village(); return; } // task "hub": the land of the village is the home screen
     tv.round = null; setMusic('home');
     show(function (el) {
       here = 'home'; reopen = home;
@@ -11055,6 +11224,7 @@ var TrollModels = (function () {
     });
   }
   function subjects() {
+    if (HUB) { home(); return; } // task "hub": the bar of the subjects is on the home screen
     var list = subsHere();
     if (list.length < 2) { curSub = 'math'; topics(); return; }
     setMusic('home');
@@ -11084,6 +11254,7 @@ var TrollModels = (function () {
   function topics(ch) {
     ch = ch === true;
     if (curSub === 'gift') { if (!ch && L.giftOn(state)) { giftMap(); return; } curSub = 'math'; } // task "gifted"
+    if (HUB && L.SUBS.indexOf(curSub) >= 0 && subsHere().indexOf(curSub) >= 0 && (!ch || L.challengeOpen(state, curSub))) { hubAt = { sub: curSub, ch: ch }; village(); return; } // task "hub", stage 3: the map of a subject is its district on the land
     if (curSub === 'eng' && !ch && !window.TrollEnPages && !enBad) { enLoad().then(function () { if (curSub === 'eng') topics(); }, function () { enBad = true; if (curSub === 'eng') topics(); }); return; } // task "enhouses": the tiles of the pages need their file (without it: the older tiles alone)
     setMusic('home');
     show(function (el) {
@@ -13140,13 +13311,410 @@ var TrollModels = (function () {
     var g = c.querySelector('.pcgo').getBoundingClientRect(), l = c.querySelector('.pclink').getBoundingClientRect(); if (g.bottom > l.top + 1 && g.top < l.bottom - 1 && g.left < l.right - 1 && l.left < g.right - 1) no('pctouch');
     return true;
   }
+  // ---------- task "hub" (village centre, stages 2 and 3): the land of the village is the home screen ----------
+  // With the switch HUB on, home() opens village() and village() builds the hub: the window of the land (the 3D village, vil3; without WebGL or on a slow
+  // device the flat land, hubFlat) with the camera above the child's own troll beside the home it bought, and over and under the picture, as plain HTML:
+  //   the top bar of the home screen (homeTop) · what the companion says (.hbub) · the plate of the rank (.hrank) and the shirt of the dressing room (.hdress)
+  //   beside the home · the flags of the offered places and the doors of a district (vil3) · the way home when the window has left it (.hhomeb) · the chip
+  //   that leads to the next place when it is off the window (.hsitec) · the bar of the subjects (.vsbar) · the small place card: ONE button that starts the
+  //   next step and names its subject (hubGo; L.nextStep, unchanged) · the row of the side screens (hubRow: journal, gift, the tests, race, ranking).
+  // Stage 3, one world: the screen of the subjects and the world map of a subject are not opened any more: subjects() is the hub, topics() is the hub with
+  // the window on the district of that subject (hubAt), topics(true) on the district of the next grade when its gate is open. The mixed round, the gate of
+  // the next grade and the pages of English are doors that stand in the district (L.villageDoors; X.marks). The trail of one topic (region) stays as the
+  // close-up of a neighbourhood: from the place card, from the card of a house, from a tap on the landmark of the topic.
+  // Nothing is saved, no rule of progress, pay or price is read differently. Sandbox: &hub=1 · &hsub=<subject> the bar is tapped · &hmark=mix|gate|pages the card
+  // of a door · &hfar=1 the flat land from far · &hat=<hamlet> | home where the window starts · &hgo=1 as if the window had left the home
+  var hubAt = null, HUB_GUIDE = -1; // hubAt: the hub opens on that district (one time): { sub, ch }
+  var HUB_WORK = [[-3, 27.9], [9.5, 20.8], [-11, 16.2], [3.5, 7.8], [13.5, 3.2], [-13, -1.3], [4.5, -7.8], [-6.5, -14.3], [15, -16.9], [-11.5, -22.7], [3.5, -26.6], [9.5, -30.5]]; // where the workplaces stand: the numbers of WORK in village3d.js (tests/hub.html compares them)
+  var HUB_WK = ['camp', 'garden', 'bakery', 'fountain', 'workshop', 'school', 'market', 'mill', 'light', 'wheel', 'castle', 'rocket']; // assets/work/<name>.png: pictures of the 3D models of the workplaces (tools/work-icons.js)
+  function homeTop() { // the top bar of the home screen: the chip of the player, music and sound, the counters (the coins open the dressing room)
+    var tb = topBar(false), coinc = tb.querySelector('.coinchip');
+    if (coinc && state.owned.length) { coinc.classList.add('tap'); coinc.setAttribute('role', 'button'); coinc.setAttribute('tabindex', '0'); coinc.addEventListener('click', function () { sfx.tap(); dress(); }); }
+    tb.insertBefore(h('button', { class: 'chip who', 'aria-label': 'הַחְלָפַת שַׂחְקָן', on: { click: function () { sfx.tap(); who(); } } }, icon('player', 'm'), h('span', { class: 'whon', text: curName() })), tb.firstChild);
+    return tb;
+  }
+  // the places of the next grade, when its gate is open: one site a topic, by the order the trail of the topic recommends (its newest open house, then an earlier one that was not won)
+  function hubGold() {
+    var out = [];
+    subsHere().forEach(function (sub) { if (!L.challengeOpen(state, sub)) return; var n0 = out.length;
+      L.challengeFor(state, sub).forEach(function (id) { var t = topicOf(id), sp = hSpan(t), top = Math.max(sp.lo, Math.min(sp.hi, hTop(t))), lv, r = 0;
+        function first(l) { return hOpen(t, l) && !hWon(t, l) ? l : 0; }
+        r = first(top); for (lv = sp.lo; !r && lv < top; lv++) r = first(lv); if (!r) return;
+        var p = L.villagePlot(id, r); if (!p) return;
+        out.push({ n: 900 + out.length, sub: sub, t: id, l: r, x: p.x, z: p.z, ry: p.ry || 0, h: p.h, pic: houseIco(t, r), rec: out.length === n0, next: false, why: hCount(t, r) > 0 ? 'begun' : 'new', col: VIL_COL[sub] || '#fff', gold: true, key: id + '-' + r, name: t.levels[r - 1].name }); }); });
+    return out;
+  }
+  // The small place card: the ONE big button of the hub. It names the subject (a stripe in its colour, its picture, its word) and the topic, shows the house and
+  // what the round gives, and starts the round with one tap. step: what L.nextStep gave (isNext), or the recommended place of the subject the child chose.
+  function hubGo(step, isNext, site) {
+    var fresh = !state.rounds && !state.stars && !state.last, b;
+    if (!step) { b = h('button', { class: 'hgo cgo none', style: '--c:#ff7a59', on: { click: function () { sfx.pop(); curSub = subsHere().indexOf(curSub) >= 0 ? curSub : 'math'; startRound('mix', { from: 'home' }); } } }, h('span', { class: 'hgm' }, h('span', { class: 'hgp' }, mapImg(ART.mix)), h('span', { class: 'hgt' }, h('b', { text: 'בּוֹאִי נְשַׂחֵק!' }), h('small', { text: MIX.world })), h('span', { class: 'hga', 'aria-hidden': 'true' }, icon('next', 'm')))); return b; }
+    var t = step.challenge ? null : topicOf(step.topic), sub = step.sub, pic = h('span', { class: 'hgp' }), txt = h('span', { class: 'hgt' }), gain = h('span', { class: 'hgg' });
+    var stripe = h('span', { class: 'hgs' }, mapImg(ART.land[sub] || ART.land.math), h('b', { text: SUBJ[sub] ? SUBJ[sub][1] : t ? t.world : '' }), h('span', { class: 'hgw', text: !SUBJ[sub] ? '' : step.challenge ? 'כִּתָּה ' + GRADE_HE[state.grade + 1] : t.world + (t.g !== state.grade ? ' · כִּתָּה ' + GRADE_HE[t.g] : '') }));
+    if (step.challenge) { pic.appendChild(mapImg(ART.gate)); txt.appendChild(h('b', { text: GATE.world })); txt.appendChild(h('small', { text: 'חֹמֶר שֶׁל כִּתָּה ' + GRADE_HE[state.grade + 1] })); }
+    else if (step.boss) { pic.appendChild(mapImg(ART.bridge)); txt.appendChild(h('b', { text: 'מְשִׂימַת הַגֶּשֶׁר' })); txt.appendChild(h('small', { class: 'hgn', text: VIL_WHY.bridge })); }
+    else { pic.appendChild(mapImg(houseIco(t, step.level)));
+      txt.appendChild(h('b', { text: fresh ? 'מַתְחִילִים' : 'מַמְשִׁיכִים' })); txt.appendChild(h('small', { class: 'hgn', text: t.levels[step.level - 1].name }));
+      txt.appendChild(h('small', { class: 'hgr', text: step.bridge ? 'עוֹד קְצָת לַגֶּשֶׁר' : 'סִבּוּב ' + (L.houseCount(state, step.topic, step.level) + 1) })); }
+    if (!step.challenge) txt.appendChild(gain);
+    b = h('button', { class: 'hgo cgo' + (isNext ? ' nextb' : ' hsite') + (site && site.gold ? ' gold' : ''), style: '--c:' + (VIL_COL[sub] || '#ff7a59'), 'data-sub': sub, 'data-next': step.challenge ? 'challenge' : step.topic + (step.boss ? '-boss' : '-' + step.level),
+      'aria-label': (SUBJ[sub] ? SUBJ[sub][1] : t ? t.world : '') + ': ' + (step.challenge ? GATE.world : step.boss ? 'מְשִׂימַת הַגֶּשֶׁר, ' + t.world : t.levels[step.level - 1].name),
+      on: { click: function () { sfx.pop(); closeExplain(); if (isNext) { goStep(step, 'home'); return; }
+        vilFrom = { t: step.topic, l: step.level, boss: step.boss }; curSub = sub; startRound(step.topic, step.boss ? { boss: step.boss, from: 'village' } : { level: step.level, from: 'village' }); } } },
+      stripe, h('span', { class: 'hgm' }, pic, txt, h('span', { class: 'hga', 'aria-hidden': 'true' }, icon('next', 'm'))));
+    // what the round gives (the numbers of the pay code, L.siteGain), a moment after the button itself: the button works before anything is worked out
+    if (!step.challenge) later(function () { if (!b.isConnected) return; var g = L.siteGain(state, { topic: step.topic, level: step.level, boss: step.boss });
+      function chip(p, text, say) { var c = h('span', { class: 'hgc', role: 'img', 'aria-label': say }, p, text ? h('b', { text: text }) : null); gain.appendChild(c); }
+      chip(icon('coin', 's'), 'עַד ' + g.coins, 'עַד ' + g.coins + ' מַטְבְּעוֹת'); chip(icon('star', 's'), String(g.stars), 'עַד ' + g.stars + ' כּוֹכָבִים');
+      if (g.troll) chip(h('span', { class: 'hge', 'aria-hidden': 'true', html: eggSVG({ hairColor: '#ff7a59', body: '#4aa8ff' }) }), '', 'טְרוֹל חָדָשׁ'); }, 60);
+    return b;
+  }
+  // the row of the side screens: everything the camp offered beside the big button, one tap away
+  function hubRow() {
+    var row = h('div', { class: 'hrow2', role: 'group', 'aria-label': 'עוֹד מְקוֹמוֹת' });
+    function add(cls, pic, label, full, fn) { var b = h('button', { class: 'hrb ' + cls, 'aria-label': full, on: { click: function () { sfx.tap(); fn(); } } }, h('span', { class: 'ci' }, pic), h('span', { class: 'cl', text: label })); row.appendChild(b); return b; }
+    jBadge(add('jrnb', icon('trophy'), 'יוֹמָן', 'יוֹמַן הַמַּסָּע', function () { journal(0); }));
+    if (state.lastGift !== L.todayStr()) add('wig', icon('gift'), 'מַתָּנָה', 'מַתָּנָה יוֹמִית', gift);
+    add('qzb', ximg('toy/1f4dd'), 'מִבְחָן', 'מִבְחָן עַצְמִי', function () { quizMap(); });
+    if (L.examOn(state)) add('xmb', gimg('test'), 'מְסַכֵּם', 'מִבְחָן מְסַכֵּם כִּתָּה ' + GRADE_HE[state.grade], function () { examMap(); });
+    else if (L.giftOn(state)) add('gfb', gimg('cap'), 'מְחוֹנָנִים', 'מִבְחַן הַמְּחוֹנָנִים', function () { giftMap(); });
+    if (state.owned.length && (raceDbg || (rtOn() && isPub()))) { add('raceb', icon('flag'), 'מֵרוֹץ', 'מֵרוֹץ', function () { pool(); }); add('boardb', icon('ranking'), 'דֵּרוּג', 'דֵּרוּג', function () { board(); }); pushBoard(true); }
+    row.classList.add('n' + row.children.length);
+    return row;
+  }
+  function hubCard(cls, label, kids) { // a card over the hub (a door of a district, a house or a workplace of the flat land)
+    closeExplain();
+    var c = h('div', { class: 'card vlcard v3card hubc ' + cls, role: 'dialog', 'aria-label': label }, h('button', { class: 'vx', 'aria-label': 'סְגִירָה', on: { click: function () { sfx.tap(); closeExplain(); } } }, icon('close')));
+    kids.forEach(function (k) { if (k) c.appendChild(k); });
+    ovl = h('div', { class: 'ovl vovl', on: { click: function (e) { if (e.target === ovl) closeExplain(); } } }, c); document.body.appendChild(ovl); return c;
+  }
+  // hubMake(el, C) builds everything of the hub that is not the picture, and returns X: what the window of the land (vil3 or hubFlat) needs.
+  // C: { N, first, sites, from, fromAt, won, openId }
+  function hubMake(el, C) {
+    var X = { hwin: h('div', { class: 'hwin' }), side: h('div', { class: 'hside' }), barw: h('div', { class: 'hbarw' }), cardw: h('div', { class: 'hcardw' }), bar: null, api: null, chipR: [0, 0, 0, 0] };
+    var at0 = hubAt; hubAt = null; X.keep = function () { hubAt = at0; };
+    var dbg = function (k) { return sandbox ? (new RegExp('[#&]' + k + '=([\\w.,-]+)').exec(hash) || [])[1] : null; };
+    if (dbg('hsub') && subsHere().indexOf(dbg('hsub')) >= 0 && !at0) at0 = { sub: dbg('hsub'), ch: /[#&]hch=1/.test(hash) && L.challengeOpen(state, dbg('hsub')) };
+    var g = state.grade, nx = L.nextStep(state), off = L.offers(state), fresh = !state.rounds && !state.stars && !state.last, swap = swapped, away = false, sel = null; swapped = false;
+    var bs = C.first === HUB_GUIDE ? GUIDE : specOf(C.first), rk = rankNow(), fr = L.friend(state);
+    X.spec = function (id) { return id === HUB_GUIDE ? GUIDE : specOf(id); };
+    X.plan = L.villagePlan(C.N); if (!C.N) { X.plan = L.villagePlan(1); if (X.plan.next) X.plan.next.more = X.plan.next.need; } // (the home stands from the first moment: the camp is the workplace of the first troll)
+    // the districts that are on the land: every subject of the grade, and the next grade of a subject whose gate is open
+    X.show = []; X.marks = [];
+    subsHere().forEach(function (s) { var key = s + g, d = L.villageDoors(key), ch = L.challengeFor(state, s).length > 0, open = ch && L.challengeOpen(state, s); if (!d.length) return;
+      X.show.push(key); if (open) X.show.push(s + (g + 1));
+      X.marks.push({ kind: 'mix', sub: s, key: key, x: d[0][0], z: d[0][1], pic: ART.mix, s: 0.8, say: MIX.world + ': ' + SUBJ[s][1] });
+      if (ch) X.marks.push({ kind: 'gate', sub: s, key: key, x: d[1][0], z: d[1][1], pic: ART.gate, s: 0.85, shut: !open, say: GATE.world + ': ' + SUBJ[s][1] });
+      if (s === 'eng') X.marks.push({ kind: 'pages', sub: s, key: key, x: d[2][0], z: d[2][1], pic: '1f4d6', s: 0.8, say: 'דַּפֵּי הָאַנְגְּלִית' }); });
+    function siteOfStep(r) { return !r ? null : C.sites.filter(function (x) { return x.t === r.topic && (r.boss ? x.boss === r.boss : !x.boss && x.l === r.level); })[0] || null; }
+    // the small place card: the next step; when the child chose a subject, the recommended place of that subject
+    function setCard(sub, gold) {
+      var r = sub ? off.rec[sub] : null, st = null, btn;
+      if (gold) st = C.sites.filter(function (x) { return x.gold && x.sub === sub; })[0] || null;
+      if (st) btn = hubGo({ sub: sub, topic: st.t, level: st.l }, false, st);
+      else if (sub && r && !(nx && !nx.challenge && nx.topic === r.topic && (nx.boss ? r.boss === nx.boss : r.level === nx.level))) btn = hubGo({ sub: sub, topic: r.topic, level: r.level, boss: r.boss, bridge: r.bridge }, false, siteOfStep(r));
+      else btn = hubGo(nx, true);
+      X.cardw.textContent = ''; X.cardw.appendChild(btn); X.cardw.setAttribute('data-sub', sub || '');
+    }
+    function pick(sub, gold) { sel = sub; if (X.bar) X.bar.pick(sub); setCard(sub, gold); }
+    // what the companion says: the first true thing about the shared journey that was not said yet in this session (memSay), as in the camp
+    var said = fresh ? { key: 'first', text: 'שָׁלוֹם! אֲנִי ' + bs.name + '. ' + FIRST_SAY, say: FIRST_SAY } : swap ? { key: 'swap', text: bs.name + '!' } : memSay();
+    var bub = h('button', { class: 'hbub cbub', 'data-mem': said.key, 'aria-label': said.text, on: { click: function () { sfx.tap(); sayLine(said.text, said.say); } } }, h('span', { text: said.text }));
+    later(function () { if (cur === el) speakHe(said.say || said.text); }, 600);
+    function budTap() { sfx.giggle(); sayLine(said.text, said.say); restart(bub, 'pop'); }
+    var rankB = rankBadge(rk.n, 'button', rk.sub); rankB.classList.add('hrank'); rankB.addEventListener('click', function () { sfx.tap(); ranks(); });
+    var gl = state.owned.length ? L.goalOf(state) : null, dressB = state.owned.length ? iconBtn('dress', gl ? 'לְהַלְבִּישׁ. הַיַּעַד שֶׁלִּי: ' + gl.item.name + ', ' + gl.have + ' מִתּוֹךְ ' + gl.price : 'לְהַלְבִּישׁ: הַלְבָּשָׁה וַחֲנוּת', function () { goCart(gl); }, 'hdress' + (gl ? ' hasgoal' + (gl.ready ? ' ready' : '') : '')) : null;
+    if (gl) dressB.appendChild(h('i', { class: 'hgoal', 'aria-hidden': 'true', style: '--p:' + Math.max(4, Math.min(100, Math.round(100 * gl.have / Math.max(1, gl.price)))) + '%' }));
+    var homeB = h('button', { class: 'hhomeb', 'aria-label': 'לַבַּיִת שֶׁלִּי', on: { click: function () { sfx.tap(); if (X.api) X.api.home(); pick(null); } } }, h('img', { src: 'assets/home/' + (L.homeOf(state) || 'tent') + '.png', alt: '', draggable: 'false' }), h('span', { class: 'hha', 'aria-hidden': 'true', html: A.trollSVG(noPet(bs), { size: 26 }) }));
+    // the chip of the next place, when it is not in the window: its flag and an arrow; a tap brings the window there
+    var s0 = C.sites.length && C.sites[0].next ? C.sites[0] : null, sArr = h('i', { class: 'v3arr', 'aria-hidden': 'true' }, icon('caret-right', 's'));
+    var schip = s0 ? h('button', { class: 'v3chip edge hsitec', style: 'display:none;--c:' + s0.col, 'aria-label': 'הַמָּקוֹם הַבָּא: ' + siteSay(s0), on: { click: function () { sfx.tap(); if (X.api) X.api.site(0); pick(s0.sub); } } }, h('span', { class: 'hsf' }, mapImg(ART.land[s0.sub] || ART.land.math)), sArr) : null, schipOn = false;
+    // free(): the height nearest to y at which a chip of that size, at x, lies on no button of the window (and not on the other chip)
+    var fixK = '', fixL = [];
+    function free(F, view, x, y, hw, hh, other) {
+      var k = F.W + 'x' + F.H + (away ? 'a' : 'h'), d, s, yy, i, r, ok, lo = hh + 6, hi = F.H - hh - 6;
+      if (k !== fixK) { fixK = k; fixL = [].filter.call(view.querySelectorAll('.hbub,.hrank,.hdress,.hhomeb,.v3all,.v3zoom,.v3mini'), function (q) { return q.offsetWidth > 0; }).map(function (q) { return [q.offsetLeft - 6, q.offsetTop - 6, q.offsetLeft + q.offsetWidth + 6, q.offsetTop + q.offsetHeight + 6]; }); }
+      for (d = 0; d < F.H; d += 6) for (s = -1; s < 2; s += 2) { yy = y + d * s; if (yy < lo || yy > hi) continue; ok = true;
+        for (i = 0; i <= fixL.length && ok; i++) { r = i < fixL.length ? fixL[i] : other; if (r && r[2] > r[0] && x - hw < r[2] && r[0] < x + hw && yy - hh < r[3] && r[1] < yy + hh) ok = false; }
+        if (ok) return yy; }
+      return y;
+    }
+    function edge(c, F, tx, tz, other, view) { // a chip at the edge of the window, on the side its place lies: [x, y, half width, half height]
+      var hw = c.offsetWidth / 2 || 36, hh = c.offsetHeight / 2 || 24, x = tx >= 0 ? F.W - 8 - hw : 8 + hw, y = F.H / 2 + tz * F.H * 0.42;
+      y = free(F, view, x, Math.max(hh + 6, Math.min(F.H - hh - 6, y)), hw, hh, other);
+      c.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) translate(-50%,-50%)'; return [x - hw - 4, y - hh - 4, x + hw + 4, y + hh + 4];
+    }
+    X.v3 = { free: free, els: [bub, rankB, dressB, homeB, schip].filter(Boolean), home: { kind: L.homeOf(state), crest: rankCrestUrl(rk.n, rk.sub) }, chipR: X.chipR, mark: mark, budTap: budTap, heart: fresh ? 0 : fr.level,
+      key: function () { return away ? 'a' : 'h'; }, stepBtn: function () { var b = hubGo(nx, true); b.classList.remove('cgo'); b.classList.add('incard'); return b; },
+      onSub: function (s) { setCard(s, false); sel = s; },
+      frame: function (F, view, workR) {
+        if (X.brW !== F.W) { X.brW = F.W; var ab = view.querySelector('.v3all'); view.style.setProperty('--br', Math.max(68, (ab && ab.offsetWidth ? ab.offsetWidth : 0) + 18) + 'px'); fixK = ''; } // (what the companion says ends before the button of the list)
+        if (!!F.away !== away) { away = !!F.away; el.classList.toggle('away', away); if (!away && sel) pick(null); }
+        if (F.home && (F.home.on ? '1' : '0') !== view.getAttribute('data-home')) view.setAttribute('data-home', F.home.on ? '1' : '0');
+        if (schip) { var q = F.sites && F.sites[0], on = !!q && !q.on && !F.far, r;
+          if (on !== schipOn) { schipOn = on; schip.style.display = on ? '' : 'none'; }
+          if (on) { var an = Math.atan2(s0.z - F.cz, s0.x - F.cx); r = edge(schip, F, Math.cos(an), Math.sin(an), workR && workR[2] > workR[0] ? workR : null, view); sArr.style.transform = 'rotate(' + an.toFixed(2) + 'rad)'; X.chipR[0] = r[0]; X.chipR[1] = r[1]; X.chipR[2] = r[2]; X.chipR[3] = r[3]; }
+          else X.chipR[0] = X.chipR[1] = X.chipR[2] = X.chipR[3] = 0; }
+      },
+      ready: function (api) { X.api = api; tv.hub = { api: api, pick: pick, x: X, work: HUB_WORK }; if (dbg('hmark')) later(function () { var m = X.marks.filter(function (q) { return q.kind === dbg('hmark') && (!at0 || q.sub === at0.sub); })[0]; if (m) mark(m); }, 400); } };
+    X.edge = edge;
+    // the doors of a district
+    function mark(m) {
+      if (m.kind === 'mix') { hubCard('hmix', m.say, [mapImg(ART.mix, 'v3pic'), h('div', { class: 'vinfo' }, h('b', { class: 'vname v3hn', text: MIX.world }), h('span', { class: 'v3tn', text: SUBJ[m.sub][1] + ' · כִּתָּה ' + GRADE_HE[g] }), h('span', { class: 'hdl', text: '10 תַּרְגִּילִים מִכָּל הַנּוֹשְׂאִים' }),
+        h('button', { class: 'btn', 'data-go': 'play', on: { click: function () { sfx.pop(); closeExplain(); curSub = m.sub; startRound('mix'); } } }, icon('next'), 'מַתְחִילִים'))]); return; }
+      if (m.kind === 'gate') {
+        if (!m.shut) { closeExplain(); if (X.api) X.api.ham(m.sub + (g + 1)); pick(m.sub, true); return; }
+        var ex = L.examOn(state), r = off.rec[m.sub], st = siteOfStep(r);
+        hubCard('hgate zz', m.say, [mapImg(ART.gate, 'v3pic'), h('div', { class: 'vinfo' }, h('b', { class: 'vname v3hn', text: GATE.world }), h('span', { class: 'v3tn', text: SUBJ[m.sub][1] + ' · כִּתָּה ' + GRADE_HE[g + 1] }),
+          h('span', { class: 'hdl', text: ex ? 'נִפְתָּח אַחֲרֵי שֶׁעוֹבְרִים אֶת הַמִּבְחָן הַמְּסַכֵּם' : 'נִפְתָּח אַחֲרֵי שֶׁחוֹצִים גֶּשֶׁר אֶחָד' }),
+          ex ? h('button', { class: 'btn', 'data-go': 'exam', on: { click: function () { sfx.tap(); closeExplain(); examMap(); } } }, icon('next'), 'לַמִּבְחָן')
+            : st ? h('button', { class: 'btn', 'data-go': 'site', on: { click: function () { sfx.tap(); closeExplain(); placeCard(st); } } }, icon('next'), 'בַּדֶּרֶךְ לַגֶּשֶׁר') : null)]); return; }
+      if (m.kind === 'pages') { curSub = 'eng';
+        if (!window.TrollEnPages && !enBad) { enLoad().then(function () { if (cur === el) mark(m); }, function () { enBad = true; }); return; }
+        var ts = enTiles(); if (!ts.length) return; var k = 0, nxp = TrollEnPages.next(enHere(), state.grade); ts.forEach(function (t, i) { if (nxp >= t.lo) k = i; });
+        (function draw() { var t = ts[k];
+          function nav(d, ic, label) { return h('button', { class: 'vnav', 'aria-label': label, on: { click: function () { sfx.tap(); k = (k + d + ts.length) % ts.length; draw(); } } }, icon(ic)); }
+          hubCard('hpages', m.say, [h('div', { class: 'vstage' }, nav(-1, 'caret-right', 'הַקּוֹדֵם'), mapImg(t.mark || '1f4d6', 'v3pic'), nav(1, 'caret-left', 'הַבָּא')),
+            h('div', { class: 'vinfo' }, h('b', { class: 'vname v3hn', text: t.world }), h('span', { class: 'v3tn', dir: 'ltr', text: (k + 1) + ' / ' + ts.length }),
+              h('button', { class: 'btn', 'data-go': 'map', on: { click: function () { sfx.pop(); closeExplain(); region(t.id); } } }, icon('next'), 'פּוֹתְחִים'))]); })(); }
+    }
+    X.mark = mark; X.budTap = budTap; X.pick = pick; X.nx = nx; X.bub = bub;
+    // where the window starts: the plot of a round that was just played from a place card, the district that was asked for, otherwise home
+    var hat = dbg('hat'), atS = at0 ? C.sites.filter(function (x) { return x.sub === at0.sub && x.rec && !!x.gold === !!at0.ch; })[0] : null, atK = at0 ? at0.sub + (g + (at0.ch ? 1 : 0)) : '';
+    X.at = C.fromAt || (at0 && X.show.indexOf(atK) >= 0 ? (atS ? [atS.x, atS.z] : { ham: atK }) : hat && hat !== 'home' ? { ham: hat } : { home: 1 });
+    X.start = function () { if (at0 && X.show.indexOf(atK) >= 0 && !C.fromAt) pick(at0.sub, !!at0.ch); else if (C.from && topicOf(C.from.t)) { sel = topicOf(C.from.t).sub || 'math'; if (X.bar) X.bar.pick(sel); } };
+    setCard(null);
+    X.side.appendChild(X.barw); X.side.appendChild(X.cardw); X.side.appendChild(hubRow());
+    var main = h('div', { class: 'hmain' }, X.hwin, X.side); el.appendChild(main);
+    return X;
+  }
+  // ---------- the flat land of the hub: the same land from straight above, for a device without WebGL or one that was measured as too slow ----------
+  // The plots, the workplaces, the districts and the doors are those of the 3D land (L.villageHamlets, HUB_WORK, L.villageDoors), drawn as ONE vector picture of
+  // the ground (.hlg) and one HTML element for every place, all in ONE layer (.hlm) that only a transform moves: a finger drags it, two buttons change between
+  // the close view and the whole land. No animation runs by itself. Places that would lie on each other are nudged apart once (relax), so every one of them is a
+  // whole touch target. From far only the districts, the home and the recommended places are shown.
+  var hubN = 0;
+  function hubFlat(el, X, C) {
+    var land = L.villageHamlets(), g = state.grade, wide = window.innerWidth >= 900, S = wide ? 14 : 13, id = 'hlg' + (++hubN), shown = {}, hamOf = {}, onWay = {}, k;
+    var win = h('div', { class: 'hland' }), map = h('div', { class: 'hlm' }), calm = reduced || /fit/.test(hash);
+    land.hamlets.forEach(function (hm) { hamOf[hm.key] = hm; });
+    X.show.forEach(function (q) { if (hamOf[q]) shown[q] = 1; }); C.won.forEach(function (x) { shown[x.h] = 1; }); C.sites.forEach(function (x) { shown[x.h] = 1; });
+    var hams = land.hamlets.filter(function (hm) { return shown[hm.key]; }), onT = {}; C.won.forEach(function (x) { onT[x.t] = 1; }); C.sites.forEach(function (x) { onT[x.t] = 1; });
+    var x0 = -25, x1 = 25, z0 = -44, z1 = 44; hams.forEach(function (hm) { x0 = Math.min(x0, hm.x - hm.r); x1 = Math.max(x1, hm.x + hm.r); z0 = Math.min(z0, hm.z - hm.r); z1 = Math.max(z1, hm.z + hm.r); });
+    x0 -= 6; z0 -= 6; x1 += 6; z1 += 6;
+    function px(x) { return (x - x0) * S; } function pz(z) { return (z - z0) * S; }
+    var BW = Math.round((x1 - x0) * S), BH = Math.round((z1 - z0) * S);
+    // -- the ground: the middle land, a round meadow for every district and every topic that has something, the necks between them --
+    var sh = [], paths = [], soft = [];
+    function core(x, z) { return Math.pow(Math.pow(Math.abs(x) / 21, 2.4) + Math.pow(Math.abs(z) / 39, 2.4), 1 / 2.4); }
+    var wetC = [], wetN = [], waves = '';
+    function circ(x, z, r) { wetC.push([x, z, r]); sh.push('<circle cx="' + px(x).toFixed(0) + '" cy="' + pz(z).toFixed(0) + '" r="' + (r * S).toFixed(0) + '"/>'); }
+    function neck(ax, az, bx, bz, w) { wetN.push([ax, az, bx, bz, w]); var dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz) || 1, nx = -dz / l * w / 2, nz = dx / l * w / 2; sh.push('<path d="M' + [[ax + nx, az + nz], [bx + nx, bz + nz], [bx - nx, bz - nz], [ax - nx, az - nz]].map(function (p) { return px(p[0]).toFixed(0) + ' ' + pz(p[1]).toFixed(0); }).join('L') + 'Z"/>'); }
+    function way(ax, az, bx, bz) { paths.push('M' + px(ax).toFixed(0) + ' ' + pz(az).toFixed(0) + 'L' + px(bx).toFixed(0) + ' ' + pz(bz).toFixed(0)); }
+    var cp = []; for (k = 0; k < 56; k++) { var ta = k / 56 * Math.PI * 2, cs = Math.cos(ta), sn = Math.sin(ta), rho = 0.95 / Math.pow(Math.pow(Math.abs(cs), 2.4) + Math.pow(Math.abs(sn), 2.4), 1 / 2.4); cp.push(px(21 * rho * cs).toFixed(0) + ' ' + pz(39 * rho * sn).toFixed(0)); }
+    sh.push('<path d="M' + cp.join('L') + 'Z"/>');
+    hams.forEach(function (hm) { circ(hm.x, hm.z, 7.5); soft.push([hm.x, hm.z, 4.6]); hm.topics.forEach(function (t) { if (!onT[t.id]) return; circ(t.x, t.z, (t.r || 7) * 1.2 + 2.2); neck(hm.x, hm.z, t.x, t.z, 5.5); way(hm.x, hm.z, t.x, t.z); soft.push([t.x, t.z, 2.4]); }); });
+    Object.keys(shown).forEach(function (q) { while (q && !onWay[q]) { onWay[q] = 1; q = hamOf[q].up; } });
+    land.links.forEach(function (l) { if (l.up ? !onWay[l.b] : !(shown[l.a] && shown[l.b])) return; var a = hamOf[l.a], b = hamOf[l.b], A, kk = 1, i;
+      if (a) A = [a.x, a.z]; else { for (i = 0; i < 40 && core(b.x * kk, b.z * kk) > 0.62; i++) kk -= 0.025; A = [b.x * kk, b.z * kk]; }
+      neck(A[0], A[1], b.x, b.z, l.w); circ(l.x, l.z, l.r * 0.92); neck(l.x, l.z, (A[0] + b.x) / 2, (A[1] + b.z) / 2, l.w * 0.8); way(A[0], A[1], b.x, b.z); });
+    [[0, 1], [0, 2], [2, 3], [1, 3], [3, 4], [3, 5], [3, 6], [6, 7], [6, 8], [7, 9], [6, 10], [10, 11], [5, 7]].forEach(function (l) { if (l[0] < X.plan.open && l[1] < X.plan.open) way(HUB_WORK[l[0]][0], HUB_WORK[l[0]][1] + 1.6, HUB_WORK[l[1]][0], HUB_WORK[l[1]][1] + 1.6); });
+    // small waves on the open sea (never near the land), at fixed places
+    function wet(x, z) { if (core(x, z) < 1.2) return false; var i, c, n, t, ux, uz, l2;
+      for (i = 0; i < wetC.length; i++) { c = wetC[i]; if (Math.hypot(x - c[0], z - c[1]) < c[2] + 3.2) return false; }
+      for (i = 0; i < wetN.length; i++) { n = wetN[i]; ux = n[2] - n[0]; uz = n[3] - n[1]; l2 = ux * ux + uz * uz || 1; t = Math.max(0, Math.min(1, ((x - n[0]) * ux + (z - n[1]) * uz) / l2)); if (Math.hypot(x - n[0] - ux * t, z - n[1] - uz * t) < n[4] / 2 + 3.2) return false; }
+      return true; }
+    var wn = 0, wx, wz; for (wz = z0 + 4; wz < z1 - 2 && wn < 70; wz += 7) for (wx = x0 + 4 + (Math.round(wz) % 2 ? 4 : 0); wx < x1 - 4 && wn < 70; wx += 9) { var jx = wx + Math.sin(wx * 12.9898 + wz * 78.233) * 2.2, jz = wz + Math.cos(wx * 3.7 + wz * 9.1) * 1.6; if (!wet(jx, jz)) continue; wn++;
+      waves += 'M' + px(jx).toFixed(0) + ' ' + pz(jz).toFixed(0) + 'q' + (S * 0.45).toFixed(1) + ' ' + (-S * 0.4).toFixed(1) + ' ' + (S * 0.9).toFixed(1) + ' 0q' + (S * 0.45).toFixed(1) + ' ' + (S * 0.4).toFixed(1) + ' ' + (S * 0.9).toFixed(1) + ' 0'; }
+    var svg = '<svg class="hlg" width="' + BW + '" height="' + BH + '" viewBox="0 0 ' + BW + ' ' + BH + '" aria-hidden="true" focusable="false"><defs><g id="' + id + '">' + sh.join('') + '</g>' +
+      '<linearGradient id="' + id + 'g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="' + Math.round(BW * 0.3) + '" y2="' + BH + '"><stop offset="0" stop-color="#9aec6a"/><stop offset="1" stop-color="#52c54b"/></linearGradient></defs>' +
+      '<use href="#' + id + '" fill="#2a8fd6" stroke="#2a8fd6" stroke-width="' + (S * 3.4).toFixed(0) + '" stroke-linejoin="round" opacity=".28"/>' +                                    // the shallow water round the land
+      '<path d="' + waves + '" fill="none" stroke="#fff" stroke-width="' + (S * 0.2).toFixed(1) + '" stroke-linecap="round" opacity=".5"/>' +
+      '<use href="#' + id + '" fill="#c99a4e" stroke="#c99a4e" stroke-width="' + (S * 1.5).toFixed(0) + '" stroke-linejoin="round" transform="translate(0 ' + (S * 0.9).toFixed(0) + ')"/>' +  // the side of the island, under it
+      '<use href="#' + id + '" fill="#f6dc8c" stroke="#f6dc8c" stroke-width="' + (S * 1.5).toFixed(0) + '" stroke-linejoin="round"/>' +                                                   // the sand
+      '<use href="#' + id + '" fill="url(#' + id + 'g)"/>' +                                                                                                                              // the grass
+      soft.map(function (q) { return '<ellipse cx="' + px(q[0]).toFixed(0) + '" cy="' + pz(q[1]).toFixed(0) + '" rx="' + (q[2] * S).toFixed(0) + '" ry="' + (q[2] * S * 0.86).toFixed(0) + '" fill="#c9f79a" opacity=".55"/>'; }).join('') +
+      '<path d="' + paths.join('') + '" fill="none" stroke="#f3e2a8" stroke-width="' + (S * 0.75).toFixed(0) + '" stroke-linecap="round" stroke-dasharray="' + (S * 0.1).toFixed(1) + ' ' + (S * 1.25).toFixed(1) + '"/>' +
+      [[-4.5, 4.5, 3.3], [9, -18.2, 2.2]].map(function (p) { return '<ellipse cx="' + px(p[0]).toFixed(0) + '" cy="' + pz(p[1]).toFixed(0) + '" rx="' + (p[2] * S).toFixed(0) + '" ry="' + (p[2] * S * 0.8).toFixed(0) + '" fill="#5fd0f7" stroke="#f6dc8c" stroke-width="' + (S * 0.35).toFixed(0) + '"/>'; }).join('') + '</svg>';
+    map.innerHTML = svg; map.style.width = BW + 'px'; map.style.height = BH + 'px';
+    // -- the places: one element each, in the layer; mv: the ones that may be nudged apart --
+    var mv = [], fx = [], siteEl = [], farIt = [];
+    function put(e, x, z, r, fixed) { var q = { e: e, x: px(x), y: pz(z), r: r }; e.__q = q; (fixed ? fx : mv).push(q); e.classList.add('hli'); map.appendChild(e); return e; }
+    function art(sp, size) { var a = h('span', { class: 'hlta', 'aria-hidden': 'true', html: A.trollSVG(noPet(sp), { size: size }) }); return a; }
+    // scenery first (under the places): trees round the middle land, never a target
+    [[-16, 30], [14, 30.5], [17, 9], [-17, 8], [-3, 12], [16, -8], [-16, -10], [0, -18], [-15, -30], [15, -27], [4, 33], [-8, -3]].forEach(function (p, i) { var im = h('img', { class: 'hli hldeco', src: 'assets/toy/' + ['1f333', '1f332', '1f334'][i % 3] + '.png', alt: '', draggable: 'false', style: 'left:' + px(p[0]).toFixed(0) + 'px;top:' + pz(p[1]).toFixed(0) + 'px' }); map.appendChild(im); });
+    // the districts: the picture of the subject in the middle, with its word (a button: the window comes close to it and the card takes that subject)
+    hams.forEach(function (hm) { var gold = hm.g > g, b = h('button', { class: 'hldist far' + (gold ? ' gold' : ''), 'data-ham': hm.key, style: '--c:' + (VIL_COL[hm.sub] || '#fff'), 'aria-label': SUBJ[hm.sub][1] + ' · כִּתָּה ' + GRADE_HE[hm.g], on: { click: function () { sfx.tap(); api.ham(hm.key); X.pick(hm.sub, gold); } } },
+      mapImg(ART.land[hm.sub] || ART.land.math), h('span', { class: 'cl', text: SUBJ[hm.sub][1] + (hm.g !== g ? ' ' + GRADE_HE[hm.g] : '') }),
+      C.sites.some(function (x) { return x.h === hm.key; }) ? h('i', { class: 'hlfl', 'aria-hidden': 'true' }, mapImg(ART.flag)) : null);
+      put(b, hm.x, hm.z, 44, true); farIt.push(b); });
+    // the landmark of every topic that has something: a tap opens its trail
+    hams.forEach(function (hm) { hm.topics.forEach(function (t) { if (!onT[t.id] || !LMARK[t.id]) return; var tt = topicOf(t.id);
+      put(h('button', { class: 'hlt', 'data-t': t.id, 'aria-label': tt.world, on: { click: function () { sfx.pop(); region(t.id); } } }, mapImg(LMARK[t.id])), t.x, t.z, 27); }); });
+    // the houses that were won
+    C.won.forEach(function (x) { if (!shown[x.h]) return; var t = topicOf(x.t);
+      put(h('button', { class: 'hlh', 'data-h': x.t + '-' + x.l, 'aria-label': t.levels[x.l - 1].name, on: { click: function () { sfx.pop(); houseCard(x.t, x.l); } } }, mapImg(houseIco(t, x.l))), x.x, x.z, 25); });
+    // the places that are offered: asleep in mist, under the flag of the subject
+    C.sites.forEach(function (x, i) { var hmk = x.boss ? null : x, p = x; if (!shown[x.h]) { siteEl.push(null); return; }
+      var b = h('button', { class: 'hls' + (x.rec ? ' rec' : '') + (x.boss ? ' br' : '') + (x.gold ? ' gold' : ''), 'data-site': x.key, 'aria-label': siteSay(x), on: { click: function () { sfx.pop(); placeCard(x); } } },
+        h('span', { class: 'vsart' }, mapImg(x.pic, 'vsim'), h('i', { class: 'vsmist' })), flagEl(x));
+      siteEl.push(put(b, p.x, p.z + (x.boss ? 2.6 : 0), x.rec ? 34 : 29)); });
+    // the doors of the districts
+    X.marks.forEach(function (m) { if (!shown[m.key]) return; put(h('button', { class: 'hld v3door ' + m.kind + (m.shut ? ' shut' : ''), 'data-door': m.kind, 'data-sub': m.sub, 'aria-label': m.say, on: { click: function () { sfx.pop(); X.mark(m); } } }, mapImg(m.pic), m.shut ? mapLock() : null), m.x, m.z, 27); });
+    // the workplaces (the first one is the home: below); a sleeping one waits for trolls
+    var byJob = {}, jobOf = {}; state.owned.forEach(function (tid, i) { var j = L.villageJob(i, tid); jobOf[tid] = j; (byJob[j] = byJob[j] || []).push(tid); });
+    HUB_WORK.forEach(function (w, i) { if (!i) return; var open = i < X.plan.open, nxt = X.plan.next && X.plan.next.i === i;
+      put(h('button', { class: 'hlw' + (open ? '' : ' zz') + (nxt ? ' nxt' : ''), 'data-work': i, 'aria-label': VIL_WORK[i][0], on: { click: function () { sfx.pop(); workCard(i, !open); } } },
+        h('img', { src: 'assets/work/' + HUB_WK[i] + '.png', alt: '', draggable: 'false' }), open ? null : h('i', { class: 'vsmist' }), nxt ? h('span', { class: 'hlneed', dir: 'ltr', text: '+' + X.plan.next.more }) : null), w[0], w[1], 36, true); });
+    // my home: the home that was bought, the shield of the rank on it, the fire, the companion with the heart of the friendship, its pets
+    var hx = HUB_WORK[0][0], hz = HUB_WORK[0][1], bs = X.spec(C.first), HC = [hx - 1.2, hz + 0.6];
+    var bud = h('button', { class: 'hlbud', 'aria-label': bs.name, on: { click: function () { X.budTap(); } } }, art(bs, 62), X.v3.heart ? h('span', { class: 'v3heart', 'aria-hidden': 'true' }, icon('heart', 's'), h('b', { text: String(X.v3.heart) })) : null);
+    var CP = { tent: [0.596, 0.489, 0.209], hut: [0.594, 0.431, 0.2], wood: [0.597, 0.401, 0.245], stone: [0.598, 0.393, 0.246], stone2: [0.598, 0.393, 0.246], castle: [0.591, 0.387, 0.255], palace: [0.589, 0.386, 0.244], ship: [0.54, 0.352, 0.19] }[L.homeOf(state) || 'tent'] || [0.5, 0.4, 0.15]; // (the shield in the picture of a home, measured by tools/homes-gallery.html crestPic)
+    var crest = rankBadge(rankNow().n, null, rankNow().sub); crest.classList.add('hlcrest'); crest.style.cssText = '--rs:' + Math.round(CP[2] * 136) + 'px;left:' + Math.round(40 + CP[0] * 136 - CP[2] * 68) + 'px;top:' + Math.round(CP[1] * 136 - CP[2] * 68) + 'px';
+    var homeE = h('div', { class: 'hlhome' }, homePic(L.homeOf(state), 'hlhp'), crest, h('span', { class: 'hlfire', 'aria-hidden': 'true' }, mapImg(ART.fire)), bud);
+    [0, 1].forEach(function (n) { var p = state.owned.length ? PETS.el(bs, n, 'hlpet p' + n) : null; if (p) homeE.appendChild(p); });
+    put(homeE, hx, hz, 86, true); farIt.push(homeE);
+    // a few of the trolls stand at their work (the list of all of them is one tap away); each opens its card
+    var shownT = 0; Object.keys(byJob).map(Number).sort(function (a, b) { return a - b; }).forEach(function (j) { if (j >= X.plan.open) return; byJob[j].filter(function (tid) { return tid !== C.first; }).slice(0, 2).forEach(function (tid, n) { if (shownT >= 16) return; shownT++;
+      var sp = specOf(tid); put(h('button', { class: 'hltr', 'data-id': tid, 'aria-label': sp.name, on: { click: function () { sfx.pop(); C.open(tid); } } }, art(sp, 44)), HUB_WORK[j][0] + (j ? (n ? 4.4 : -4.4) : (n ? 9 : 7.2)), HUB_WORK[j][1] + (j ? 1.6 : (n ? -2.5 : 2.6)), 25); }); });
+    // nudge apart what would lie on each other (fixed things stay)
+    for (k = 0; k < 28; k++) mv.forEach(function (a, i) {
+      mv.forEach(function (b, j) { if (j <= i) return; var dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01, need = a.r + b.r + 2; if (d < need) { var p = (need - d) / 2 + 0.5; dx /= d; dy /= d; a.x -= dx * p; a.y -= dy * p; b.x += dx * p; b.y += dy * p; } });
+      fx.forEach(function (b) { var dx = a.x - b.x, dy = a.y - b.y, d = Math.hypot(dx, dy) || 0.01, need = a.r + b.r + 2; if (d < need) { a.x += dx / d * (need - d + 0.5); a.y += dy / d * (need - d + 0.5); } }); });
+    mv.concat(fx).forEach(function (q) { q.e.style.left = q.x.toFixed(0) + 'px'; q.e.style.top = q.y.toFixed(0) + 'px'; });
+    // -- the cards of the flat land --
+    function houseCard(tid, l) { var t = topicOf(tid), can = t.g === g || (t.g === g + 1 && L.challengeOpen(state, t.sub || 'math')), bd = houseBadge(L.houseCount(state, tid, l), 'v3b');
+      hubCard('v3h', t.levels[l - 1].name, [h('div', { class: 'v3pw' }, mapImg(houseIco(t, l), 'v3pic'), bd), h('div', { class: 'vinfo' }, h('b', { class: 'vname v3hn', text: t.levels[l - 1].name }), h('span', { class: 'v3tn', text: t.name + ' · כִּתָּה ' + GRADE_HE[t.g] }),
+        can ? h('button', { class: 'btn', 'data-go': 'play', on: { click: function () { sfx.tap(); closeExplain(); startRound(tid, { level: l, from: 'village' }); } } }, icon('next'), 'לְשַׂחֵק שׁוּב') : null,
+        h('button', { class: 'pclink', 'data-go': 'map', on: { click: function () { sfx.tap(); closeExplain(); region(tid); } } }, icon('map', 's'), h('span', { text: 'כָּל הַבָּתִּים שֶׁל הַנּוֹשֵׂא' })))]); }
+    function workCard(i, asleep) { var folk = h('div', { class: 'v3folk' });
+      (byJob[i] || []).slice(0, 12).forEach(function (tid) { var sp = specOf(tid); folk.appendChild(h('button', { class: 'v3f', 'aria-label': sp.name, on: { click: function () { sfx.pop(); closeExplain(); C.open(tid); } } }, h('span', { 'aria-hidden': 'true', html: A.trollSVG(noPet(sp), { size: 46 }) }))); });
+      hubCard(asleep ? 'zz' : '', VIL_WORK[i][0], [h('img', { class: 'v3pic', src: 'assets/work/' + HUB_WK[i] + '.png', alt: '', draggable: 'false' }),
+        h('div', { class: 'vinfo' }, h('b', { class: 'vname', text: VIL_WORK[i][0] }), asleep ? h('div', { class: 'v3need' }, h('span', { class: 'v3gh', 'aria-hidden': 'true', html: A.trollSVG(noPet(bs), { size: 40 }) }), h('span', { text: vilNeed(X.plan.next ? X.plan.next.more : 1) })) : folk), asleep ? X.v3.stepBtn() : null]); }
+    // -- the window: the middle of it on the land (cam), close or far --
+    var cam = { x: HC[0], z: HC[1], k: 1 }, W = 1, H = 1, far = false, F = { flat: true, sites: C.sites.map(function () { return { on: false, x: 0, y: 0 }; }) }, workR = [0, 0, 0, 0];
+    function kFar() { return Math.max(0.08, Math.min(0.6, Math.min(W / BW, H / BH) * 0.9)); }
+    function apply(glide) {
+      W = win.clientWidth || 1; H = win.clientHeight || 1; cam.k = far ? kFar() : 1;
+      var hw = W / 2 / (S * cam.k), hh = H / 2 / (S * cam.k), lx = x0 + hw - 4, ux = x1 - hw + 4, lz = z0 + hh - 4, uz = z1 - hh + 4;
+      cam.x = lx > ux ? (x0 + x1) / 2 : Math.max(lx, Math.min(ux, cam.x)); cam.z = lz > uz ? (z0 + z1) / 2 : Math.max(lz, Math.min(uz, cam.z));
+      map.style.transition = glide && !calm ? 'transform .45s cubic-bezier(.2,.8,.2,1)' : 'none';
+      map.style.transform = 'translate3d(' + (W / 2 - px(cam.x) * cam.k).toFixed(1) + 'px,' + (H / 2 - pz(cam.z) * cam.k).toFixed(1) + 'px,0) scale(' + cam.k.toFixed(4) + ')';
+      win.style.setProperty('--ik', (1 / cam.k).toFixed(3)); win.classList.toggle('far', far);
+      zIn.classList.toggle('off', !far); zOut.classList.toggle('off', far); zIn.setAttribute('aria-disabled', String(!far)); zOut.setAttribute('aria-disabled', String(far));
+      upd(); if (far) farLay();
+    }
+    // from far the pictures of the districts and the home keep their size on the screen, so two that are near on the land are moved apart (the home stays)
+    var farK = '';
+    // (and none lies under a button of a corner of the window, or leaves the window)
+    function farLay() { var key = cam.k + '|' + W + '|' + H; if (farK === key) return; farK = key; var k = cam.k, ox = W / 2 - px(cam.x) * k, oy = H / 2 - pz(cam.z) * k, n, i, j;
+      var its = farIt.map(function (e) { return { e: e, x: ox + e.__q.x * k, y: oy + e.__q.y * k, r: e === homeE ? 34 : 35, fix: e === homeE }; });
+      [allB, zooms, win.querySelector('.hhomeb')].forEach(function (b) { if (b && b.offsetWidth) its.push({ x: b.offsetLeft + b.offsetWidth / 2, y: b.offsetTop + b.offsetHeight / 2, r: Math.max(b.offsetWidth, b.offsetHeight) / 2 + 4, fix: true }); });
+      for (n = 0; n < 40; n++) { for (i = 0; i < its.length; i++) for (j = i + 1; j < its.length; j++) { var a = its[i], b = its[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01, need = a.r + b.r; if (d >= need || (a.fix && b.fix)) continue; var p = (need - d + 0.5) / (a.fix || b.fix ? 1 : 2); dx /= d; dy /= d; if (!a.fix) { a.x -= dx * p; a.y -= dy * p; } if (!b.fix) { b.x += dx * p; b.y += dy * p; } }
+        its.forEach(function (q) { if (q.fix) return; q.x = Math.max(36, Math.min(W - 36, q.x)); q.y = Math.max(36, Math.min(H - 44, q.y)); }); }
+      its.forEach(function (q) { if (!q.e) return; q.e.style.setProperty('--fx', ((q.x - ox - q.e.__q.x * k) / k).toFixed(1) + 'px'); q.e.style.setProperty('--fy', ((q.y - oy - q.e.__q.y * k) / k).toFixed(1) + 'px'); }); }
+    function onScr(x, z, pad) { var sx = W / 2 + (px(x) - px(cam.x)) * cam.k, sy = H / 2 + (pz(z) - pz(cam.z)) * cam.k; return [sx, sy, sx > pad && sx < W - pad && sy > pad + 30 && sy < H - pad]; }
+    function upd() {
+      F.W = W; F.H = H; F.cx = cam.x; F.cz = cam.z; F.far = far; F.away = far || Math.hypot(cam.x - HC[0], cam.z - HC[1]) > Math.min(9, Math.min(W, H) / S * 0.42);
+      C.sites.forEach(function (s, i) { var p = onScr(s.x, s.z, 24); F.sites[i].on = !!siteEl[i] && p[2] && !far; F.sites[i].x = p[0]; F.sites[i].y = p[1]; });
+      var nw = X.plan.next ? HUB_WORK[X.plan.next.i] : null, wo = nw ? onScr(nw[0], nw[1], 20) : null;
+      if (wchip) { var on = !!nw && !wo[2] && !far && F.away; wchip.style.display = on ? '' : 'none'; if (on) { var an = Math.atan2(nw[1] - cam.z, nw[0] - cam.x), r = X.edge(wchip, F, Math.cos(an), Math.sin(an), null, win); wArr.style.transform = 'rotate(' + an.toFixed(2) + 'rad)'; workR = r; } else workR = [0, 0, 0, 0]; }
+      X.v3.frame(F, win, workR);
+    }
+    function fly(x, z) { far = false; cam.x = x; cam.z = z; apply(true); }
+    var api = { flat: true, home: function () { fly(HC[0], HC[1]); }, site: function (i) { var s = C.sites[i]; if (s) fly(s.x, s.z); }, ham: function (key) { var hm = hamOf[key]; if (hm) fly(hm.x, hm.z); }, xz: fly, pass: function () {},
+      view: function () { return { x: cam.x, z: cam.z, k: cam.k, far: far, away: F.away, box: [x0, z0, x1, z1], S: S }; } };
+    // the buttons over the window: closer and further, all my trolls, the chip of the next workplace
+    function zb(ic, label, f) { return h('button', { class: 'v3zb', 'aria-label': label, on: { click: function () { if (this.classList.contains('off')) return; sfx.tap(); far = f; apply(true); } } }, icon(ic)); }
+    var zIn = zb('plus', 'לְהִתְקָרֵב', false), zOut = zb('minus', 'לְהִתְרַחֵק', true), zooms = h('div', { class: 'v3zoom' }, zIn, zOut), allB = C.allBtn('v3all');
+    var wArr = h('i', { class: 'v3arr', 'aria-hidden': 'true' }, icon('caret-right', 's')), wchip = X.plan.next ? h('button', { class: 'v3chip edge hworkc', style: 'display:none', 'aria-label': VIL_WORK[X.plan.next.i][0] + ': ' + vilNeed(X.plan.next.more), on: { click: function () { sfx.tap(); var w = HUB_WORK[X.plan.next.i]; fly(w[0], w[1]); } } },
+      h('span', { class: 'v3gh', 'aria-hidden': 'true', html: A.trollSVG(noPet(bs), { size: 30 }) }), h('span', { class: 'v3plus', 'aria-hidden': 'true', text: '+' }), h('b', { dir: 'ltr', text: String(X.plan.next.more) }), wArr) : null;
+    if (!state.owned.length) allB.style.display = 'none';
+    win.appendChild(map); X.v3.els.concat([zooms, allB, wchip]).forEach(function (x) { if (x) win.appendChild(x); });
+    // a finger drags the land (a tap that did not move is a tap on what is under it)
+    var dg = null, dragged = false;
+    win.addEventListener('pointerdown', function (e) { if (e.button > 0 || !e.target.closest || !(e.target === win || e.target.closest('.hlm'))) return; dg = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: cam.x, cz: cam.z, far: false }; dragged = false; });
+    win.addEventListener('pointermove', function (e) { if (!dg || e.pointerId !== dg.id) return; var dx = e.clientX - dg.x, dy = e.clientY - dg.y; if (!dg.far && Math.hypot(dx, dy) < 9) return;
+      if (!dg.far) { dg.far = true; dragged = true; try { win.setPointerCapture(e.pointerId); } catch (er) {} win.classList.add('drag'); }
+      cam.x = dg.cx - dx / (S * cam.k); cam.z = dg.cz - dy / (S * cam.k); apply(false); });
+    function up(e) { if (!dg || e.pointerId !== dg.id) return; if (dg.far) { try { win.releasePointerCapture(e.pointerId); } catch (er) {} win.classList.remove('drag'); setTimeout(function () { dragged = false; }, 60); } dg = null; }
+    win.addEventListener('pointerup', up); win.addEventListener('pointercancel', up);
+    win.addEventListener('click', function (e) { if (dragged && e.target.closest && e.target.closest('.hlm')) { e.stopPropagation(); e.preventDefault(); dragged = false; } }, true); // (the click that ends a drag is not a tap on the place under the finger)
+    X.hwin.appendChild(win); el.classList.add('hflat');
+    var bar = C.bar(function (s) { var gold = false, st = C.sites.filter(function (x) { return x.sub === s && x.rec && !x.gold; })[0]; if (st) fly(st.x, st.z); else if (hamOf[s + g]) fly(hamOf[s + g].x, hamOf[s + g].z); else return false; X.v3.onSub(s); }, subsHere().filter(function (s) { return shown[s + g]; }));
+    if (bar) { X.barw.appendChild(bar); el.classList.add('hasbar'); }
+    X.buddy = function (now) { var sp = X.spec(now); bud.replaceChild(art(sp, 62), bud.firstChild); bud.setAttribute('aria-label', sp.name); };
+    if (X.at.ham && hamOf[X.at.ham]) { cam.x = hamOf[X.at.ham].x; cam.z = hamOf[X.at.ham].z; } else if (X.at.length) { cam.x = X.at[0]; cam.z = X.at[1]; }
+    if (sandbox && /[#&]hfar=1/.test(hash)) far = true;
+    if (sandbox && /[#&]hgo=1/.test(hash)) { cam.x = 6; cam.z = 8; }
+    apply(false); X.v3.ready(api); X.start();
+    if (window.ResizeObserver) { var ro = new ResizeObserver(function () { if (cur !== el) ro.disconnect(); else apply(false); }); ro.observe(win); }
+    if (C.openId != null) C.open(C.openId); else C.pcDemo();
+    if (sandbox && /[#&]v3list=1/.test(hash)) later(C.list, 300);
+    var vc = sandbox ? (/[#&]v3card=(\w+)/.exec(hash) || [])[1] : null; if (vc) later(function () { if (/^w\d+$/.test(vc)) workCard(+vc.slice(1), +vc.slice(1) >= X.plan.open); else if (C.won.length) houseCard(C.won[0].t, C.won[0].l); }, 50);
+  }
+  // the layout check of the hub (called from fitCheck): the window of the land has room, every button over it and under it is a whole touch target on the
+  // screen that touches no other, the small place card names its subject and cuts no word, what the companion says has at most three lines, the home is in
+  // the window when the window is at home, and the flat land shows its places as whole targets
+  function hubCheck(no) {
+    var IW = window.innerWidth, IH = window.innerHeight, win = cur.querySelector('.v3w,.hland'), go = cur.querySelector('.hcardw .hgo'), row = cur.querySelector('.hrow2'), bub = cur.querySelector('.hbub'), flat = cur.classList.contains('hflat');
+    var listOn = vallCheck.call(null, function (w) { if (w !== 'vallbtn' || state.owned.length) no(w); }), pcOn = pcardCheck(no), cardOn = !!document.querySelector('.ovl');
+    if (!win || !go || !row) { no('hubparts'); return; }
+    var wr = win.getBoundingClientRect(), side = IW >= 900 || IH <= 520;
+    if (wr.height < (side ? 200 : 240) || wr.width < Math.min(IW, 300) - 2 || wr.left < -1 || wr.right > IW + 1 || wr.bottom > IH + 1) no('hubwin');
+    if (!flat && (!win.classList.contains('v3on') || !win.querySelector('.m3c'))) no('v3off');
+    // the buttons over the window
+    var bs = [].slice.call(win.querySelectorAll('button')).filter(function (b) { return b.offsetWidth > 0 && getComputedStyle(b).visibility !== 'hidden' && !b.closest('.hlm'); }), rs = bs.map(function (b) { return b.getBoundingClientRect(); });
+    rs.forEach(function (r, i) {
+      if (r.width < 47.5 || r.height < 47.5) no('hubbtn:' + bs[i].className.split(' ')[0]);
+      if (r.left < wr.left - 1 || r.right > wr.right + 1 || r.top < wr.top - 1 || r.bottom > Math.min(wr.bottom, IH) + 1) no('hubout:' + bs[i].className.split(' ')[0]);
+      rs.slice(i + 1).forEach(function (q, j) { if (r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1) no('hubtouch:' + bs[i].className.split(' ')[0] + '/' + bs[i + 1 + j].className.split(' ')[0]); });
+    });
+    if (!win.querySelector('.hrank') || win.querySelectorAll('.v3zb').length !== 2 || (state.owned.length && !win.querySelector('.hdress'))) no('hubover');
+    if (bub && bub.offsetWidth && bub.getBoundingClientRect().height > parseFloat(getComputedStyle(bub).lineHeight) * 3 + 20) no('hubbubble');
+    var away = cur.classList.contains('away'), hb = win.querySelector('.hhomeb');
+    if (hb && (hb.offsetWidth > 0) !== away) no('hubhomeb');
+    if (!away && bub && !bub.offsetWidth) no('hubnobubble');
+    // the small place card
+    var gr = go.getBoundingClientRect(), st = go.querySelector('.hgs');
+    if (gr.height < 59.5 || gr.width < 200 || gr.left < -1 || gr.right > IW + 1 || gr.top < wr.top - 1 || gr.bottom > IH + 1) no('hubgo');
+    if (!go.classList.contains('none')) { if (!st || !st.querySelector('img') || !st.querySelector('b').textContent || st.querySelector('img').getBoundingClientRect().height < 20) no('hubsubject');
+      [].forEach.call(go.querySelectorAll('.hgs b,.hgt b'), function (x) { if (x.scrollWidth > x.clientWidth + 1) no('hubcut'); });
+      [].forEach.call(go.querySelectorAll('.hgs,.hgm,.hgp,.hga'), function (x) { var r = x.getBoundingClientRect(); if (r.width && (r.left < gr.left - 1 || r.right > gr.right + 1 || r.top < gr.top - 1 || r.bottom > gr.bottom + 1)) no('hubgoin'); }); }
+    if (!cardOn) { var t = document.elementFromPoint(gr.left + gr.width / 2, gr.top + gr.height / 2); if (!t || !(t === go || go.contains(t))) no('hubgohid'); }
+    // the row of the side screens
+    [].forEach.call(cur.querySelectorAll('.vsbar .vsb'), function (b) { var l = b.querySelector('.cl'), r = b.getBoundingClientRect(); if ((l && l.scrollWidth > l.clientWidth + 1) || r.width < 47.5 || r.height < 47.5 || r.left < -1 || r.right > IW + 1 || r.bottom > IH + 1) no('hubbar'); });
+    var hb2 = [].slice.call(row.querySelectorAll('.hrb')); if (hb2.length < 2 || !row.querySelector('.jrnb')) no('hubrow');
+    hb2.forEach(function (b, i) { var r = b.getBoundingClientRect(), l = b.querySelector('.cl'); if (r.width < 47.5 || r.height < 47.5 || r.left < -1 || r.right > IW + 1 || r.bottom > IH + 1 || (l && l.scrollWidth > l.clientWidth + 1)) no('hubrowb'); if (i && hb2[i - 1].getBoundingClientRect().left - r.right < 3.5 && Math.abs(hb2[i - 1].getBoundingClientRect().top - r.top) < 4) no('hubrowgap'); });
+    // the subject that was asked for is the one the bar and the card show
+    var hs = sandbox ? (/[#&]hsub=(\w+)/.exec(hash) || [])[1] : null;
+    if (hs && subsHere().indexOf(hs) >= 0 && ((cur.querySelector('.vsbar .vsb.on') || document.body).getAttribute('data-sub') !== hs || cur.querySelector('.hcardw').getAttribute('data-sub') !== hs)) no('hubsub');
+    if (sandbox && /[#&]hmark=/.test(hash) && !document.querySelector('.ovl .hubc')) no('hubnodoor');
+    var dc = document.querySelector('.ovl .hubc');
+    if (dc) { var cr = dc.getBoundingClientRect(); if (cr.left < -1 || cr.right > IW + 1 || cr.top < -1 || cr.bottom > IH + 1) no('hubcard');
+      [].forEach.call(dc.querySelectorAll('button'), function (b) { var r = b.getBoundingClientRect(); if (r.width < 47.5 || r.height < 47.5 || r.left < cr.left - 1 || r.right > cr.right + 1 || r.bottom > cr.bottom + 1) no('hubcbtn'); }); }
+    if (!flat) { if (!away && !cardOn && win.getAttribute('data-home') !== '1') no('hubnohome'); return; }
+    // the flat land: at home the home and the companion are whole in the window; every place in the window is a whole target that touches no other and is on top
+    var hm = win.querySelector('.hlhome'), far = win.classList.contains('far');
+    if (!hm) { no('hubnohome'); return; }
+    if (!away) [hm.querySelector('.hlhp'), hm.querySelector('.hlbud')].forEach(function (x) { var r = x.getBoundingClientRect(); if (r.left < wr.left - 1 || r.right > wr.right + 1 || r.top < wr.top - 1 || r.bottom > wr.bottom + 1) no('hubhomeout'); });
+    var ps = [].slice.call(win.querySelectorAll('.hlm button')).filter(function (b) { var r = b.getBoundingClientRect(), cs = getComputedStyle(b); return b.offsetWidth > 0 && cs.visibility !== 'hidden' && cs.pointerEvents !== 'none' && r.right > wr.left && r.left < wr.right && r.bottom > wr.top && r.top < wr.bottom; }), pr = ps.map(function (b) { return b.getBoundingClientRect(); });
+    if (!ps.length) no('hubempty');
+    pr.forEach(function (r, i) {
+      if (r.width < 47.5 || r.height < 47.5) no('hlsmall:' + ps[i].className.split(' ')[0]);
+      pr.slice(i + 1).forEach(function (q, j) { var dd = Math.hypot(r.left + r.width / 2 - q.left - q.width / 2, r.top + r.height / 2 - q.top - q.height / 2); if (dd < Math.min(r.width, r.height) / 2 + Math.min(q.width, q.height) / 2 - 6) no('hltouch:' + ps[i].className.split(' ')[0] + '/' + ps[i + 1 + j].className.split(' ')[0]); });
+      if (!cardOn && r.left >= wr.left && r.right <= wr.right && r.top >= wr.top && r.bottom <= wr.bottom) { var x = r.left + r.width / 2, y = r.top + r.height / 2, t = document.elementFromPoint(x, y), over = t && t.closest && t.closest('button'); if (over && over !== ps[i] && over.closest('.hlm')) no('hlunder:' + ps[i].className.split(' ')[0]); }
+    });
+    if (far && (!win.querySelector('.hldist') || win.querySelector('.hlh') && win.querySelector('.hlh').getBoundingClientRect().width > 0 && getComputedStyle(win.querySelector('.hlh')).visibility !== 'hidden')) no('hubfar');
+  }
   function vil3(el, V) {
-    var view = h('div', { class: 'v3w' }), plan = L.villagePlan(V.N), inst = null, jobOf = V.jobs; // (stage 5) jobOf is the table of the village: a place the child chose, or the automatic one
+    var view = h('div', { class: 'v3w' }), plan = V.plan || L.villagePlan(V.N), inst = null, jobOf = V.jobs, HB = V.hub || null, spOf = V.specOf || specOf; // HB (task "hub"): the parts of the home screen that lie over this window
     function folkOf(k) { return state.owned.filter(function (id) { return jobOf[id] === k; }); }
     var cast = state.owned.map(function (id) { var j = jobOf[id]; return { id: id, job: j, lv: V.lvOf(id).level, bud: id === V.first }; });
+    if (HB && !cast.length) cast = [{ id: V.first, job: 0, lv: 1, bud: true }]; // (a new player: the guide lives at the home)
     var land = L.villageHamlets(), won = L.villageHouses(state), started = {}, onT = {}, wonK = {}, sites = V.sites || [], shown = {}, siteT = {};
     won.forEach(function (x) { started[x.h] = 1; onT[x.t] = 1; wonK[x.t + '|' + x.l] = 1; x.pic = houseIco(topicOf(x.t), x.l); });
-    sites.forEach(function (x) { shown[x.h] = 1; siteT[x.t] = 1; }); Object.keys(started).forEach(function (k) { shown[k] = 1; }); // (task "village centre") the district of every offered place is on the land, with the tiles that have something to show
+    sites.forEach(function (x) { shown[x.h] = 1; siteT[x.t] = 1; }); Object.keys(started).forEach(function (k) { shown[k] = 1; }); (V.show || []).forEach(function (k) { shown[k] = 1; }); // (task "village centre") the district of every offered place is on the land, with the tiles that have something to show
     var hams = land.hamlets.filter(function (hm) { return shown[hm.key]; }).map(function (hm) { return { key: hm.key, sub: hm.sub, g: hm.g, x: hm.x, z: hm.z, r: hm.r, mark: ART.land[hm.sub], col: VIL_COL[hm.sub],
       topics: hm.topics.map(function (t) { return { id: t.id, x: t.x, z: t.z, r: t.r, mark: LMARK[t.id], on: !!(onT[t.id] || siteT[t.id]) }; }) }; });
     // the ground between the hamlets: the way home of every started hamlet, up to the middle land (through a hamlet that was not started too: the way never moves),
@@ -13156,11 +13724,11 @@ var TrollModels = (function () {
     land.links.forEach(function (l) { if (l.up ? !onWay[l.b] : !(shown[l.a] && shown[l.b])) return; var a = hamOf[l.a], b = hamOf[l.b];
       ways.push({ a: a ? [a.x, a.z] : null, b: [b.x, b.z], w: l.w, x: l.x, z: l.z, r: l.r, pond: l.pond, bend: l.bend, path: l.up || true }); });
     var need = vilNeed;
-    function ghost(size) { return h('span', { class: 'v3gh', 'aria-hidden': 'true', html: A.trollSVG(noPet(specOf(V.first)), { size: size }) }); }
+    function ghost(size) { return h('span', { class: 'v3gh', 'aria-hidden': 'true', html: A.trollSVG(noPet(spOf(V.first)), { size: size }) }); }
     // over the picture
     var chipN = h('b', { dir: 'ltr' }), chipA = h('i', { class: 'v3arr', 'aria-hidden': 'true' }, icon('caret-right', 's'));
     var chip = h('button', { class: 'v3chip v3o', on: { click: function () { sfx.tap(); if (inst && plan.next) inst.goWork(plan.next.i); } } }, ghost(30), h('span', { class: 'v3plus', 'aria-hidden': 'true', text: '+' }), chipN, chipA);
-    var heart = h('span', { class: 'v3heart v3o', 'aria-hidden': 'true' }, icon('heart', 's'));
+    var heart = h('span', { class: 'v3heart v3o', 'aria-hidden': 'true' }, icon('heart', 's'), HB && HB.heart ? h('b', { text: String(HB.heart) }) : null);
     var mini = h('canvas', { width: 168, height: 224 }), miniB = h('button', { class: 'v3mini v3o', 'aria-label': 'מַפַּת הַכְּפָר' }, mini), subs = h('div', { class: 'v3subs v3o' });
     // closer and further without a gesture: two buttons over the little map (two fingers and the wheel of a mouse do the same in the picture)
     function zb(ic, label, dir) { return h('button', { class: 'v3zb', 'aria-label': label, on: { click: function () { if (this.classList.contains('off')) return; sfx.tap(); if (inst) inst.zoom(dir); } } }, icon(ic)); }
@@ -13175,28 +13743,41 @@ var TrollModels = (function () {
       sites.forEach(function (x, i) { if (rs < 0 && x.sub === s && x.rec) rs = i; });
       if (rs >= 0) st.push(function () { inst.goSite(rs); }); l.forEach(function (x) { if (rs < 0 || x.g !== state.grade) st.push(function () { inst.goHamlet(x.key); }); });
       if (st.length) stops[s] = function () { st[k++ % st.length](); }; });
-    var bar = V.bar(function (s) { if (!inst || !stops[s]) return false; stops[s](); }, Object.keys(stops));
-    var flags = sites.map(function (x) { return h('button', { class: 'v3flag v3o' + (x.rec ? ' rec' : ''), style: 'display:none', 'data-site': x.key, 'aria-label': siteSay(x), on: { click: function () { sfx.pop(); placeCard(x); } } }, flagEl(x)); });
+    var bar = V.bar(function (s) { if (!inst || !stops[s]) return false; stops[s](); if (HB) HB.onSub(s); }, Object.keys(stops));
+    var flags = sites.map(function (x) { return h('button', { class: 'v3flag v3o' + (x.rec ? ' rec' : '') + (x.gold ? ' gold' : ''), style: 'display:none', 'data-site': x.key, 'aria-label': siteSay(x), on: { click: function () { sfx.pop(); placeCard(x); } } }, flagEl(x)); });
     var flagOn = sites.map(function () { return false; }), flagR = sites.map(function () { return [0, 0, 0, 0]; }), fixR = [], fixKey = '', chipR = [0, 0, 0, 0], FW = 52, FH = 72;
     function hitR(list, n, r) { for (var i = 0; i < n; i++) if (r[0] < list[i][2] && list[i][0] < r[2] && r[1] < list[i][3] && list[i][1] < r[3]) return true; return false; }
     if (plan.next) { chipN.textContent = String(plan.next.more); chip.setAttribute('aria-label', VIL_WORK[plan.next.i][0] + ': ' + need(plan.next.more)); } else chip.style.display = 'none';
     var allB = V.allBtn('v3all v3o');
-    flags.concat([chip, heart, miniB, zooms, subs, allB]).forEach(function (x) { view.appendChild(x); });
-    [chip, miniB, zooms, subs, allB].concat(flags).forEach(function (x) { ['pointerdown', 'pointerup', 'pointermove'].forEach(function (n) { x.addEventListener(n, function (e) { e.stopPropagation(); }); }); }); // a button over the picture is not a drag of the land
-    el.classList.add('v3'); el.appendChild(view); if (bar) { el.appendChild(bar); el.classList.add('hasbar'); }
+    // task "hub": the doors of a district (V.marks: the temple of the mixed round, the gate of the next grade, the pages of English) are round buttons over their models,
+    // placed like the flags; the parts of the home screen (HB.els: what the companion says, the rank, the shirt, the way home, the chip of the next place) lie over the window
+    var marks = V.marks || [], doors = marks.map(function (m) { return h('button', { class: 'v3door v3o ' + m.kind + (m.shut ? ' shut' : ''), style: 'display:none', 'data-door': m.kind, 'data-sub': m.sub, 'aria-label': m.say, on: { click: function () { sfx.pop(); HB.mark(m); } } }, mapImg(m.pic), m.shut ? mapLock() : null); }), doorOn = marks.map(function () { return false; });
+    var hubEls = HB ? HB.els : []; hubEls.forEach(function (x) { x.classList.add('v3o'); });
+    if (HB) { subs.style.display = 'none'; if (!state.owned.length) allB.style.display = 'none'; view.classList.add('hubw'); }
+    flags.concat(doors, hubEls, [chip, heart, miniB, zooms, subs, allB]).forEach(function (x) { view.appendChild(x); });
+    [chip, miniB, zooms, subs, allB].concat(flags, doors, hubEls).forEach(function (x) { ['pointerdown', 'pointerup', 'pointermove'].forEach(function (n) { x.addEventListener(n, function (e) { e.stopPropagation(); }); }); }); // a button over the picture is not a drag of the land
+    el.classList.add('v3'); (V.into || el).appendChild(view); if (bar) { (V.barInto || el).appendChild(bar); el.classList.add('hasbar'); }
     function put(x, px, py, up) { var w = view.clientWidth, hw = x.offsetWidth / 2 + 4; x.style.transform = 'translate3d(' + Math.max(hw, Math.min(w - hw, px)).toFixed(1) + 'px,' + py.toFixed(1) + 'px,0) translate(-50%,' + (up ? '-100%' : '-50%') + ')'; }
-    var lastM = null;
+    var lastM = null, chipHid = false;
     function frame(F) {
-      if (F.next) { var cxp = F.next.x, cyp = Math.max(F.next.on ? 56 : 30, F.next.y), zr = zooms.offsetHeight ? F.H - zooms.offsetTop + 30 : 0; if (cyp > F.H - zr && cxp < 76 + chip.offsetWidth / 2) cxp = 76 + chip.offsetWidth / 2; // (never over the buttons of the corner)
+      var chHide = !!HB && !!F.next && !F.away; if (chHide !== chipHid) { chipHid = chHide; chip.style.display = chHide ? 'none' : ''; } // (task "hub": at home the chip of the next workplace does not lie on the picture of the home; it shows once the window has left the home)
+      if (chHide) chipR[0] = chipR[1] = chipR[2] = chipR[3] = 0;
+      if (F.next && !chHide) { var cxp = F.next.x, cyp = Math.max(F.next.on ? 56 : 30, F.next.y), zr = zooms.offsetHeight ? F.H - zooms.offsetTop + 30 : 0; if (cyp > F.H - zr && cxp < 76 + chip.offsetWidth / 2) cxp = 76 + chip.offsetWidth / 2; // (never over the buttons of the corner)
         if (cxp > F.W - allB.offsetWidth - 16 - chip.offsetWidth / 2 && cyp < allB.offsetTop + allB.offsetHeight + 34) cyp = allB.offsetTop + allB.offsetHeight + 34; // (and never over the button of the list)
+        if (HB) { var chw = chip.offsetWidth / 2 + 4, chv = chip.offsetHeight / 2 + 4, cy0 = F.next.on ? cyp - chv : cyp; cxp = Math.max(chw, Math.min(F.W - chw, cxp)); cyp += HB.free(F, view, cxp, cy0, chw, chv, null) - cy0; } // (task "hub": nor over a button of the home screen)
         chip.classList.toggle('edge', !F.next.on); put(chip, cxp, cyp, F.next.on); if (!F.next.on) chipA.style.transform = 'rotate(' + F.next.ang.toFixed(2) + 'rad)';
         var cw = chip.offsetWidth / 2 + 6, chh = chip.offsetHeight; chipR[0] = cxp - cw; chipR[2] = cxp + cw; chipR[1] = cyp - (F.next.on ? chh + 14 : chh / 2 + 4); chipR[3] = cyp + (F.next.on ? 4 : chh / 2 + 4); }
       // the flags of the sites: each over its place; a flag never lies on a button of the window, on the chip or on another flag (the first in the list wins: the recommended ones)
-      if (flags.length && F.sites) { var fk = F.W + 'x' + F.H, fi, fn = 0, fq, fr, fon; if (fk !== fixKey) { fixKey = fk; fixR = [miniB, zooms, subs, allB].map(function (x) { return [x.offsetLeft - 4, x.offsetTop - 4, x.offsetLeft + x.offsetWidth + 4, x.offsetTop + x.offsetHeight + 4]; }); fixR.push(chipR); }
+      if (HB) HB.frame(F, view, F.next ? chipR : null);
+      if ((flags.length || doors.length) && F.sites) { var fk = F.W + 'x' + F.H + (HB ? HB.key() : ''), fi, fn = 0, fq, fr, fon; if (fk !== fixKey) { fixKey = fk; fixR = [miniB, zooms, subs, allB].concat(hubEls).filter(function (x) { return x.offsetWidth > 0 && !x.classList.contains('v3chip'); }).map(function (x) { return [x.offsetLeft - 4, x.offsetTop - 4, x.offsetLeft + x.offsetWidth + 4, x.offsetTop + x.offsetHeight + 4]; }); fixR.push(chipR); if (HB) fixR.push(HB.chipR); }
         for (fi = 0; fi < flags.length; fi++) { fq = F.sites[fi]; fr = flagR[fn]; fon = !!fq && fq.on && fq.y > FH + 4;
           if (fon) { fr[0] = Math.max(2, Math.min(F.W - FW - 2, fq.x - FW / 2)); fr[1] = fq.y - FH; fr[2] = fr[0] + FW; fr[3] = fq.y; fon = !hitR(fixR, fixR.length, fr) && !hitR(flagR, fn, fr); }
           if (fon !== flagOn[fi]) { flagOn[fi] = fon; flags[fi].style.display = fon ? '' : 'none'; }
-          if (fon) { flags[fi].style.transform = 'translate3d(' + fr[0].toFixed(1) + 'px,' + fr[1].toFixed(1) + 'px,0)'; fn++; } } }
+          if (fon) { flags[fi].style.transform = 'translate3d(' + fr[0].toFixed(1) + 'px,' + fr[1].toFixed(1) + 'px,0)'; fn++; } }
+        for (fi = 0; fi < doors.length; fi++) { fq = F.marks && F.marks[fi]; if (fn >= flagR.length) flagR.push([0, 0, 0, 0]); fr = flagR[fn]; fon = !!fq && fq.on && fq.y > 56;   // the doors, after the flags (a flag wins the place)
+          if (fon) { fr[0] = Math.max(2, Math.min(F.W - 54, fq.x - 26)); fr[1] = fq.y - 52; fr[2] = fr[0] + 52; fr[3] = fq.y; fon = !hitR(fixR, fixR.length, fr) && !hitR(flagR, fn, fr); }
+          if (fon !== doorOn[fi]) { doorOn[fi] = fon; doors[fi].style.display = fon ? '' : 'none'; }
+          if (fon) { doors[fi].style.transform = 'translate3d(' + fr[0].toFixed(1) + 'px,' + fr[1].toFixed(1) + 'px,0)'; fn++; } } }
       if (picking != null && pkKey !== F.W + 'x' + F.H) { pkKey = F.W + 'x' + F.H; later(function () { if (picking != null && inst && !inst.dead) inst.pick(pkKs, pkPad()); }, 0); }
       heart.style.visibility = F.bud && F.bud.on ? '' : 'hidden'; if (F.bud && F.bud.on) put(heart, F.bud.x, F.bud.y, true);
       if (inst && (!lastM || Math.abs(F.cx - lastM[0]) + Math.abs(F.cz - lastM[1]) > 0.5 || Math.abs(F.zoom - lastM[2]) > 0.01)) { lastM = [F.cx, F.cz, F.zoom]; inst.drawMini(mini); }
@@ -13210,16 +13791,18 @@ var TrollModels = (function () {
     }
     function workCard(k, asleep) {
       var ids = folkOf(k), folk = h('div', { class: 'v3folk' });
-      ids.forEach(function (id) { var s = specOf(id); folk.appendChild(h('button', { class: 'v3f', 'aria-label': s.name, on: { click: function () { sfx.pop(); closeExplain(); if (!inst.find(id)) V.open(id); } } }, h('span', { 'aria-hidden': 'true', html: A.trollSVG(noPet(s), { size: 46 }) }))); }); // a worker of the place: the window goes to it, and it is marked
+      ids.forEach(function (id) { var s = spOf(id); folk.appendChild(h('button', { class: 'v3f', 'aria-label': s.name, on: { click: function () { sfx.pop(); closeExplain(); if (!inst.find(id)) V.open(id); } } }, h('span', { 'aria-hidden': 'true', html: A.trollSVG(noPet(s), { size: 46 }) }))); }); // a worker of the place: the window goes to it, and it is marked
       card(asleep ? 'zz' : '', VIL_WORK[k][0], [h('img', { class: 'v3pic', src: inst.picture({ work: k }), alt: '', draggable: 'false' }),
-        h('div', { class: 'vinfo' }, h('b', { class: 'vname', text: VIL_WORK[k][0] }), asleep ? h('div', { class: 'v3need' }, ghost(40), h('span', { text: need(plan.next ? plan.next.more : 1) })) : folk)]);
+        h('div', { class: 'vinfo' }, h('b', { class: 'vname', text: VIL_WORK[k][0] }), asleep ? h('div', { class: 'v3need' }, ghost(40), h('span', { text: need(plan.next ? plan.next.more : 1) })) : folk),
+        asleep && HB ? HB.stepBtn() : null]); // (task "hub": a new house is a new troll: the sleeping workplace offers the next step)
     }
     function houseCard(tid, l, asleep) {
       var t = topicOf(tid), can = t.g === state.grade || (t.g === state.grade + 1 && L.challengeOpen(state, t.sub || 'math')), bd = asleep ? null : houseBadge(L.houseCount(state, tid, l), 'v3b');
       card('v3h' + (asleep ? ' zz' : ''), t.levels[l - 1].name, [h('div', { class: 'v3pw' }, h('img', { class: 'v3pic', src: inst.picture({ pic: houseIco(t, l) }), alt: '', draggable: 'false' }), bd),
         h('div', { class: 'vinfo' }, h('b', { class: 'vname v3hn', text: t.levels[l - 1].name }), h('span', { class: 'v3tn', text: t.name + ' · כִּתָּה ' + GRADE_HE[t.g] }),
           asleep ? h('button', { class: 'btn', 'data-go': 'map', on: { click: function () { sfx.tap(); closeExplain(); region(tid); } } }, icon('next'), 'לַמַּפָּה')
-            : can ? h('button', { class: 'btn', 'data-go': 'play', on: { click: function () { sfx.tap(); closeExplain(); startRound(tid, { level: l, from: 'village' }); } } }, icon('next'), 'לְשַׂחֵק שׁוּב') : null)]);
+            : can ? h('button', { class: 'btn', 'data-go': 'play', on: { click: function () { sfx.tap(); closeExplain(); startRound(tid, { level: l, from: 'village' }); } } }, icon('next'), 'לְשַׂחֵק שׁוּב') : null,
+          HB && !asleep ? h('button', { class: 'pclink', 'data-go': 'map', on: { click: function () { sfx.tap(); closeExplain(); region(tid); } } }, icon('map', 's'), h('span', { text: 'כָּל הַבָּתִּים שֶׁל הַנּוֹשֵׂא' })) : null)]); // (task "hub", stage 3: the trail of the topic is the close-up of its neighbourhood)
     }
     var pics = {}; function pic(k) { return pics[k] || (pics[k] = inst.picture({ work: k })); }
     var hook = { jobRow: function (id) { var k = jobOf[id]; return k == null || !inst ? null : h('button', { class: 'v3job', 'aria-label': 'לִרְאוֹת בַּכְּפָר: ' + VIL_WORK[k][1], on: { click: function () { sfx.tap(); closeExplain(); if (!inst.find(id)) inst.goWork(k); } } }, h('img', { src: pic(k), alt: '', draggable: 'false' }), h('span', { text: VIL_WORK[k][1] }), icon('search', 's')); }, // "show me in the village": the window goes to the troll at its work
@@ -13254,12 +13837,13 @@ var TrollModels = (function () {
       if (!sandbox) localStorage.setItem(sk, JSON.stringify({ f: me, n: state.owned.length, o: plan.open })); } catch (e) {}
     if (sandbox && /[#&]v3new=1/.test(hash)) fresh.newest = state.owned[state.owned.length - 1]; if (sandbox && /[#&]v3par=1/.test(hash)) fresh.parade = true;
     var ok = M3.village(el, { view: view, flat: function () { V.keep(); village(V.openId, V.back, true); },
-      o: { n: V.N, plan: plan, cast: cast, specOf: function (id) { return noPet(specOf(id)); }, houses: won, hamlets: hams, ways: ways, sites: sites, petsOf: function (id) { return petActors(id); }, newest: fresh.newest, parade: fresh.parade, hour: sandbox && /[#&]hour=(\d+)/.test(hash) ? +RegExp.$1 : null, visit: vilVisits++, start: xy || (at ? (/^w\d+$/.test(at) ? { work: +at.slice(1) } : { ham: at }) : V.at || null), over: sandbox && /[#&]v3over=1/.test(hash),
+      o: { n: V.N, plan: plan, cast: cast, specOf: function (id) { return noPet(spOf(id)); }, houses: won, hamlets: hams, ways: ways, sites: sites, marks: marks.map(function (m) { return { x: m.x, z: m.z, pic: m.pic, misty: !!m.shut, s: m.s }; }), home: HB ? HB.home : null, topicTap: !!HB, petsOf: function (id) { return state.owned.indexOf(id) < 0 ? [] : petActors(id); }, newest: fresh.newest, parade: fresh.parade, hour: sandbox && /[#&]hour=(\d+)/.test(hash) ? +RegExp.$1 : null, visit: vilVisits++, start: xy || (at ? (/^w\d+$/.test(at) ? { work: +at.slice(1) } : { ham: at }) : V.at || (HB ? { home: 1 } : null)), over: sandbox && /[#&]v3over=1/.test(hash),
         onFrame: frame, onTap: function (hit) {
           if (picking != null) { if (hit.work != null && !hit.asleep && hit.work < plan.open) { sfx.pop(); pickDone(hit.work); } return; } // (stage 5) a place is being chosen: a tap on an open workplace chooses it, and nothing else opens
+          if (HB && hit.troll != null && hit.troll === V.first) HB.budTap(); else if (HB && hit.mark != null && marks[hit.mark]) { sfx.pop(); HB.mark(marks[hit.mark]); } else if (HB && hit.topic) { sfx.pop(); region(hit.topic); } else
           if (hit.troll != null) { sfx.pop(); V.open(hit.troll); } else if (hit.work != null) { sfx.pop(); workCard(hit.work, hit.asleep); } else if (hit.site != null && sites[hit.site]) { sfx.pop(); placeCard(sites[hit.site]); } else if (hit.house) { sfx.pop(); houseCard(hit.house.t, hit.house.l, hit.asleep); } } },
       ready: function (i) {
-        inst = i; V.hook(hook); tv.v3 = i; if (sandbox) window.__v3 = i;
+        inst = i; V.hook(hook); tv.v3 = i; if (sandbox) window.__v3 = i; if (HB) HB.ready({ inst: i, home: function () { i.goHome(); }, site: function (k) { i.goSite(k); }, ham: function (key) { i.goHamlet(key); }, xz: function (x, z) { i.goXZ(x, z); }, pass: function (s) { i.sim(s); } });
         if (window.ResizeObserver) { var ro = new ResizeObserver(function () { if (cur !== el || i.dead) ro.disconnect(); else i.layout(); }); ro.observe(view); }
         if (V.openId != null) { i.goTroll(V.openId); V.open(V.openId); } else if (V.ready) V.ready();
         var vsb = sandbox ? (/[#&]vsub=(\w+)/.exec(hash) || [])[1] : null; if (vsb && stops[vsb]) later(function () { stops[vsb](); if (bar) bar.pick(vsb); i.sim(3); }, 300);
@@ -13272,7 +13856,7 @@ var TrollModels = (function () {
         if (sandbox && /[#&]v3stat=1/.test(hash)) later(function () { document.title = 'V3STAT ' + JSON.stringify(i.stats()); }, +((/[#&]v3wait=(\d+)/.exec(hash) || [])[1] || 4000));
         if (sandbox && /[#&]v3chk=1/.test(hash)) later(function () { vil3Drive(view, i, { chip: chip, mini: mini, miniB: miniB, zIn: zIn, zOut: zOut, first: V.first, next: plan.next }); }, 1200);
       } });
-    if (!ok) { el.classList.remove('v3', 'hasbar'); view.remove(); if (bar) bar.remove(); }
+    if (!ok) { el.classList.remove('v3', 'hasbar'); view.remove(); if (bar) bar.remove(); hubEls.forEach(function (x) { x.classList.remove('v3o'); x.remove(); }); }
     return ok;
   }
   // &v3chk=1 (sandbox): the finger on the 3D village, with real pointer events on the window. The result is written to the title.
@@ -13342,17 +13926,19 @@ var TrollModels = (function () {
       [].forEach.call(card.querySelectorAll('button'), function (b) { var r = b.getBoundingClientRect(); if (r.width < 47.5 || r.height < 47.5 || r.left < cr.left - 1 || r.right > cr.right + 1 || r.bottom > cr.bottom + 1) no('v3cbtn'); }); }
   }
   function village(openId, back, flatNow) {
-    if (!state.owned.length) { home(); return; }
+    if (!state.owned.length && !HUB) { home(); return; }
+    if (HUB) { tv.round = null; if (openId != null && state.owned.indexOf(openId) < 0) openId = null; } // task "hub": the village is the home screen
     setMusic('home');
     show(function (el) {
-      here = 'village';
-      el.classList.add('rmap', 'vil');
-      el.appendChild(topBar(true, back || home));
-      el.appendChild(h('h2', { class: 'h2', text: 'כְּפַר הַטְּרוֹלִים שֶׁלִּי' }));
+      here = HUB ? 'home' : 'village'; if (HUB) reopen = home;
+      el.classList.add('rmap', 'vil'); if (HUB) el.classList.add('hub');
+      el.appendChild(HUB ? homeTop() : topBar(true, back || home));
+      if (!HUB) el.appendChild(h('h2', { class: 'h2', text: 'כְּפַר הַטְּרוֹלִים שֶׁלִּי' }));
       var N = state.owned.length, wide = window.innerWidth >= 900;
       function lvOf(id) { return L.growLevel(L.growOf(state, id)); }
       // the companion first, then the highest levels; nobody changes place while the child is looking
-      var first = buddyId(), order = state.owned.map(function (id, i) { return [id, i]; }).sort(function (a, b) {
+      var first = buddyId(); if (first == null && HUB) first = HUB_GUIDE; // (a new player: the guide)
+      var order = state.owned.map(function (id, i) { return [id, i]; }).sort(function (a, b) {
         return (b[0] === first) - (a[0] === first) || lvOf(b[0]).level - lvOf(a[0]).level || a[1] - b[1]; }).map(function (x) { return x[0]; });
       el.classList.add(N <= 6 ? 'vfew' : N <= 16 ? 'vsome' : 'vmany');
       var box = h('div', { class: 'tmap vmap' }), backRow = h('div', { class: 'vrow vbk', 'aria-hidden': 'true' }), row = h('div', { class: 'vrow' });
@@ -13402,7 +13988,7 @@ var TrollModels = (function () {
       if (sandbox) { tv.vjobs = function () { return JSON.stringify({ saved: L.loadState(JSON.stringify(state)).jobs || null, now: JOBS, open: planV.open, coins: state.coins, bud: buddyId(), owned: state.owned.length }); }; tv.vopen = function (id) { openCard(id); }; } // (tests/village.html: the place that would be saved, and the card of a troll)
       if (sandbox && /[#&]vjob=(\d+)/.test(hash)) { var vj0 = order.filter(function (x) { return canPlace(x); })[0]; if (vj0 != null) { state = L.jobSet(state, vj0, +RegExp.$1); JOBS = L.villageJobs(state); } }
       // task "village centre": the places that are offered now, the plot the village opens on (after a round that was started from a place card), the bar of the subjects
-      var sites = vilSites(), from = vilAt, fromSite = null; vilAt = null;
+      var sites = vilSites(), from = vilAt, fromSite = null; vilAt = null; if (HUB) sites = sites.concat(hubGold());
       if (sandbox && /[#&]vback=1/.test(hash) && sites.length && !from) { from = { t: sites[0].t, l: sites[0].l, boss: sites[0].boss }; if (!from.boss) { state = L.finishHouse(state, from.t, from.l, [1, 1, 1, 1, 1, 1, 1, 1]).state; sites = vilSites(); } }
       if (from && !from.boss && L.houseWon(state, from.t, from.l)) fromSite = siteOf(from.t, from.l, null);
       var fromAt = from ? (function () { var p = from.boss ? null : L.villagePlot(from.t, from.l), q = sites.filter(function (x) { return x.t === from.t; })[0]; return p ? [p.x, p.z + 3] : q ? [q.x, q.z + 3] : null; })() : null;
@@ -13437,7 +14023,11 @@ var TrollModels = (function () {
           h('div', { class: 'vallh' }, h('span', { text: 'כָּל הַטְּרוֹלִים שֶׁלִּי' }), h('b', { dir: 'ltr', text: String(N) })), fr, grid);
         ovl = h('div', { class: 'ovl vovl', on: { click: function (e) { if (e.target === ovl) closeExplain(); } } }, c); document.body.appendChild(ovl); draw();
       }
-      if (!flatNow && vil3(el, { N: N, order: order, first: first, lvOf: lvOf, openId: openId, back: back, open: function (id) { openCard(id); }, hook: function (x) { on3 = x; }, allBtn: allBtn, list: listOpen, sites: sites, at: fromAt, bar: barMake, keep: function () { vilAt = from; }, ready: function () { pcDemo(); pkDemo(); }, jobs: JOBS, jobsNow: jobsNow, jobPut: jobPut, canPlace: canPlace, pickHead: pickHead, pickTiles: pickTiles })) return;
+      // task "hub": the parts of the home screen round the window of the land; without the 3D picture the flat land
+      var HX = HUB ? hubMake(el, { N: N, first: first, sites: sites, from: from, fromAt: fromAt, won: L.villageHouses(state), openId: openId }) : null, hubBar = function (go, keys) { var b = barMake(go, keys); HX.bar = b; return b; };
+      if (!flatNow && vil3(el, { N: N, order: order, first: first, lvOf: lvOf, openId: openId, back: back, open: function (id) { openCard(id); }, hook: function (x) { on3 = x; }, allBtn: allBtn, list: listOpen, sites: sites, at: HX ? HX.at : fromAt, bar: HX ? hubBar : barMake, keep: function () { vilAt = from; if (HX) HX.keep(); }, ready: function () { pcDemo(); pkDemo(); }, jobs: JOBS, jobsNow: jobsNow, jobPut: jobPut, canPlace: canPlace, pickHead: pickHead, pickTiles: pickTiles,
+        hub: HX && HX.v3, plan: HX && HX.plan, specOf: HX && HX.spec, show: HX && HX.show, marks: HX && HX.marks, into: HX && HX.hwin, barInto: HX && HX.barw })) { if (HX) HX.start(); return; }
+      if (HX) { hubFlat(el, HX, { N: N, first: first, sites: sites, won: L.villageHouses(state), openId: openId, open: function (id) { openCard(id); }, list: listOpen, allBtn: allBtn, bar: hubBar, pcDemo: pcDemo }); return; }
       // the flat village: the places of ONE subject at a time stand at the head of the island, asleep in mist under their flags; the bar chooses the subject
       var sitesRow = h('div', { class: 'vsites' }), subsF = L.SUBS.filter(function (k) { return sites.some(function (x) { return x.sub === k; }); });
       function siteBtn(x) { return h('button', { class: 'vsite' + (x.rec ? ' rec' : '') + (x.boss ? ' br' : ''), 'data-site': x.key, 'aria-label': siteSay(x), on: { click: function () { sfx.pop(); placeCard(x); } } },
@@ -13499,7 +14089,7 @@ var TrollModels = (function () {
 
       function markMain() { // the heart moves to the new companion
         var now = buddyId();
-        if (on3) on3.buddy(now);
+        if (on3) on3.buddy(now); if (HX && HX.buddy) HX.buddy(now);
         order.forEach(function (id) { var b = btnOf[id], m = b && b.querySelector('.vmine'); if (!b) return; if (id === now && !m) b.appendChild(heart()); else if (id !== now && m) m.remove(); });
       }
       function meter(g) { // the rounds on the way to the next star: go, a dot for every round (the played ones are ticked), the star
@@ -15825,8 +16415,8 @@ var TrollModels = (function () {
       if (cur.querySelector('.wrong') || document.querySelector('.ovl') || tv.hintQ || tv.round.solved) { var dtw = 'double tap: ' + (cur.querySelector('.wrong') ? 'wrong ' : '') + (document.querySelector('.ovl') ? 'ovl ' : '') + (tv.hintQ ? 'hint ' : '') + (tv.round.solved ? 'solved ' : '') + 'fmt=' + (tv.round.current().fmt || 'choice') + (dt1 ? ' btn' : ' flub'); document.title = 'ERR ' + dtw; throw new Error(dtw); }
     } else if (/[#&]vil=1/.test(hash)) { // task "village centre" (#auto&vil=1&vn=3): the village -> the recommended place of the bar's first subject -> its card -> ONE button must put an exercise of that house on the screen; after the round the end screen leads back to the village
       village(null, null, true);
-      var vs1 = cur.querySelector('.vsites button.vsite.rec'), vk1 = vs1 && vs1.getAttribute('data-site'), nx1 = L.nextStep(state);
-      if (!vs1 || !cur.querySelector('.vsbar .vsb.on') || vk1 !== nx1.topic + '-' + nx1.level) { document.title = 'ERR the village does not offer the next step: ' + vk1; throw new Error('village'); }
+      var vs1 = cur.querySelector(HUB ? '.hlm .hls.rec' : '.vsites button.vsite.rec'), vk1 = vs1 && vs1.getAttribute('data-site'), nx1 = L.nextStep(state); // (task "hub", &hub=1: the same walk through the flat land of the home screen)
+      if (!vs1 || (!HUB && !cur.querySelector('.vsbar .vsb.on')) || vk1 !== nx1.topic + '-' + nx1.level) { document.title = 'ERR the village does not offer the next step: ' + vk1; throw new Error('village'); }
       vs1.click();
       var pc1 = document.querySelector('.ovl .plcard'), go1 = pc1 && pc1.querySelector('[data-go=play]');
       if (!go1 || pc1.getAttribute('data-site') !== vk1 || !pc1.querySelector('.pchead img') || pc1.querySelectorAll('.pcget .pcc').length < 3 || !pc1.querySelector('.pcwhy').textContent) { document.title = 'ERR the place card is not whole'; throw new Error('place card'); }
@@ -15840,7 +16430,7 @@ var TrollModels = (function () {
     setInterval(function () {
       if (tv.done && tv.vil && !tv.vil.back) { // back to the village: the button of the end screen, and the house that was won stands there
         var tb1 = cur.querySelector('.ebtns .tovil'); if (!tb1) { document.title = 'ERR the end screen has no way back to the village'; return; }
-        tv.vil.pay = tv.pay ? tv.pay.coins : null; tb1.click(); tv.vil.back = cur.classList.contains('vil') ? 1 : 0; tv.vil.won = !!tv.won; tv.vil.built = cur.querySelectorAll('.vsites .vsite.built').length; tv.vil.sub = (cur.querySelector('.vsbar .vsb.on') || document.body).getAttribute('data-sub');
+        tv.vil.pay = tv.pay ? tv.pay.coins : null; tb1.click(); tv.vil.back = cur.classList.contains('vil') ? 1 : 0; tv.vil.won = !!tv.won; tv.vil.built = HUB ? cur.querySelectorAll('.hlm .hlh[data-h="' + tv.vil.site + '"]').length : cur.querySelectorAll('.vsites .vsite.built').length; tv.vil.sub = (cur.querySelector('.vsbar .vsb.on') || document.body).getAttribute('data-sub');
         if (!tv.vil.back || (tv.vil.won && tv.vil.built !== 1) || (tv.vil.pay != null && tv.vil.pay > tv.vil.coins)) { document.title = 'ERR back in the village: ' + JSON.stringify(tv.vil); return; } }
       if (tv.done) { document.title = 'DONE ' + JSON.stringify({ vil: tv.vil, t: ht, stars: state.stars, coins: state.coins, tier: tv.tier, sstars: tv.sstars, opened: tv.opened, egg: tv.egg, count: tv.count, hero: tv.hero, owned: state.owned.length, items: state.items.length, rounds: state.rounds, level: state.levels[ht], hint: !!tv.hintQ, steps: tv.steps, fmts: Object.keys(tv.fmts || {}).join(','), ups: tv.ups, taps: tv.taps, next: tv.next }); return; }
       var nx = document.querySelector('.ovl .next') || document.querySelector('.xshow .xgo');
@@ -15940,12 +16530,13 @@ var TrollModels = (function () {
   if (/fit/.test(hash)) setTimeout(function fitCheck(again) { // layout self-check: reports overflow to the test harness
     if (!cur) { setTimeout(function () { fitCheck(again); }, 200); return; } // a screen that waits for a file (the pages of English) is not there yet
     var v3w = cur.querySelector('.v3w'); if (v3w && !fitCheck.v3) { if (v3w.classList.contains('v3on')) { fitCheck.v3 = 1; setTimeout(function () { fitCheck(again); }, 1500); } else setTimeout(function () { fitCheck(again); }, 300); return; } // the 3D village (&gl=1) is measured when its picture is on (a device without 3D has the flat village by then)
+    if (/[#&]hmark=/.test(hash) && !fitCheck.hm1) { if (document.querySelector('.ovl .hubc') || (fitCheck.hmn = (fitCheck.hmn || 0) + 1) > 30) { fitCheck.hm1 = 1; setTimeout(function () { fitCheck(again); }, 500); } else setTimeout(function () { fitCheck(again); }, 300); return; } // (task "hub": the card of a door opens a moment after the hub; the pages of English are loaded first)
     if (/[#&]pcard=/.test(hash) && !fitCheck.pc1) { if (document.querySelector('.ovl .plcard') || (fitCheck.pcn = (fitCheck.pcn || 0) + 1) > 20) { fitCheck.pc1 = 1; setTimeout(function () { fitCheck(again); }, 700); } else setTimeout(function () { fitCheck(again); }, 300); return; } // the place card of the debug link opens a moment after the village (later still when the 3D village gave way to the flat one): it is measured when it is there
     if (/[#&]vpick=/.test(hash) && !fitCheck.pk1) { if (document.querySelector('.vpk') || (fitCheck.pkn = (fitCheck.pkn || 0) + 1) > 30) { fitCheck.pk1 = 1; setTimeout(function () { fitCheck(again); }, 1100); } else setTimeout(function () { fitCheck(again); }, 300); return; } // (stage 5) "choose a place" of the debug link opens a moment after the village
     if (!fitCheck.fonts && document.fonts && document.fonts.ready) { fitCheck.fonts = 1; document.fonts.ready.then(function () { fitCheck(again); }); return; } // measure with the real font, not the fallback it replaces
     // measure the settled screen: an entrance animation caught half way (a card sliding in) is not an overflow
     try { document.getAnimations().forEach(function (x) { try { var t = x.effect && x.effect.getTiming && x.effect.getTiming(); if (t && t.iterations !== Infinity) x.cancel(); } catch (e) {} }); cur.getBoundingClientRect(); } catch (e) {}
-    var offStrip = function (b) { var s = b.closest('.fscroll'); if (!s) return false; var r = b.getBoundingClientRect(), q = s.getBoundingClientRect(); return r.left < q.left - 1 || r.right > q.right + 1; }; // task "flowfix home": a resident outside the window of its strip is reached by the arrows (the strip itself is checked with the camp below)
+    var offStrip = function (b) { if (b.closest('.hlm')) return true; var s = b.closest('.fscroll'); if (!s) return false; var r = b.getBoundingClientRect(), q = s.getBoundingClientRect(); return r.left < q.left - 1 || r.right > q.right + 1; }; // task "flowfix home": a resident outside the window of its strip is reached by the arrows (the strip itself is checked with the camp below)
     var bad = 0; [].forEach.call(cur.querySelectorAll('button'), function (b) { var r = b.getBoundingClientRect(); if (r.width && !offStrip(b) && (r.left < -1 || r.right > window.innerWidth + 1)) bad++; });
     // a button that cannot be tapped because something lies over it is as bad as a button off the screen
     if (!document.querySelector('.ovl,.rov')) [].forEach.call(cur.querySelectorAll('button'), function (b) {
@@ -16041,6 +16632,7 @@ var TrollModels = (function () {
     if (sandbox && hjn && ((here === 'journal' && !cur.querySelector('.jpage .jhot')) || (cur.classList.contains('camp') && !cur.querySelector('.jrnb .jbadge')))) no('nonew');
     if (sandbox && /[#&]news=2/.test(hash) && cur.classList.contains('endm') && (!cur.querySelector('.ebtns .dressn') || !cur.querySelector('.ebtns .achb'))) no('nonews');
     if (/pad=1/.test(hash)) padCheck(no); // task "pad": the calculation sheet
+    if (cur.classList.contains('hub')) hubCheck(no); else // task "hub"
     if (cur.classList.contains('vil')) vilCheck(no); // task "village"
     if (sandbox && /[#&]grow=\d/.test(hash) && cur.classList.contains('endm') && !cur.querySelector('.egg') && (!cur.querySelector('.ecaps .egrow') || !tv.grow)) no('nogrow');
     var card = document.querySelector('.ovl .card') || document.querySelector('.xshow'), md = document.querySelector('.ovl .mdl') || document.querySelector('.xshow .xstage') || card, ovf = 0; // (the stage of "show me" is checked like the window: nothing cut, all of it on the screen, and room for the picture)
@@ -16107,7 +16699,8 @@ var TrollModels = (function () {
     // reported, not failed (yet): touch targets under 48 px, and endless animations on an exercise screen
     var sm = 0, inf = 0; [].forEach.call(cur.querySelectorAll('button'), function (b) { var r = b.getBoundingClientRect(); if (r.width && r.height && Math.min(r.width, r.height) < 47.5) sm++; });
     if (/s=round/.test(hash) && document.getAnimations) inf = document.getAnimations().filter(function (x) { var t = x.effect && x.effect.getTiming && x.effect.getTiming(); return t && t.iterations === Infinity; }).length;
-    parent.postMessage({ why: why.join('+'), sm: sm, inf: inf, id: hash, ovf: ovf, card: !!card, w: window.innerWidth, h: window.innerHeight, oh: cur.scrollHeight - cur.clientHeight, ow: cur.scrollWidth - cur.clientWidth, off: bad, nav: cur.querySelectorAll('.top .icon,.enp-top .icon').length }, '*');
+    tv.fit = { why: why.join('+'), sm: sm, inf: inf, id: hash, ovf: ovf, card: !!card, w: window.innerWidth, h: window.innerHeight, oh: cur.scrollHeight - cur.clientHeight, ow: cur.scrollWidth - cur.clientWidth, off: bad, nav: cur.querySelectorAll('.top .icon,.enp-top .icon').length, v3: !!cur.querySelector('.v3w.v3on') }; // (tv.fit: the same report for a page that is opened alone, tests/fit3d.js; v3: the 3D picture was on)
+    parent.postMessage(tv.fit, '*');
     }
     if (mwr && !document.querySelector('.ovl,.rov')) mapCheck(mwr, post); else post();
   }, 3000);

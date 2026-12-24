@@ -125,6 +125,17 @@ SCREENS = SCREENS.concat(['village&vn=12&vh=mid&vc1', 'village&vn=3&vh=3&vsub=ge
 // (&vput=K), the list of every troll with the workplaces; on the flat village, and over the 3D land (&gl=1: the heading and the tray over the lit workplaces)
 SCREENS = SCREENS.concat(['village&vn=12&vcard=1&vp5', 'village&vn=60&vcard=1&vp5', 'village&vn=2&vcard=2&vp5', 'village&vn=12&vjob=4&vcard=2&hour=21&vp5', 'village&vn=3&vpick=1&vp5', 'village&vn=12&vpick=1&vp5', 'village&g=4&vn=38&vpick=1&boy=1&vp5', 'village&vn=60&vpick=1&hour=21&vp5',
   'village&vn=12&vpick=1&vput=4&vp5', 'village&vn=12&vjob=4&v3list=1&vp5', 'village&vn=12&gl=1&vcard=1&vp5', 'village&vn=3&gl=1&vpick=1&vp5', 'village&vn=12&gl=1&vpick=1&vp5', 'village&g=4&vn=38&gl=1&vpick=1&boy=1&vp5', 'village&vn=60&gl=1&vpick=1&hour=21&vp5', 'village&vn=12&gl=1&vpick=1&vput=4&vp5']);
+// task "hub" (village centre, stages 2 and 3; &hub=1 turns the switch on in that frame): the land of the village as the home screen. Without WebGL (the way this
+// check usually runs) it is the flat land; with &gl=1 in a browser that draws, the 3D village. A new and an advanced player, grades 1, 2 and 4, day and night, a
+// boy, the far view, a district of a subject (the bar tapped: &hsub), the district of the next grade (&hch=1&xpassed=1), the cards of the doors (&hmark), a place card,
+// the window away from the home (&hgo=1), the list of the trolls, a card of a workplace; the screens of the subjects and of a map of a subject, which are the hub
+// (the &gl=1 screens with the real 3D picture: node tests/fit3d.js, which opens each of them alone in a browser with software WebGL)
+SCREENS = SCREENS.concat(['home&hub=1', 'home&hub=1&home=new', 'home&hub=1&home=mid', 'home&hub=1&home=bridge', 'home&hub=1&home=done&many=1', 'home&hub=1&g=1&home=new&boy=1', 'home&hub=1&g=1&home=mid', 'home&hub=1&g=4&home=mid&hour=21', 'home&hub=1&g=4&home=done&many=1&boy=1', 'home&hub=1&g=3&home=new&hour=18',
+  'home&hub=1&home=mid&hfar=1', 'home&hub=1&g=4&many=1&hfar=1&hour=21', 'home&hub=1&g=1&home=new&hfar=1', 'home&hub=1&home=mid&hsub=geo', 'home&hub=1&g=4&home=mid&hsub=heb&boy=1', 'home&hub=1&g=1&home=mid&hsub=math&hour=21', 'home&hub=1&home=done&many=1&hsub=math&hch=1&xpassed=1', 'home&hub=1&g=4&home=done&many=1&hsub=sci&hch=1&xpassed=1&hour=21',
+  'home&hub=1&home=mid&hsub=math&hmark=mix', 'home&hub=1&home=mid&hsub=math&hmark=gate', 'home&hub=1&g=4&home=mid&hsub=heb&hmark=gate&hour=21', 'home&hub=1&g=3&home=mid&hsub=eng&hmark=pages', 'home&hub=1&home=mid&hgo=1', 'home&hub=1&home=mid&pcard=0', 'home&hub=1&g=4&home=mid&pcard=1&boy=1',
+  'home&hub=1&many=1&rbtn=1&goal=dragon', 'home&hub=1&many=1&v3list=1', 'home&hub=1&home=mid&v3card=w1', 'home&hub=1&many=1&v3card=h', 'home&hub=1&wear=puppy.lion', 'topics&hub=1&sub=heb', 'topics&hub=1&g=4&sub=geo&hour=21', 'topics&hub=1&ch&home=done&many=1', 'subjects&hub=1&g=4', 'subjects&hub=1&g=1&home=new',
+  'home&hub=1&home=mid&gl=1', 'home&hub=1&home=new&gl=1', 'home&hub=1&g=1&home=new&gl=1&boy=1', 'home&hub=1&g=4&home=done&many=1&gl=1&hour=21', 'home&hub=1&home=mid&gl=1&hsub=geo', 'home&hub=1&home=mid&gl=1&v3z=1', 'home&hub=1&home=mid&gl=1&hmark=gate&hsub=math', 'home&hub=1&home=mid&gl=1&pcard=0', 'home&hub=1&home=done&many=1&gl=1&hsub=math&hch=1&xpassed=1']);
+var hubOn = /[#&]hub=1/.test(location.hash); // fit.html#360x640&hub=1 -> every screen with the switch of the hub on
 var pick = /only=([^&]+)/.exec(location.hash); // fit.html#360x640&only=race -> just the screens whose name contains that text
 // task "looks": the eight new categories of the cart (the patterns of the hair and the body, eyes, brows, nose, mouth, ears, shape: &tab=11..18), the long list of the hats scrolled to its far item, another grade, a boy, night
 SCREENS = SCREENS.concat(['dress&tab=11', 'dress&tab=12', 'dress&tab=13', 'dress&tab=14', 'dress&tab=15', 'dress&tab=16', 'dress&tab=17', 'dress&tab=18', 'dress&tab=13&g=4&boy=1', 'dress&tab=11&hour=21', 'dress&tab=18&g=1&many=1', 'dress&tab=4&sel=ufo&goal=ufo&coins=10']);
@@ -139,7 +150,7 @@ function open1() {
   var j = queue.shift(); if (!j) return;
   var f = document.createElement('iframe');
   f.width = j[0][0]; f.height = j[0][1];
-  f.src = '../index.html#demo&fit&s=' + j[1] + (/^hint/.test(j[1]) && !/show=/.test(j[1]) ? '&show=0' : '') + (skin ? '&skin=' + skin[1] : ''); // hint: the window of steps; hint&show=still: the stage of "show me"
+  f.src = '../index.html#demo&fit&s=' + j[1] + (/^hint/.test(j[1]) && !/show=/.test(j[1]) ? '&show=0' : '') + (skin ? '&skin=' + skin[1] : '') + (hubOn && !/hub=/.test(j[1]) ? '&hub=1' : ''); // hint: the window of steps; hint&show=still: the stage of "show me"
   document.getElementById('frames').appendChild(f);
 }
 for (var q0 = roll ? LIVE : want; q0 > 0; q0--) open1();

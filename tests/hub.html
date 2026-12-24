@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>running</title>
+<!-- task "hub" (village centre, stages 2 and 3): the land of the village as the home screen, through its real buttons (a phone of 390 x 800).
+     Without WebGL (the way tests/all.js runs it) the hub is the flat land:
+     1. the switch: off = the camp, the screen of the subjects and the world map as before; &hub=1 = the hub;
+     2. the parts of the hub; one tap starts the next step (the one L.nextStep gives) and back returns to the hub;
+     3. hub -> the bar of the subjects -> a place card -> a round -> its end -> the hub, with the window on that place;
+     4. hub -> each side screen -> back = the hub;
+     5. one world: the screens of the subjects and of a subject are the hub; the doors of a district (the mixed round, the gate, the pages of English);
+        the trail of a topic opens from the land and returns to it;
+     6. the flat land: a finger drags it by its own way on the screen, it stops at its edge, two buttons change between near and far.
+     With WebGL (tests/hub.html#gl in a browser that draws: sh tools/edge-slot.sh node tools/shoot3d.js - 390x800 "gl" 90000 "document.title", with PAGE=tests/hub.html):
+     7. the 3D village: a drag that starts over the sea moves the window exactly as a drag over the land; at the shore the window stops softly and does not
+        shake (held still: it stands; let go: one even glide back); the wheel and the small map near the shore do not shake either;
+     8. the 3D hub: its parts, the home in the window, the way home, a subject flies to its district; the workplaces of the flat land stand where the 3D ones do.
+     Result in document.title: HUB OK n / HUB FAIL ...   (with #gl: HUB3D OK n / HUB3D FAIL ... / HUB3D SKIP no WebGL)
+     Run: msedge --headless --disable-gpu --allow-file-access-from-files --virtual-time-budget=200000 --dump-dom tests/hub.html -->
+<style>body{margin:8px;font:13px sans-serif;background:#333;color:#fff}iframe{border:2px solid #000;margin:4px;background:#fff}</style>
+<div id="frames"></div><pre id="out"></pre>
+<script>
+var why3 = '', fails = [], checks = 0, GL = /gl/.test(location.hash);
+function check(ok, what) { checks++; if (!ok) fails.push(what); document.getElementById('out').textContent += (ok ? 'ok   ' : 'FAIL ') + what + '\n'; }
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function until(fn, max) { var n = 0; return new Promise(function (ok) { (function tick() { var v = null; try { v = fn(); } catch (e) {} if (v || ++n > (max || 80)) ok(v); else setTimeout(tick, 50); })(); }); }
+function frame(hash, w, h) {
+  return new Promise(function (res) {
+    var f = document.createElement('iframe'); f.width = w || 390; f.height = h || 800; f.src = '../index.html#' + hash;
+    document.getElementById('frames').appendChild(f);
+    (function poll() { var d = f.contentDocument, s = d && d.querySelector('.screen'), tv = f.contentWindow && f.contentWindow.__tv; if (s && tv) res({ f: f, d: d, w: f.contentWindow, tv: tv }); else setTimeout(poll, 20); })();
+  });
+}
+function scr(x, cls) { return x.d.querySelector('.screen' + (cls ? '.' + cls : '') + ':not(.out)'); }
+function q(x, sel) { return x.d.querySelector('.screen:not(.out) ' + sel); }
+function qa(x, sel) { return [].slice.call(x.d.querySelectorAll('.screen:not(.out) ' + sel)); }
+function bare(t) { return String(t || '').replace(/[\u0591-\u05c7]/g, ''); }
+function big(b) { return !!b && b.offsetWidth >= 47.5 && b.offsetHeight >= 47.5; }
+function seen(x, b) { if (!b || !b.offsetWidth) return false; var r = b.getBoundingClientRect(), t = x.d.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!t && (t === b || b.contains(t)); }
+async function tap(x, sel, ms) { var b = typeof sel === 'string' ? (q(x, sel) || x.d.querySelector(sel)) : sel; if (!b) { check(false, 'no button ' + sel); return false; } b.click(); await wait(ms || 600); return true; }
+async function hubOf(x) { await until(function () { return scr(x, 'hub') && x.tv.hub && x.tv.hub.api; }, 200); await wait(300); return x.tv.hub; }
+async function playOut(x) { // the round to its end, with right answers
+  for (var n = 0; n < 60 && scr(x, 'xr'); n++) {
+    await wait(520); var r = x.tv.round; if (!r) break; var c = r.current && r.current();
+    var b = c ? qa(x, '[data-v]').filter(function (e) { return e.getAttribute('data-v') === String(c.answer); })[0] : null;
+    if (b) b.click(); else if (x.tv.solve) x.tv.solve();
+    await wait(1750);
+  }
+}
+function ptr(x, el, type, px, py, id) { var r = el.getBoundingClientRect(); el.dispatchEvent(new x.w.PointerEvent(type, { pointerId: id || 5, pointerType: 'touch', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: r.left + px, clientY: r.top + py, bubbles: true, cancelable: true })); }
+
+async function theSwitch() {
+  var x = await frame('demo&s=home&vn=6&hour=10'); await wait(700);
+  check(!!scr(x, 'camp') && !scr(x, 'hub'), 'the switch off: the home screen is the camp');
+  check(!!q(x, '.hrow .vilb') && !!q(x, '.cgo'), 'and the camp has its big button and its door to the village');
+  x.f.remove();
+  x = await frame('demo&s=home&vn=6&hour=10&hub=0'); await wait(700);
+  check(!!scr(x, 'camp') && !scr(x, 'hub'), '&hub=0: the camp');
+  x.f.remove();
+  x = await frame('demo&s=subjects&g=4'); await wait(700);
+  check(!scr(x, 'hub') && !scr(x, 'camp') && qa(x, 'button').length > 2, 'the switch off: the screen of the subjects is there');
+  x.f.remove();
+  x = await frame('demo&s=topics'); await wait(700);
+  check(!scr(x, 'hub') && !!scr(x, 'map'), 'the switch off: the world map of a subject is there');
+  x.f.remove();
+  x = await frame('demo&s=village&vn=6'); await wait(700);
+  check(!!scr(x, 'vil') && !scr(x, 'hub') && !!q(x, '.top .navback') && !!q(x, '.h2'), 'the switch off: the village is the village of before, with its title and its back arrow');
+  x.f.remove();
+}
+
+async function parts() {
+  var x = await frame('demo&s=home&hub=1&home=mid&hour=10'), hub = await hubOf(x);
+  check(!!scr(x, 'hub') && !scr(x, 'camp'), '&hub=1: the home screen is the land of the village');
+  check(!!q(x, '.hland') || !!q(x, '.v3w'), 'the window of the land is there (' + (q(x, '.hland') ? 'flat' : '3D') + ')');
+  check(big(q(x, '.top .who')) && qa(x, '.top .icon').length === 2 && !q(x, '.top .navback') && !q(x, '.top .navhome'), 'the top bar: the player, sound, music; no back arrow on the home screen');
+  var go = q(x, ".hcardw .hgo");
+  check(!!go && big(go) && seen(x, go) && go.classList.contains('nextb') && go.classList.contains('cgo'), 'the small place card is one button, on the screen');
+  check(!!go && !!go.querySelector('.hgs img') && /[\u05b0-\u05c7]/.test(go.querySelector('.hgs b').textContent) && go.getAttribute('data-sub') === hub.x.nx.sub, 'it names its subject: the picture and the word, in its stripe (' + (go && go.getAttribute('data-sub')) + ')');
+  check(go.getAttribute('data-next') === (hub.x.nx.challenge ? 'challenge' : hub.x.nx.topic + (hub.x.nx.boss ? '-boss' : '-' + hub.x.nx.level)), 'and it is the next step of the journey (' + go.getAttribute('data-next') + ')');
+  await until(function () { return go.querySelector('.hgc'); });
+  check(go.querySelectorAll('.hgc').length >= 2, 'it shows what the round gives');
+  check(qa(x, '.vsbar .vsb').length >= 2 && qa(x, '.vsbar .vsb').every(big), 'the bar of the subjects: ' + qa(x, '.vsbar .vsb').length + ' whole buttons');
+  check(big(q(x, '.hrow2 .jrnb')) && big(q(x, '.hrow2 .qzb')), 'the row of the side screens: the journal, the self-test');
+  check(big(q(x, '.hrank')) && big(q(x, '.hdress')) && qa(x, '.v3zb').length === 2, 'over the window: the rank, the shirt, the two zoom buttons');
+  var bub = q(x, '.hbub');
+  check(!!bub && bub.offsetWidth > 0 && /[\u05b0-\u05c7]/.test(bub.textContent), 'the companion says something, vocalised: ' + bare(bub && bub.textContent).slice(0, 40));
+  check(!scr(x, 'hub').classList.contains('away') && !(q(x, '.hhomeb') || {}).offsetWidth, 'the window is at home: no home button');
+  if (q(x, '.hland')) {
+    var hm = q(x, '.hlhome'), wr = q(x, '.hland').getBoundingClientRect(), hr = hm.querySelector('.hlhp').getBoundingClientRect();
+    check(hr.left >= wr.left && hr.right <= wr.right && hr.top >= wr.top && hr.bottom <= wr.bottom, 'the home that was bought is whole in the window');
+    check(!!hm.querySelector('.hlbud svg.troll') && !!hm.querySelector('.hlcrest') && !!hm.querySelector('.hlfire'), 'beside it: my troll, the shield of the rank, the fire');
+  }
+  // one tap: the round of the next step; back = the hub
+  go.click(); await until(function () { return scr(x, 'xr'); }, 120); await wait(300);
+  check(!!scr(x, 'xr') && !!x.tv.round, 'one tap on the card starts a round');
+  await tap(x, '.navback');
+  check(!!scr(x, 'hub'), 'back from a round that the hub started: the hub');
+  x.f.remove();
+  // a new player
+  x = await frame('demo&s=home&hub=1&home=new&g=1&hour=10'); hub = await hubOf(x);
+  go = q(x, '.hcardw .hgo');
+  check(!!scr(x, 'hub') && !!go && seen(x, go) && !!go.getAttribute('data-next'), 'a new player has the hub too, with the first step on the card (' + (go && go.getAttribute('data-next')) + ')');
+  check(!q(x, '.hdress') && !!q(x, '.hbub') && /[\u05b0-\u05c7]/.test(q(x, '.hbub').textContent), 'no dressing room before the first troll; the guide greets');
+  if (q(x, '.hland')) check(!!q(x, '.hlhome .hlbud svg.troll'), 'the guide stands at the tent');
+  go.click(); await until(function () { return scr(x, 'xr'); }, 120);
+  check(!!scr(x, 'xr'), 'and one tap starts the first round');
+  x.f.remove();
+}
+
+async function placeRound() {
+  var x = await frame('demo&s=home&hub=1&home=mid&hour=10'), hub = await hubOf(x);
+  var bar = qa(x, '.vsbar .vsb'), geo = bar.filter(function (b) { return b.getAttribute('data-sub') === 'geo'; })[0] || bar[1], sub = geo.getAttribute('data-sub');
+  geo.click(); await wait(900);
+  var go = q(x, '.hcardw .hgo');
+  check(geo.classList.contains('on') && q(x, '.hcardw').getAttribute('data-sub') === sub && go.getAttribute('data-sub') === sub, 'a tap on a subject of the bar: the bar and the card are of that subject (' + sub + ')');
+  check(scr(x, 'hub').classList.contains('away') && big(q(x, '.hhomeb')) && !q(x, '.hbub').offsetWidth, 'the window left the home: the home button shows, the bubble is put away');
+  if (!q(x, '.hland')) { x.f.remove(); return; }
+  await until(function () { return qa(x, '.hlm .hls').some(function (b) { return seen(x, b); }); }, 60);
+  var sites = qa(x, '.hlm .hls').filter(function (b) { return seen(x, b); });
+  check(sites.length > 0 && sites.every(big), 'the district shows its offered places as whole buttons (' + sites.length + ' in the window)');
+  var st = sites.filter(function (b) { return b.classList.contains('rec'); })[0] || sites[0], key = st.getAttribute('data-site');
+  check(!!st.querySelector('.vflag') && !!st.querySelector('.vsmist'), 'a place sleeps in mist under the flag of its subject');
+  st.click(); await wait(500);
+  var card = x.d.querySelector('.ovl .plcard');
+  check(!!card && !!card.querySelector('.pcgo'), 'a tap on a place opens its card');
+  await tap(x, '.ovl .pcgo', 300); await until(function () { return scr(x, 'xr'); }, 120);
+  var rt = x.tv.round && x.tv.round.topic;
+  check(!!scr(x, 'xr') && !!x.tv.round, 'the card starts the round of that place');
+  await playOut(x);
+  var end = await until(function () { return scr(x, 'endm'); }, 200);
+  check(!!end, 'the round ends on its end screen');
+  await wait(1200);
+  var back = q(x, '.ebtns .tovil') || q(x, '.top .navhome');
+  check(!!back, 'the end screen has a way home');
+  if (q(x, '.top .navhome')) check(bare(q(x, '.top .navhome').getAttribute('aria-label')) === '\u05d4\u05d1\u05d9\u05ea\u05d4', 'the home icon says "home" (the camp is not the home screen any more)');
+  if (back) { back.click(); await wait(300); if (x.d.querySelector('.ovl .lgo')) await tap(x, '.ovl .lgo'); }
+  hub = await hubOf(x);
+  check(!!scr(x, 'hub'), 'and from there: the hub');
+  x.f.remove();
+}
+
+async function sides() {
+  var x = await frame('demo&s=home&hub=1&home=mid&many=1&hour=10&rbtn=1'), hub = await hubOf(x);
+  async function there(sel, name, cls) {
+    var b = q(x, sel); if (!b) { check(false, 'the hub has no ' + name); return; }
+    b.click(); await wait(900);
+    var left = !scr(x, 'hub'), ok = left && (!cls || !!scr(x, cls));
+    check(ok, name + ' opens from the hub' + (ok ? '' : ' (' + (scr(x) ? scr(x).className : 'no screen') + ')'));
+    var bk = q(x, '.top .navback') || q(x, '.top .navhome') || q(x, '.navback') || q(x, '.navhome');
+    if (!bk) { check(false, name + ' has no way back'); x.f.remove(); x = await frame('demo&s=home&hub=1&home=mid&many=1&hour=10&rbtn=1'); await hubOf(x); return; }
+    bk.click(); await wait(400); if (x.d.querySelector('.ovl .lgo')) await tap(x, '.ovl .lgo');
+    await hubOf(x);
+    check(!!scr(x, 'hub'), 'back from ' + name + ': the hub');
+  }
+  await there('.hrow2 .jrnb', 'the journal', 'jrn');
+  await there('.hdress', 'the dressing room', 'cart');
+  await there('.top .coinchip', 'the dressing room (from the coins)', 'cart');
+  await there('.hrank', 'the ladder of the ranks', 'rks');
+  await there('.hrow2 .qzb', 'the self-test');
+  if (q(x, '.hrow2 .xmb')) await there('.hrow2 .xmb', 'the summary test');
+  if (q(x, '.hrow2 .gfb')) await there('.hrow2 .gfb', 'the practice of the gifted test');
+  if (q(x, '.hrow2 .raceb')) { await there('.hrow2 .raceb', 'the race'); await there('.hrow2 .boardb', 'the ranking'); }
+  await there('.top .who', 'the players');
+  // the gift of the day
+  if (q(x, '.hrow2 .wig')) { await tap(x, '.hrow2 .wig', 900); check(!scr(x, 'hub') || !!x.d.querySelector('.ovl'), 'the daily gift opens from the hub'); }
+  x.f.remove();
+  // the list of the trolls and the card of a troll stay over the hub
+  x = await frame('demo&s=home&hub=1&home=mid&many=1&hour=10'); hub = await hubOf(x);
+  var all = q(x, '.v3all');
+  check(big(all), 'the hub has the button of all my trolls');
+  all.click(); await wait(500);
+  check(!!x.d.querySelector('.ovl') && !!scr(x, 'hub'), 'the list of the trolls opens over the hub');
+  var it = x.d.querySelector('.ovl button[data-id]'); if (it) { it.click(); await wait(700); check(!!x.d.querySelector('.ovl .vlcard') && !!scr(x, 'hub'), 'a troll of the list shows its card, over the hub'); }
+  if (x.d.querySelector('.ovl .vx')) await tap(x, '.ovl .vx', 300);
+  check(!!scr(x, 'hub'), 'the card closes: the hub');
+  if (q(x, '.hland')) {
+    var tr = qa(x, '.hlm .hltr').filter(function (b) { return seen(x, b); })[0];
+    if (tr) { tr.click(); await wait(600); var c = x.d.querySelector('.ovl .vlcard'); check(!!c && c.getAttribute('aria-label') === tr.getAttribute('aria-label'), 'a tap on a troll of the land shows its card'); if (x.d.querySelector('.ovl .vx')) await tap(x, '.ovl .vx', 300); }
+    var bud = q(x, '.hlhome .hlbud'); bud.click(); await wait(300);
+    check(!x.d.querySelector('.ovl') && !!scr(x, 'hub'), 'a tap on my own troll says its line, no card');
+  }
+  x.f.remove();
+}
+
+async function oneWorld() {
+  var x = await frame('demo&s=subjects&hub=1&g=4&hour=10'), hub = await hubOf(x);
+  check(!!scr(x, 'hub'), 'the hub on: the screen of the subjects is the hub');
+  x.f.remove();
+  x = await frame('demo&s=topics&sub=heb&hub=1&home=mid&hour=10'); hub = await hubOf(x);
+  var on = q(x, '.vsbar .vsb.on');
+  check(!!scr(x, 'hub') && !scr(x, 'map') && !!on && on.getAttribute('data-sub') === 'heb' && q(x, '.hcardw').getAttribute('data-sub') === 'heb', 'the world map of a subject is the hub, on the district of that subject');
+  check(scr(x, 'hub').classList.contains('away'), 'the window stands on the district, not at home');
+  if (!q(x, '.hland')) { x.f.remove(); return; }
+  var v0 = hub.api.view();
+  // the landmark of a topic opens its trail; back returns to the district
+  hub.api.ham('heb2'); await wait(300);
+  var lm = qa(x, '.hlm .hlt').filter(function (b) { return seen(x, b); })[0];
+  check(!!lm, 'a topic that has something shows its landmark');
+  if (lm) {
+    var tid = lm.getAttribute('data-t'); lm.click(); await until(function () { return scr(x, 'map'); }, 120); await wait(500);
+    check(!!scr(x, 'map') && !scr(x, 'hub'), 'a tap on the landmark opens the trail of the topic (' + tid + ')');
+    await tap(x, '.top .navback', 900); hub = await hubOf(x);
+    check(!!scr(x, 'hub') && q(x, '.hcardw').getAttribute('data-sub') === 'heb', 'back from the trail: the hub, on that subject');
+    await tap(x, '.hhomeb', 500);
+    check(!scr(x, 'hub').classList.contains('away') && !q(x, '.vsbar .vsb.on'), 'the home button brings the window home, and the card returns to the next step');
+  }
+  // the doors of a district
+  hub = x.tv.hub; hub.api.ham('math2'); await wait(300);
+  var mix = qa(x, '.hlm .hld.mix').filter(function (b) { return b.getAttribute('data-sub') === 'math'; })[0];
+  check(!!mix && big(mix), 'the district has the temple of the mixed round');
+  mix.click(); await wait(400);
+  var c = x.d.querySelector('.ovl .hubc');
+  check(!!c && !!c.querySelector('[data-go=play]') && /[\u05b0-\u05c7]/.test(c.textContent), 'its card opens, vocalised, with one button');
+  await tap(x, '.ovl .hubc [data-go=play]', 300); await until(function () { return scr(x, 'xr'); }, 120);
+  check(!!scr(x, 'xr') && x.tv.round && x.tv.round.topic === 'mix', 'which starts the mixed round');
+  await tap(x, '.top .navback', 900); hub = await hubOf(x);
+  check(!!scr(x, 'hub'), 'back from the mixed round: the hub');
+  hub.api.ham('math2'); await wait(300);
+  var gate = qa(x, '.hlm .hld.gate').filter(function (b) { return b.getAttribute('data-sub') === 'math'; })[0];
+  check(!!gate, 'the district has the gate of the next grade');
+  if (gate) {
+    var shut = gate.classList.contains('shut'); gate.click(); await wait(500);
+    c = x.d.querySelector('.ovl .hubc');
+    if (shut) { check(!!c && !!gate.querySelector('.mlock') && /[\u05b0-\u05c7]/.test(c.querySelector('.hdl').textContent), 'a shut gate has a lock, and its card says what opens it'); await tap(x, '.ovl .vx', 300); }
+    else check(!c && scr(x, 'hub').classList.contains('away'), 'an open gate leads the window to the district of the next grade');
+  }
+  x.f.remove();
+  // an open gate: the next grade is on the land, in gold
+  x = await frame('demo&s=home&hub=1&home=done&many=1&hour=10'); hub = await hubOf(x);
+  var openSubs = qa(x, '.hlm .hld.gate').filter(function (b) { return !b.classList.contains('shut'); }).map(function (b) { return b.getAttribute('data-sub'); }), gold = qa(x, '.hlm .hldist.gold').filter(function (b) { return openSubs.indexOf(b.getAttribute('data-ham').replace(/\d+$/, '')) >= 0; });
+  if (gold.length) {
+    var gk = gold[0].getAttribute('data-ham'), gs = gk.replace(/\d+$/, '');
+    hub.api.ham(gk); await wait(300);
+    check(true, 'an open gate: the district of the next grade stands on the land (' + gk + ')');
+    var gg = qa(x, '.hlm .hld.gate').filter(function (b) { return b.getAttribute('data-sub') === gs; })[0];
+    check(!!gg && !gg.classList.contains('shut') && !gg.querySelector('.mlock'), 'and its gate is open');
+    var gsite = qa(x, '.hlm .hls.gold');
+    if (gsite.length) { gsite[0].click(); await wait(500); var pc = x.d.querySelector('.ovl .plcard'); check(!!pc && !!pc.querySelector('.pcgo'), 'a place of the next grade opens its place card'); if (x.d.querySelector('.ovl .vx')) await tap(x, '.ovl .vx', 300); }
+  } else check(true, '(this demo state has no open gate)');
+  x.f.remove();
+  // topics(true): the district of the next grade when the gate is open, else the map of before
+  x = await frame('demo&s=topics&ch&hub=1&home=done&many=1&hour=10'); await wait(1200);
+  check(!!scr(x, 'hub') || !!scr(x, 'map'), 'the map of the next grade: the hub when its gate is open (' + (scr(x, 'hub') ? 'hub' : 'map') + ')');
+  x.f.remove();
+  // the pages of English
+  x = await frame('demo&s=home&hub=1&g=3&home=mid&hour=10'); hub = await hubOf(x);
+  if (q(x, '.hland')) {
+    var pg = qa(x, '.hlm .hld.pages')[0];
+    check(!!pg, 'the district of English has the door of the pages');
+    if (pg) { hub.api.ham('eng3'); await wait(300); pg.click(); c = await until(function () { return x.d.querySelector('.ovl .hubc.hpages'); }, 200);
+      check(!!c && !!c.querySelector('[data-go=map]') && c.querySelectorAll('.vnav').length === 2, 'its card shows a tile of the pages, with arrows to the others');
+      if (c) { await tap(x, '.ovl .hubc [data-go=map]', 900); check(!!scr(x, 'map') && !scr(x, 'hub'), 'and opens the trail of that tile'); } }
+  }
+  x.f.remove();
+}
+
+async function flatPan() {
+  var x = await frame('demo&s=home&hub=1&home=mid&hour=10'), hub = await hubOf(x), win = q(x, '.hland');
+  if (!win) { check(true, '(no flat land here: the 3D village is on)'); x.f.remove(); return; }
+  var v0 = hub.api.view(), S = v0.S;
+  // over the sea (the left edge of the window at home is water) and over the land: the same way
+  function dragBy(px, py, dx, dy, n) { ptr(x, win, 'pointerdown', px, py); for (var i = 1; i <= n; i++) ptr(x, win, 'pointermove', px + dx * i / n, py + dy * i / n); ptr(x, win, 'pointerup', px + dx, py + dy); }
+  dragBy(6, 300, 52, -39, 6); var v1 = hub.api.view();
+  check(Math.abs((v1.x - v0.x) + 52 / S) < 0.01 && Math.abs((v1.z - v0.z) - 39 / S) < 0.01, 'a drag that starts over the sea moves the land by the way of the finger (' + (v1.x - v0.x).toFixed(2) + ', ' + (v1.z - v0.z).toFixed(2) + ' units for 52, -39 px)');
+  dragBy(200, 260, -52, 39, 6); var v2 = hub.api.view();
+  check(Math.abs(v2.x - v0.x) < 0.01 && Math.abs(v2.z - v0.z) < 0.01, 'the same drag back, over the land, returns the window exactly');
+  // the edge: the window stops there and stays
+  var seenX = []; ptr(x, win, 'pointerdown', 200, 260); for (var i = 1; i <= 40; i++) { ptr(x, win, 'pointermove', 200 + i * 200, 260); seenX.push(hub.api.view().x); }
+  var stop = seenX[seenX.length - 1], mono = seenX.every(function (v, k) { return !k || v <= seenX[k - 1] + 1e-9; });
+  check(mono && seenX[20] === stop && seenX[30] === stop, 'pulled far past the edge: the window goes one way only and stops (' + stop.toFixed(1) + ')');
+  for (i = 0; i < 6; i++) ptr(x, win, 'pointermove', 200 + 8000 + (i % 2 ? 3 : -3), 260);
+  check(hub.api.view().x === stop, 'a finger that trembles at the edge does not shake the land');
+  ptr(x, win, 'pointerup', 8200, 260);
+  check(hub.api.view().x === stop && v0.box[0] < stop, 'let go: it stays inside the land');
+  check(scr(x, 'hub').classList.contains('away') && big(q(x, '.hhomeb')), 'away from home: the home button');
+  await tap(x, '.hhomeb', 700); var v3 = hub.api.view();
+  check(Math.abs(v3.x - v0.x) < 0.01 && Math.abs(v3.z - v0.z) < 0.01 && !scr(x, 'hub').classList.contains('away'), 'the home button returns the window above my troll');
+  // near and far
+  var zb = qa(x, '.v3zb');
+  check(zb.length === 2 && zb[0].classList.contains('off') !== zb[1].classList.contains('off'), 'two zoom buttons; near, the "closer" one is off');
+  var out = zb.filter(function (b) { return !b.classList.contains('off'); })[0]; out.click(); await wait(600);
+  var vf = hub.api.view();
+  check(vf.far && win.classList.contains('far') && qa(x, '.hlm .hldist').length > 1 && qa(x, '.hlm .hldist').every(function (b) { var r = b.getBoundingClientRect(), w = win.getBoundingClientRect(); return r.width >= 47.5 && r.left >= w.left - 1 && r.right <= w.right + 1 && r.top >= w.top - 1 && r.bottom <= w.bottom + 1; }), 'far: the whole land, every district a whole button in the window');
+  var d1 = qa(x, '.hlm .hldist')[0]; d1.click(); await wait(600);
+  check(!hub.api.view().far && q(x, '.hcardw').getAttribute('data-sub') === d1.getAttribute('data-ham').replace(/\d+$/, ''), 'a tap on a district comes near to it, and the card takes its subject');
+  check(hub.work.length === 12, 'the flat land has the twelve workplaces of the village');
+  x.f.remove();
+}
+
+// ---- with WebGL ----
+function turns(a) { var n = 0, last = 0; for (var i = 1; i < a.length; i++) { var d = a[i] - a[i - 1]; if (Math.abs(d) < 2e-4) continue; var s = d > 0 ? 1 : -1; if (last && s !== last) n++; last = s; } return n; }
+async function pan3d() {
+  var x = await frame('demo&s=village&vn=12&vh=mid&gl=1&m3soft=1&hour=10');
+  var v = await until(function () { return (x.w.__v3 && q(x, '.v3w.v3on') && x.w.__v3) || (q(x, '.vmap') ? 'flat' : null); }, 1600);
+  if (!v || v === 'flat') { why3 = v ? 'the flat village came up' : 'nothing came up: ' + (scr(x) ? scr(x).className : '') + ' v3=' + !!x.w.__v3 + ' w=' + !!q(x, '.v3w') + ' ' + JSON.stringify(x.tv.m3t || null); return false; }
+  await wait(500);
+  var win = q(x, '.v3w'), W = win.clientWidth, H = win.clientHeight, i;
+  function V() { return v.view2(); }
+  // to the eastern shore (no district lies beyond it: open sea), so that the sea is in the window
+  var sx = 17; do { sx += 0.5; v.goXZ(sx, -4); v.sim(3); } while (sx < 22 && ((v.at(W - 4, H * 0.62) || {}).r || 9) < 1.12);
+  var a = V(), sea = null, land = null;
+  for (i = W - 4; i > 4 && (!sea || !land); i -= 6) { var g = v.at(i, H * 0.62); if (g && g.r > 1.08 && !sea) sea = [i, H * 0.62]; if (g && g.r < 0.85 && !land) land = [i, H * 0.62]; }
+  check(!!sea && !!land, 'the window at the eastern shore shows the sea and the land (r=' + a.r.toFixed(2) + ', right edge r=' + ((v.at(W - 4, H * 0.62) || {}).r || 0).toFixed(2) + ')');
+  if (!sea || !land) { x.f.remove(); return true; }
+  function drag(p, dx, dy, n, keep) { ptr(x, win, 'pointerdown', p[0], p[1]); var path = []; for (var k = 1; k <= n; k++) { ptr(x, win, 'pointermove', p[0] + dx * k / n, p[1] + dy * k / n); path.push([V().cx, V().cz]); } if (!keep) ptr(x, win, 'pointerup', p[0] + dx, p[1] + dy); return path; }
+  // inland: the same finger way from the sea and from the land gives the same way of the window, and it is the way of the finger
+  var u = a.u, c0 = V(); drag(sea, 70, -40, 7); var c1 = V(); v.sim(0.02);
+  var ex = -70 * u, ez = 40 * u / a.sp;
+  check(Math.abs((c1.cx - c0.cx) - ex) < 0.02 * Math.abs(ex) + 0.01 && Math.abs((c1.cz - c0.cz) - ez) < 0.02 * ez + 0.01, 'a drag that starts over the sea moves the window by the way of the finger: ' + (c1.cx - c0.cx).toFixed(3) + ', ' + (c1.cz - c0.cz).toFixed(3) + ' units (expected ' + ex.toFixed(3) + ', ' + ez.toFixed(3) + ')');
+  v.goXZ(c0.cx, c0.cz); v.sim(3); var c2 = V(); drag(land, 70, -40, 7); var c3 = V();
+  check(Math.abs((c3.cx - c2.cx) - (c1.cx - c0.cx)) < 0.01 && Math.abs((c3.cz - c2.cz) - (c1.cz - c0.cz)) < 0.01, 'and exactly as the same drag that starts over the land (' + (c3.cx - c2.cx).toFixed(3) + ', ' + (c3.cz - c2.cz).toFixed(3) + ')');
+  // out past the shore: soft, one way, and never further than the rubber
+  v.goXZ(c0.cx, c0.cz); v.sim(3); var s0 = V();
+  var path = drag(sea, -420, 0, 42, true), xs = path.map(function (p) { return p[0]; }), steps = xs.map(function (q2, k) { return q2 - (k ? xs[k - 1] : s0.cx); });
+  check(steps.every(function (s) { return s > -1e-6; }) && turns(xs) === 0, 'pulled out to the sea: the window moves one way only (no step back in ' + xs.length + ' moves; the smallest step ' + Math.min.apply(null, steps).toExponential(1) + ')');
+  check(steps[steps.length - 1] < steps[0] * 0.2 && steps[steps.length - 1] < 0.05, 'and it slows to a stop: the last move of the finger moved it ' + steps[steps.length - 1].toFixed(4) + ' units, the first ' + steps[0].toFixed(3));
+  var held = V(), hx = []; for (i = 0; i < 30; i++) { v.sim(1 / 60); hx.push(V().cx); }
+  check(hx.every(function (q2) { return Math.abs(q2 - held.cx) < 1e-9; }) && Math.abs(V().cz - held.cz) < 1e-9, 'held there for 30 frames: the window stands still (no shake)');
+  var jit = []; for (i = 0; i < 12; i++) { ptr(x, win, 'pointermove', sea[0] - 420 + (i % 2 ? 2 : -2), sea[1] + (i % 2 ? -2 : 2)); v.sim(1 / 60); jit.push(Math.hypot(V().cx - held.cx, V().cz - held.cz)); }
+  var free = 2 * u * Math.hypot(1, 1 / a.sp); // (what a move of 2 px by 2 px moves the window over the land)
+  check(Math.max.apply(null, jit) <= free * 1.001, 'a finger that trembles by 2 px there moves the window by less than it would over the land (' + (Math.max.apply(null, jit) / free * 100).toFixed(0) + '% of it)');
+  var out = V();
+  check(out.r > out.lim - 0.02 && out.r < 1.6, 'it stands a little past the shore, not in the open sea (r=' + out.r.toFixed(3) + ')');
+  ptr(x, win, 'pointerup', sea[0] - 420, sea[1]);
+  var bx = [], bz = [], br = []; for (i = 0; i < 120; i++) { v.sim(1 / 60); var b = V(); bx.push(b.cx); bz.push(b.cz); br.push(b.r); }
+  check(turns(bx) === 0 && turns(bz) === 0, 'let go: it glides back to the land in one even move (no turn in 120 frames)');
+  check(br[119] <= out.lim + 0.01 && Math.abs(bx[119] - bx[110]) < 1e-4 && V().vx === 0 && V().vz === 0, 'and rests on the land (r=' + br[119].toFixed(3) + ')');
+  // along the shore, from the sea: free
+  var e0 = V(); drag(sea, 0, 60, 6); var e1 = V();
+  check(Math.abs((e1.cz - e0.cz) + 60 * u / a.sp) < 0.35 * 60 * u / a.sp + 0.02, 'a drag along the shore that starts over the sea moves the window along it (' + (e1.cz - e0.cz).toFixed(3) + ' of ' + (-60 * u / a.sp).toFixed(3) + ')');
+  v.sim(2);
+  // a fling towards the sea dies at the shore without a bounce
+  v.goXZ(sx - 7, -4); v.sim(3); var f0 = V(); ptr(x, win, 'pointerdown', sea[0], sea[1]); for (i = 1; i <= 5; i++) ptr(x, win, 'pointermove', sea[0] - i * 30, sea[1]); var f1 = V(); ptr(x, win, 'pointerup', sea[0] - 150, sea[1]);
+  var fx = [], fz = [], fr = []; for (i = 0; i < 150; i++) { v.sim(1 / 60); fx.push(V().cx); fz.push(V().cz); fr.push(V().r); }
+  check(f1.r < f0.lim && fx[149] > f1.cx + 0.5 && turns(fx) === 0 && turns(fz) <= 1 && Math.max.apply(null, fr) <= f0.lim + 0.02 && V().vx === 0 && V().vz === 0, 'a fling towards the sea, let go over the land (r=' + f1.r.toFixed(2) + '): the window glides on ' + (fx[149] - f1.cx).toFixed(1) + ' units, never passes the shore and never turns back (max r=' + Math.max.apply(null, fr).toFixed(3) + '; turns ' + turns(fx) + '/' + turns(fz) + '; speed at the end ' + V().vx.toFixed(2) + ', ' + V().vz.toFixed(2) + ')');
+  v.goXZ(sx, -4); v.sim(3);
+  // the wheel at the shore
+  var wx = [], wz = []; for (i = 0; i < 10; i++) { win.dispatchEvent(new x.w.WheelEvent('wheel', { deltaY: 60, clientX: win.getBoundingClientRect().left + sea[0], clientY: win.getBoundingClientRect().top + sea[1], bubbles: true, cancelable: true })); v.sim(1 / 60); wx.push(V().cx); wz.push(V().cz); }
+  var zf = V().zoom; for (i = 0; i < 60; i++) { v.sim(1 / 60); wx.push(V().cx); wz.push(V().cz); }
+  check(zf > 0.2 && turns(wx) <= 1 && turns(wz) <= 1, 'the wheel over the sea zooms out (' + zf.toFixed(2) + ') and the window does not shake (' + turns(wx) + ', ' + turns(wz) + ' turns in 70 frames)');
+  wx = []; wz = []; for (i = 0; i < 14; i++) { win.dispatchEvent(new x.w.WheelEvent('wheel', { deltaY: -60, clientX: win.getBoundingClientRect().left + sea[0], clientY: win.getBoundingClientRect().top + sea[1], bubbles: true, cancelable: true })); v.sim(1 / 60); wx.push(V().cx); wz.push(V().cz); }
+  for (i = 0; i < 120; i++) { v.sim(1 / 60); wx.push(V().cx); wz.push(V().cz); }
+  check(V().zoom < 0.05 && turns(wx) <= 1 && turns(wz) <= 1 && V().r <= V().lim + 0.01, 'the wheel back in, towards the sea: near again, on the land, without a shake (' + turns(wx) + ', ' + turns(wz) + ' turns; r=' + V().r.toFixed(3) + ')');
+  // two fingers
+  ptr(x, win, 'pointerdown', sea[0], sea[1], 11); ptr(x, win, 'pointerdown', sea[0] + 120, sea[1] + 40, 12);
+  var pxs = []; for (i = 1; i <= 10; i++) { ptr(x, win, 'pointermove', sea[0] + 120 - i * 8, sea[1] + 40 - i * 2, 12); v.sim(1 / 60); pxs.push(V().cx); }
+  var zp = V().zoom; ptr(x, win, 'pointerup', sea[0] + 40, sea[1] + 20, 12); ptr(x, win, 'pointerup', sea[0], sea[1], 11);
+  for (i = 0; i < 90; i++) { v.sim(1 / 60); pxs.push(V().cx); }
+  check(zp > 0.02 && turns(pxs) <= 1 && !V().drag && !V().pinch, 'a pinch over the sea zooms (' + zp.toFixed(2) + ') and lets go without a jump (' + turns(pxs) + ' turns)');
+  v.zoomNow(0); v.sim(1);
+  // the small map: a tap in its corner (the sea) brings the window to the land near it, in one move
+  var mini = q(x, '.v3mini canvas'); v.drawMini(mini);
+  var m0 = V(); v.miniGo(0.02, 0.02, mini); var mx = [], mz = []; for (i = 0; i < 240; i++) { v.sim(1 / 60); mx.push(V().cx); mz.push(V().cz); }
+  check(Math.hypot(V().cx - m0.cx, V().cz - m0.cz) > 3 && turns(mx) <= 1 && turns(mz) <= 1 && V().r <= V().lim + 0.01, 'the small map, a tap on its sea corner: the window glides to the land beside it and rests (r=' + V().r.toFixed(3) + ', ' + turns(mx) + '/' + turns(mz) + ' turns)');
+  x.f.remove();
+  return true;
+}
+async function hub3d() {
+  var x = await frame('demo&s=home&hub=1&home=mid&gl=1&m3soft=1&hour=10');
+  var v = await until(function () { return x.w.__v3 && q(x, '.v3w.v3on') && x.tv.hub && x.tv.hub.api && x.w.__v3; }, 600);
+  if (!v) { check(false, 'the 3D hub did not come up'); x.f.remove(); return; }
+  await wait(600); v.sim(0.5);
+  var hub = x.tv.hub, win = q(x, '.v3w');
+  check(!!scr(x, 'hub') && win.getAttribute('data-home') === '1' && !scr(x, 'hub').classList.contains('away'), 'the 3D hub opens with the home in the window');
+  check(big(q(x, '.hrank')) && big(q(x, '.hdress')) && !!q(x, '.hbub').offsetWidth && big(q(x, '.hcardw .hgo')), 'its parts are there: the rank, the shirt, the bubble, the place card');
+  var at = v.view2(), W3 = x.w.TrollVillage3D.WORKAT;
+  check(Math.hypot(at.cx - (W3[0][0] - 0.5), at.cz - (W3[0][1] + 3.1)) < 4, 'the window stands above the home (' + at.cx.toFixed(1) + ', ' + at.cz.toFixed(1) + ')');
+  check(hub.work.length === W3.length && hub.work.every(function (p, i) { return Math.abs(p[0] - W3[i][0]) < 0.01 && Math.abs(p[1] - W3[i][1]) < 0.01; }), 'the workplaces of the flat land stand where the 3D ones do');
+  var geo = qa(x, '.vsbar .vsb').filter(function (b) { return b.getAttribute('data-sub') === 'geo'; })[0];
+  if (geo) { geo.click(); v.sim(3); await wait(200); v.sim(0.2);
+    check(scr(x, 'hub').classList.contains('away') && big(q(x, '.hhomeb')) && q(x, '.hcardw').getAttribute('data-sub') === 'geo', 'a subject of the bar: the window flies to its district, the card takes the subject, the home button shows');
+    check(qa(x, '.v3flag').some(function (f) { return f.offsetWidth > 0 && f.style.display !== 'none'; }), 'the district shows the flags of its places');
+    q(x, '.hhomeb').click(); v.sim(3); await wait(200); v.sim(0.2);
+    check(!scr(x, 'hub').classList.contains('away') && win.getAttribute('data-home') === '1', 'the home button: home again'); }
+  var st = v.stats();
+  check(st.calls > 0 && st.tris > 0, 'the picture is drawn: ' + st.calls + ' calls, ' + st.tris + ' triangles, first picture after ' + st.readyMs + ' ms');
+  x.f.remove();
+}
+
+(async function () {
+  try {
+    if (GL) { var ok = await pan3d(); if (!ok) { document.title = 'HUB3D SKIP no WebGL (' + why3 + ')'; return; } await hub3d(); document.title = 'HUB3D ' + (fails.length ? 'FAIL ' + fails.join(' | ') : 'OK ' + checks); return; }
+    var ALL = { theSwitch: theSwitch, parts: parts, placeRound: placeRound, sides: sides, oneWorld: oneWorld, flatPan: flatPan }, only = (/only=(\w+)/.exec(location.hash) || [])[1]; // hub.html#only=sides: one part
+    for (var k in ALL) if (!only || only === k) await ALL[k]();
+  } catch (e) { check(false, 'the test stopped: ' + (e && e.stack || e)); }
+  document.title = (GL ? 'HUB3D ' : 'HUB ') + (fails.length ? 'FAIL ' + fails.join(' | ') : 'OK ' + checks);
+})();
+</script>

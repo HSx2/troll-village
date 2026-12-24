@@ -317,6 +317,7 @@ var TrollVillage3D = (function () {
       on.forEach(function (t, k) { block(t.x, t.z, 2.4); yards.push({ x: t.x, z: t.z, rx: 2.1, rz: 2.1, ry: 0 });
         if (k === 0 || (on.length > 3 && k === (on.length >> 1))) pathAdd(h.x, h.z, t.x, t.z, (k ? 1 : -1) * 0.14);
         if (k > 0 && Math.hypot(t.x - on[k - 1].x, t.z - on[k - 1].z) < 26) pathAdd(on[k - 1].x, on[k - 1].z, t.x, t.z, (hash(k, h.x * 3) - 0.5) * 0.4, 0.36); }); });
+    (o.marks || []).forEach(function (k) { block(k.x, k.z, 1.9); });
     houses.concat(siteH).forEach(function (hs) { block(hs.x, hs.z, 2.3); var f = front(hs, 1.7); block(f[0], f[1], 1.2); yards.push({ x: f[0], z: f[1], rx: 1.15, rz: 0.9, ry: hs.ry }); });
     avoid = WORK.filter(function (w) { return w.open || w.next; }).map(function (w) { return [w.x, w.z, w.k === 'garden' ? 1.9 : 2.0]; }).concat(ponds.map(function (p) { return [p.x, p.z, p.r * 1.05]; })).concat(houses.map(function (hs) { return [hs.x, hs.z, 1.6]; }));
 
@@ -336,16 +337,36 @@ var TrollVillage3D = (function () {
       VB = [x0, z0, x1, z1]; }
     // The zoom keeps the ground under a point of the window (the fingers, the pointer) in its place.
     function zoomAt(z, px, py, g) { z = Math.max(0, Math.min(1, z)); if (px != null && !g) g = ground(px, py); if (z === ZM && !g) return; ZM = z; zoomSet(); setCam();
-      if (g && px != null) { var g1 = ground(px, py); if (g1) { CX += g[0] - g1[0]; CZ += g[1] - g1[1]; } } boxLim(); if (!drag && !pinch) limit(false); setCam(); dirty = true; }
-    function boxLim() { if (!ZM || OVER || pickG) return;   // (while a place is being chosen the window is held on the workplaces, wherever they are in the land)
-      var b = miniBox(), t = Math.tan(FOV * PI / 360) * D, hw = t * W / H * 0.85, hh = t / Math.sin(PITCH) * 0.85, lo = b[0] + hw, hi = b[2] - hw;   // the limits of the window follow the zoom
+      if (g && px != null) { var g1 = ground(px, py); if (g1) { CX += g[0] - g1[0]; CZ += g[1] - g1[1]; } } boxLim(); setCam(); dirty = true; }   // (a window that the zoom left over the sea glides back by itself: step)
+    function boxLim() { if (!ZM || OVER || pickG) return; var b = miniBox(), t = Math.tan(FOV * PI / 360) * D, hw = t * W / H * 0.85, hh = t / Math.sin(PITCH) * 0.85, lo = b[0] + hw, hi = b[2] - hw;   // the limits of the window follow the zoom
       CX = lo > hi ? (b[0] + b[2]) / 2 : Math.max(lo, Math.min(hi, CX)); lo = b[1] + hh; hi = b[3] - hh; CZ = lo > hi ? (b[1] + b[3]) / 2 : Math.max(lo, Math.min(hi, CZ)); }
     function setCam() { var ty = 0.7 + CY; cam.position.set(CX, ty + D * Math.sin(PITCH), CZ + D * Math.cos(PITCH)); cam.lookAt(CX, ty, CZ); cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); upV.set(0, 1, 0).transformDirection(cam.matrixWorldInverse); viewBox(); }
     function project(x, y, z) { pv.set(x, y, z).applyMatrix4(cam.matrixWorldInverse); var dp = -pv.z, bd = Math.max(0, dp - uBend.value.x); pv.addScaledVector(upV, -uBend.value.y * bd * bd); pv.applyMatrix4(cam.projectionMatrix); return [(pv.x + 1) / 2 * W, (1 - pv.y) / 2 * H, dp]; }
     function upx() { return 2 * D * Math.tan(FOV * PI / 360) / H; }                     // world units under one pixel, at the middle of the window
     function inLand(x, z) { return landR(x, z) < 0.9; }
-    function limit(soft) { if (OVER || ZM > 0.5) return; var r = landR(CX, CZ), i; if (r <= 0.9) return; var gx = 0, gz = 0, e = 0.6, r0 = r;                   // back towards the land, along the slope of landR
-      for (i = 0; i < 12 && r > (soft ? 0.9 + (r0 - 0.9) * 0.45 : 0.9); i++) { gx = landR(CX + e, CZ) - landR(CX - e, CZ); gz = landR(CX, CZ + e) - landR(CX, CZ - e); var gl = Math.hypot(gx, gz) || 1; CX -= gx / gl * 0.5; CZ -= gz / gl * 0.5; r = landR(CX, CZ); } }
+    // The window stops softly at the shore (task "hub": a drag feels the same over the land and over the sea). The middle of the window may stand anywhere on
+    // the land (landR <= LIM). shoreP(x, z) is the nearest such place of a point outside it (null: the point is inside). It depends on the point alone, never on
+    // where the window came from or which way it moves, so nothing can fight a drag: a finger moves the window by its own way on the screen, a pull past the
+    // shore stretches like rubber (at most RUB units out, however far the finger goes) and after the finger the window glides back (step), without a shake.
+    // The rubber of one pull (pull): the place p on the shore where the window left the land, the way out n (fixed for the whole pull, so no bump of the shore
+    // can turn it) and how far the finger pulled, d. The part of a move of the finger along n changes d, the rest slides p along the shore; the window stands at
+    // p + n * RUB * (1 - exp(-d / RUB)). Every part is continuous in the place of the finger, so a finger that trembles moves the window by less than itself.
+    var LIM = 0.9, RUB = 3.5, lastIn = [0, 0];
+    function shoreP(x, z) { if (OVER || ZM > 0.5) return null; var r = landR(x, z), i, e = 0.6, gx, gz, g2, gl, st; if (r <= LIM) return null;
+      for (i = 0; i < 48 && r > LIM + 0.003; i++) { gx = landR(x + e, z) - landR(x - e, z); gz = landR(x, z + e) - landR(x, z - e); g2 = gx * gx + gz * gz;
+        if (g2 < 1e-9) { gx = x - lastIn[0]; gz = z - lastIn[1]; gl = Math.hypot(gx, gz); if (gl < 0.01) break; st = Math.min(gl, 1.5); }   // the open sea has no slope: straight towards the last place on the land
+        else { gl = Math.sqrt(g2); st = Math.max(0.02, Math.min(1.5, (r - LIM) * 2 * e / gl * 0.9)); }
+        x -= gx / gl * st; z -= gz / gl * st; r = landR(x, z); }
+      return [x, z]; }
+    function pull(dg, mx, mz) {
+      if (!dg.p) { var nx = CX + mx, nz = CZ + mz, p = shoreP(nx, nz), od = p ? Math.hypot(nx - p[0], nz - p[1]) : 0;
+        if (!p) { CX = nx; CZ = nz; } else if (od < 1e-6) { CX = p[0]; CZ = p[1]; } else { dg.p = p; dg.n = [(nx - p[0]) / od, (nz - p[1]) / od]; dg.d = od; } }
+      else { var dn = mx * dg.n[0] + mz * dg.n[1], qx = dg.p[0] + mx - dn * dg.n[0], qz = dg.p[1] + mz - dn * dg.n[1], q = shoreP(qx, qz) || [qx, qz], d1 = Math.min(10, dg.d + dn);
+        if (d1 <= 0) { CX = q[0] + dg.n[0] * d1; CZ = q[1] + dg.n[1] * d1; dg.p = null; shoreNow(); }   // back on the land: a plain move again
+        else { dg.p = q; dg.d = d1; } }
+      if (dg.p) { var k = RUB * (1 - Math.exp(-dg.d / RUB)); CX = dg.p[0] + dg.n[0] * k; CZ = dg.p[1] + dg.n[1] * k; }
+      dg.out = !!dg.p; }
+    function shoreNow() { var p = shoreP(CX, CZ); if (p) { CX = p[0]; CZ = p[1]; } }
 
     // -- a tile of the ground: 16 x 16 units of the one lattice; its ground, its footpaths and yards, and everything that stands on it --
     function tileNeeded(tx, tz) { var x0 = tx * TS, z0 = tz * TS, i, j; for (i = 0; i <= 4; i++) for (j = 0; j <= 4; j++) if (landR(x0 + i * TS / 4, z0 + j * TS / 4) < 1.25) return true; return false; }
@@ -431,7 +452,12 @@ var TrollVillage3D = (function () {
       var cl = sky.querySelectorAll('.v3cloud'), i; for (i = 0; i < cl.length; i++) cl[i].style.transform = 'translateX(' + (-CX * (1.4 + i * 0.5)).toFixed(1) + 'px)'; }
 
     // -- the workplaces: awake, asleep in mist (the next one), or only mist on the plot --
-    function workMake(w) { var a = new Toy.Acc(), info = MAKE[w.k](a), s = SCALE[w.k], y = hgt(w.x, w.z) - 0.04, g = new THREE.Group(), m = new THREE.Mesh(a.geom(!w.open), M.toy), i;
+    // task "hub": the land is the home screen. The camp of the land is the child's own home (o.home: { kind, crest }): the model of the home that stands in the
+    // camp of the old home screen (camp3d.js), with the shield of the rank over its door, in the place of the tent. HOMEC: where the window stands "at home".
+    var HS = 0.74, HOMEK = o.home && window.TrollCamp3D && TrollCamp3D.home ? (TrollCamp3D.HOMES.indexOf(o.home.kind) >= 0 ? o.home.kind : 'tent') : null, HOMEC = front(WORK[0], 3.1, -0.5);
+    function homeCamp(a) { TrollCamp3D.home(HOMEK, a, TR(0, 0, 0, 0, HS, HS, HS)); a.add(Toy.rod(0.14, 1.3, 8), TR(2.3, 0.16, 1.9, 0.5, 1, 1, 1, 0, PI / 2), '#a8694b'); a.add(Toy.rod(0.1, 0.5, 6), TR(-1.9, 0.1, 1.5, 0.3, 1, 1, 1, 0, PI / 2), '#8a5a3c'); a.add(Toy.rod(0.1, 0.5, 6), TR(-1.92, 0.1, 1.72, 0.2, 1, 1, 1, 0, PI / 2), '#a8694b'); a.add(Toy.rod(0.1, 0.5, 6), TR(-1.9, 0.27, 1.6, 0.25, 1, 1, 1, 0, PI / 2), '#b9805c', NA);
+      return { h: (TrollCamp3D.homeCrest(HOMEK).p[1] + 0.9) * HS, lit: [[1.45, 0.45, 0.9, 2.4]] }; }
+    function workMake(w) { var a = new Toy.Acc(), info = w.k === 'camp' && HOMEK ? homeCamp(a) : MAKE[w.k](a), s = SCALE[w.k], y = hgt(w.x, w.z) - 0.04, g = new THREE.Group(), m = new THREE.Mesh(a.geom(!w.open), M.toy), i;
       g.position.set(w.x, y, w.z); g.rotation.y = w.ry; g.scale.setScalar(s); m.castShadow = w.open; m.receiveShadow = true; m.frustumCulled = false; g.add(m); w.top = info.h * s; w.y = y; w.g = g;
       (info.spin || []).forEach(function (sp) { var sa = new Toy.Acc(); sa.y0 = -9; sp.f(sa); var sm = new THREE.Mesh(sa.geom(!w.open), M.toy); sm.position.set(sp.p[0], sp.p[1], sp.p[2]); sm.castShadow = w.open; sm.frustumCulled = false; g.add(sm); if (sp.n) w[sp.n] = sm; else if (w.open) spins.push({ m: sm, w: sp.w }); });
       if (w.lift && w.open) { var fa = new Toy.Acc(); fa.y0 = -9; fa.add(new THREE.ConeGeometry(0.34, 1.3, 12), TR(0, -0.1, 0, 0, 1, 1, 1, PI), '#ffb02e', NA); fa.add(new THREE.ConeGeometry(0.2, 0.8, 10), TR(0, 0.12, 0, 0, 1, 1, 1, PI), '#fff3b0', NA); var fl = new THREE.Mesh(fa.geom(false), M.toy); fl.position.set(0, 0.5, 0); fl.visible = false; fl.frustumCulled = false; w.lift.add(fl); w.flame = fl; }
@@ -439,6 +465,7 @@ var TrollVillage3D = (function () {
       if (w.open && X.glow > 0) (info.lit || []).forEach(function (l) { var sp2 = new THREE.Sprite(M.glow); sp2.position.set(l[0], l[1], l[2]); sp2.scale.set(l[3] / s, l[3] / s, 1); g.add(sp2); });
       if (w.open && X.glow > 0) { var pl = new THREE.Mesh(M.plane, M.pool); pl.position.set(w.f[0], hgt(w.f[0], w.f[1]) + 0.09, w.f[1]); pl.scale.set(7.5, 1, 6); pl.frustumCulled = false; g.userData.pool = pl; world.add(pl);
         var lp = front(w, 3.3, 2.7), la = new Toy.Acc(); la.add(Toy.rod(0.05, 1.5, 6), TR(0, 0.8, 0), '#5b4a6e'); la.add(Toy.rbox(0.3, 0.07, 0.3, 0.02), TR(0, 1.52, 0), '#5b4a6e', NA); la.add(Toy.sph(0.2, 10, 8), TR(0, 1.72, 0), '#fff3b0', NA); var lm = new THREE.Mesh(la.geom(false), M.toy), ls = new THREE.Sprite(M.glow); lm.position.set(lp[0], hgt(lp[0], lp[1]), lp[1]); lm.frustumCulled = false; ls.position.set(0, 1.72, 0); ls.scale.set(2.4, 2.4, 1); lm.add(ls); g.userData.lamp = lm; world.add(lm); }
+      if (w.k === 'camp' && HOMEK) { try { var cg = new THREE.Group(), cf = TrollCamp3D.crestFace(HOMEK); cg.scale.setScalar(HS); cg.add(cf); g.add(cg); TrollCamp3D.crestSet(o.home.crest || null, function () { dirty = true; kick(); }); } catch (ec) {} }
       if (w.k === 'camp' && w.open) fireL.position.set(front(w, 0.9 * s, 1.45 * s)[0], y + 1.0, front(w, 0.9 * s, 1.45 * s)[1]);
       world.add(g); works.push(w); if (!w.open) mistMake(w.x, y, w.z + 0.6, 2.6, w.top, true); }
     function mistMake(x, y, z, r, top, zz, own) { var i, n = zz === 'few' ? 3 : zz ? (own ? 6 : 9) : 6, nz = zz === 'few' ? 1 : 3;   // own: the site this mist lies on (it is shown only while its site is near the window)
@@ -453,7 +480,12 @@ var TrollVillage3D = (function () {
       var kind = kindOf(s.pic, 'house'), m = model(kind, PAL), y = hgt(s.x, s.z) - 0.04, g = siteG[kind]; if (!g) { var a = new Toy.Acc(); stamp(a, m.a, 0, 0, 0, 0, 1.12, true); g = siteG[kind] = a.geom(false); }
       var ms = new THREE.Mesh(g, M.toy); ms.position.set(s.x, y, s.z); ms.rotation.y = s.ry; ms.frustumCulled = false; ms.receiveShadow = true; ms.visible = false; world.add(ms);
       s.mesh = ms; s.top = m.h * 1.12; s.y = y; s.rad = 1.9; mistMake(s.x, y, s.z + 0.5, 1.9, s.top, s.rec || sites.length === 1 ? true : 'few', s); }); }
-    function siteVis() { for (var i = 0; i < sites.length; i++) { var s = sites[i], v = near(s.x, s.z, 6) && (!FARA || !!s.rec), m = v && !HIDEA, k; if (s.mesh && s.mesh.visible !== v) s.mesh.visible = v; s.vis = v; if (m === s.mist) continue; s.mist = m; for (k = 0; k < s.sp.length; k++) s.sp[k].visible = m; } }   // (from far away only the recommended ones, and from very far no mist: the flag of the page marks the place)
+    // the doors of a district (task "hub", stage 3): o.marks = [{ x, z, pic, misty, s }], each a model of the maps that stands on the land and answers a tap (onTap({ mark: i }))
+    var marks = (o.marks || []).slice(), MF = marks.map(function () { return { on: false, x: 0, y: 0 }; });
+    function marksMake() { marks.forEach(function (k, i) { var m = model(kindOf(k.pic, 'temple'), PAL), y = hgt(k.x, k.z) - 0.03, a = new Toy.Acc(), sc = k.s || 1; stamp(a, m.a, 0, 0, 0, 0, sc, !!k.misty);
+      var ms = new THREE.Mesh(a.geom(false), M.toy); ms.position.set(k.x, y, k.z); ms.rotation.y = k.ry || 0; ms.frustumCulled = false; ms.castShadow = !k.misty; ms.receiveShadow = true; ms.visible = false; world.add(ms); k.mesh = ms; k.y = y; k.top = m.h * sc; k.i = i; }); }
+    function siteVis() { for (var mi = 0; mi < marks.length; mi++) { var mk = marks[mi], mv = near(mk.x, mk.z, 6) && !FARA; if (mk.mesh && mk.mesh.visible !== mv) mk.mesh.visible = mv; }
+      for (var i = 0; i < sites.length; i++) { var s = sites[i], v = near(s.x, s.z, 6) && (!FARA || !!s.rec), m = v && !HIDEA, k; if (s.mesh && s.mesh.visible !== v) s.mesh.visible = v; s.vis = v; if (m === s.mist) continue; s.mist = m; for (k = 0; k < s.sp.length; k++) s.sp[k].visible = m; } }   // (from far away only the recommended ones, and from very far no mist: the flag of the page marks the place)
 
     // -- the trolls (task "village life") --
     // The land is full of SEATS: a place where one troll does one thing (a role at a workplace, the yard of a house that was won, a game in a meadow, a walk on a
@@ -741,8 +773,8 @@ var TrollVillage3D = (function () {
     function step(dt, now) { var mov = false, i;
       uTime.value = time;
       if (glideTo) { var gx = glideTo[0] - CX, gz = glideTo[1] - CZ, gd = Math.hypot(gx, gz), k = RM ? 1 : Math.min(1, dt * 4.5); CX += gx * k; CZ += gz * k; mov = true; if (gd < 0.05 || RM) { CX = glideTo[0]; CZ = glideTo[1]; glideTo = null; } }
-      else if (!drag && (VX || VZ)) { CX += VX * dt; CZ += VZ * dt; var f = Math.pow(0.04, dt); VX *= f; VZ *= f; if (Math.hypot(VX, VZ) < 0.15) VX = VZ = 0; limit(false); mov = true; }
-      else if (!drag && !pinch && ZM <= 0.5 && landR(CX, CZ) > 0.9) { limit(false); mov = true; }
+      else if (!drag && (VX || VZ)) { CX += VX * dt; CZ += VZ * dt; var f = Math.pow(0.04, dt), sp = shoreP(CX, CZ); if (sp) { var ox = CX - sp[0], oz = CZ - sp[1], ol = Math.hypot(ox, oz), vn = ol > 1e-6 ? (VX * ox + VZ * oz) / ol : 0; if (vn > 0) { VX -= vn * ox / ol; VZ -= vn * oz / ol; } CX = sp[0]; CZ = sp[1]; f = Math.pow(0.0004, dt); } /* (the part of the speed that leads out to the sea is dropped: no push against the shore) */ VX *= f; VZ *= f; if (Math.hypot(VX, VZ) < 0.15) VX = VZ = 0; mov = true; }   // (at the shore the glide slides along it and dies fast)
+      else if (!drag && !pinch) { var sb = shoreP(CX, CZ); if (sb) { var sd = Math.hypot(sb[0] - CX, sb[1] - CZ), sk = RM || sd < 0.03 ? 1 : Math.min(1, dt * 9); CX += (sb[0] - CX) * sk; CZ += (sb[1] - CZ) * sk; mov = true; } else { lastIn[0] = CX; lastIn[1] = CZ; } }   // back to the land after a pull past the shore: one even glide
       if (zoomTo != null) { var zd = zoomTo - ZM, zc = glideTo ? null : W / 2; if (RM || Math.abs(zd) < 0.004) { zoomAt(zoomTo, zc, H / 2); zoomTo = null; } else zoomAt(ZM + zd * Math.min(1, dt * 6), zc, H / 2); mov = true; }
       if (ZM) boxLim();
       var ty = Math.max(0, hgt(CX, CZ)); CY += (ty - CY) * Math.min(1, dt * 3 + (ready0 ? 0 : 1));
@@ -764,6 +796,8 @@ var TrollVillage3D = (function () {
       var b = null; actors.forEach(function (a) { if (a.role === 'bud') b = a; });
       if (b) { p = project(b.T.x, b.T.root.position.y + 3.5 * b.sc, b.T.z); F.bud = { on: b.on && seen(b.T.x, b.T.z) && p[2] > 1 && p[1] > 8 && p[1] < H && p[0] > 0 && p[0] < W, x: p[0], y: p[1] }; } else F.bud = null;
       for (var si = 0; si < sites.length; si++) { var s = sites[si], q = SF[si]; q.on = (ZM < 0.4 || (!!s.rec && ZM < 0.8)) && seen(s.x, s.z); if (q.on) { p = project(s.x, s.y + s.top + 0.4, s.z); q.x = p[0]; q.y = p[1]; q.on = p[2] > 1 && p[1] > 30 && p[1] < H - 20 && p[0] > 30 && p[0] < W - 30; } }
+      for (var ki = 0; ki < marks.length; ki++) { var mk = marks[ki], mq = MF[ki]; mq.on = ZM < 0.4 && seen(mk.x, mk.z); if (mq.on) { p = project(mk.x, mk.y + mk.top + 0.3, mk.z); mq.x = p[0]; mq.y = p[1]; mq.on = p[2] > 1 && p[1] > 30 && p[1] < H - 20 && p[0] > 30 && p[0] < W - 30; } }
+      F.marks = MF; F.away = ZM > 0.12 || Math.hypot(CX - HOMEC[0], CZ - HOMEC[1]) > 7; p = project(WORK[0].x, (WORK[0].y || 0) + (WORK[0].top || 2), WORK[0].z); F.home = { x: p[0], y: p[1], on: p[2] > 1 && p[0] > 0 && p[0] < W && p[1] > 0 && p[1] < H && seen(WORK[0].x, WORK[0].z) };
       F.sites = SF; F.house = SF.length ? SF[0] : null; }
     function draw() { var pr = restPR(), t1 = performance.now(); if (pr !== curPR) { curPR = pr; R.setPixelRatio(pr); R.setSize(W, H, false); canvas.style.cssText = 'left:0;top:0;width:' + W + 'px;height:' + H + 'px'; }
       R.render(scene, cam); dirty = false; st.frames++; st.calls = R.info.render.calls; st.tris = R.info.render.triangles; st.cpu += performance.now() - t1; st.cpuN++;
@@ -792,24 +826,28 @@ var TrollVillage3D = (function () {
       works.forEach(function (w) { if (seen(w.x, w.z)) tryAt(w.x, w.y + w.top * 0.45, w.z, 2.4, { work: w.i, asleep: !w.open }); });
       houses.forEach(function (hs) { if (hs.top && seen(hs.x, hs.z)) tryAt(hs.x, hgt(hs.x, hs.z) + hs.top * 0.45, hs.z, 1.6, { house: { t: hs.t, l: hs.l } }); });
       sites.forEach(function (s) { if (s.top && seen(s.x, s.z)) tryAt(s.x, s.y + s.top * 0.45, s.z, s.rad, s.boss ? { site: s.i, asleep: true } : { house: { t: s.t, l: s.l }, asleep: true, site: s.i }); });
+      marks.forEach(function (k) { if (k.top && seen(k.x, k.z)) tryAt(k.x, k.y + k.top * 0.45, k.z, 1.7, { mark: k.i }); });
+      if (!best && o.topicTap) hamlets.forEach(function (h) { h.topics.forEach(function (t) { if (t.on && seen(t.x, t.z)) tryAt(t.x, hgt(t.x, t.z) + 0.9, t.z, 1.5, { topic: t.id }); }); });   // the landmark of a topic: its trail
       return best; }
     function pxy(e) { var b = view.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }
     function two() { var k = Object.keys(ptrs), a = ptrs[k[0]], b = ptrs[k[1]]; return [Math.max(24, Math.hypot(a[0] - b[0], a[1] - b[1])), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }
     function zOf(d) { return Math.log(d / D0) / Math.log(D1 / D0); }
     // Two fingers: the land comes closer and moves away, and the ground between the fingers stays between them. Two fingers never open a card.
     function pDown(e) { if (e.button > 0 || dead || !shown) return; if (mark) mark.follow = false; var p = pxy(e); if (!ptrs[e.pointerId]) nP++; ptrs[e.pointerId] = p; VX = VZ = 0; glideTo = null; zoomTo = null; try { view.setPointerCapture(e.pointerId); } catch (er) {}
-      if (nP === 1) drag = { id: e.pointerId, x: p[0], y: p[1], x0: p[0], y0: p[1], t0: performance.now(), far: false, v: [] };
+      if (nP === 1) { drag = { id: e.pointerId, x: p[0], y: p[1], x0: p[0], y0: p[1], t0: performance.now(), far: false, v: [], p: null, n: null, d: 0 };
+        var p0 = shoreP(CX, CZ); if (p0) { var sh0 = Math.hypot(CX - p0[0], CZ - p0[1]); if (sh0 > 1e-4) { drag.p = p0; drag.n = [(CX - p0[0]) / sh0, (CZ - p0[1]) / sh0]; drag.d = sh0 < RUB * 0.98 ? -RUB * Math.log(1 - sh0 / RUB) : 10; } } }   // (caught on its way back: the rubber goes on from where it is)
       else { drag = null; if (nP === 2) { var t = two(); pinch = { d: t[0], D: D, g: ground(t[1], t[2]) }; } } wake(); }
     function pWheel(e) { if (dead || !shown) return; e.preventDefault(); var p = pxy(e), dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1); glideTo = null; zoomTo = null; VX = VZ = 0; zoomAt(ZM + Math.max(-0.12, Math.min(0.12, dy * 0.0012)), p[0], p[1]); wake(); }
     function pMove(e) { if (ptrs[e.pointerId]) ptrs[e.pointerId] = pxy(e); if (pinch && nP >= 2) { var t = two(); zoomAt(zOf(pinch.D * pinch.d / t[0]), t[1], t[2], pinch.g); wake(); return; }
       if (!drag || e.pointerId !== drag.id) return; var p = pxy(e), u = upx(), dx = (p[0] - drag.x) * u, dz = (p[1] - drag.y) * u / Math.sin(PITCH), now = performance.now();
       if (!drag.far && Math.hypot(p[0] - drag.x0, p[1] - drag.y0) > 9) drag.far = true; if (!drag.far) return;
-      drag.x = p[0]; drag.y = p[1]; var r0 = landR(CX, CZ); CX -= dx; CZ -= dz; var r1 = landR(CX, CZ); if (r1 > 0.9 && r1 > r0) { var kk = Math.max(0, 1 - (r1 - 0.9) / 0.1); CX += dx * (1 - kk); CZ += dz * (1 - kk); }
+      drag.x = p[0]; drag.y = p[1]; pull(drag, -dx, -dz);   // the finger moves the window by its own way on the screen, wherever it is: over the land, over the sea, over the sky
+      if (ZM) boxLim();
       drag.v.push([now, -dx, -dz]); if (drag.v.length > 5) drag.v.shift(); dirty = true; wake(); }
-    function pUp(e) { if (ptrs[e.pointerId]) { delete ptrs[e.pointerId]; nP--; try { view.releasePointerCapture(e.pointerId); } catch (er0) {} } if (pinch) { pinch = null; drag = null; limit(false); dirty = true; wake(); return; }
+    function pUp(e) { if (ptrs[e.pointerId]) { delete ptrs[e.pointerId]; nP--; try { view.releasePointerCapture(e.pointerId); } catch (er0) {} } if (pinch) { pinch = null; drag = null; dirty = true; wake(); return; }
       if (!drag || e.pointerId !== drag.id) return; var dg = drag, now = performance.now(); drag = null; try { view.releasePointerCapture(e.pointerId); } catch (er) {}
       if (!dg.far) { if (now - dg.t0 < 700 && e.type === 'pointerup') { var hit = pick(dg.x0, dg.y0); if (hit) { var ta = hit.troll != null && !RM ? actorOf(hit.troll) : null; if (ta) { interrupt(ta, [['face', [cam.position.x, cam.position.z]], ['look', 'cam'], ['act', ['wave', 'jump', 'hop'][Math.floor(hash(ta.id, time) * 3) % 3]], ['wait', 2.5], ['look', null]], false); kick(); setTimeout(function () { if (!dead && o.onTap) o.onTap(hit); }, 420); } else if (o.onTap) o.onTap(hit); } } wake(); return; }
-      var sx = 0, sz = 0, t0 = now; dg.v.forEach(function (q) { if (now - q[0] < 120) { sx += q[1]; sz += q[2]; t0 = Math.min(t0, q[0]); } }); var dtv = Math.max(0.03, (now - t0) / 1000 + 0.016); if (!RM) { VX = Math.max(-60, Math.min(60, sx / dtv)); VZ = Math.max(-60, Math.min(60, sz / dtv)); } wake(); }
+      var sx = 0, sz = 0, t0 = now; dg.v.forEach(function (q) { if (now - q[0] < 120) { sx += q[1]; sz += q[2]; t0 = Math.min(t0, q[0]); } }); var dtv = Math.max(0.03, (now - t0) / 1000 + 0.016); if (!RM && !dg.out) { VX = Math.max(-60, Math.min(60, sx / dtv)); VZ = Math.max(-60, Math.min(60, sz / dtv)); } wake(); }
     function hamAt(h) { var n = 0, x = 0, z = 0; houses.forEach(function (hs) { if (hs.h === h.key && n < 1e9) { var t = null; h.topics.forEach(function (q) { if (q.id === hs.t) t = q; }); if (t && (!n || t.id === h.at)) { if (!n) h.at = t.id; x = t.x; z = t.z; n = 1; } } }); return n ? [x, z + 2.5] : [h.x, h.z + 3]; }   // the window on a hamlet: on its first topic that has houses
     function glide(x, z) { var i; for (i = 0; i < 30 && landR(x, z) > 0.9; i++) { x *= 0.97; z *= 0.97; } if (Math.hypot(x - CX, z - CZ) > 70) { CX = x + (CX - x) * 0.2; CZ = z + (CZ - z) * 0.2; } glideTo = [x, z]; VX = VZ = 0; wake(); }
     function closeUp() { if (ZM > 0) zoomTo = 0; }
@@ -877,13 +915,14 @@ var TrollVillage3D = (function () {
     var self = { view: view, box: view, hide: hide, pick: pickSet, setJob: setJob, fail: fail, dispose: dispose, glide: glide, picture: picture, drawMini: drawMini, miniGo: miniGo, project: project, wake: wake,
       layout: function () { if (dead) return; size(); dirty = true; if (shown) { step(0, performance.now()); draw(); } kick(); },
       goWork: function (k) { var w = WORK[k]; if (w) { closeUp(); glide(w.f[0], w.f[1] + 2); } }, goHamlet: function (key) { hamlets.forEach(function (h) { if (h.key === key) { var p = hamAt(h); closeUp(); glide(p[0], p[1]); } }); }, goHouse: function (t, l) { houses.concat(siteH).forEach(function (hs) { if (hs.t === t && hs.l === l) { closeUp(); glide(hs.x, hs.z + 3); } }); }, goSite: function (i) { var s = sites[i]; if (s) { closeUp(); glide(s.x, s.z + 3); } },
+      goHome: function () { closeUp(); glide(HOMEC[0], HOMEC[1]); }, goMark: function (i) { var k = marks[i]; if (k) { closeUp(); glide(k.x, k.z + 3); } }, goXZ: function (x, z) { closeUp(); glide(x, z); },
       goTroll: function (id) { return find(id); }, find: function (id) { var ok = find(id); kick(); return ok; },
       launch: function () { works.forEach(function (w) { launch(w); }); kick(); },
       life: function () { return { pick: pickG ? pickG.children.map(function (m) { return m.userData.k; }) : null, cap: CAP, seats: seats.length, out: actors.length, bench: benchL.length, pets: petsOn.length, mark: mark ? mark.a.id : null, bubs: bubs.length, list: actors.map(function (a) { var p = project(a.T.x, a.T.root.position.y + 1.5 * a.sc, a.T.z); return { id: a.id, kind: a.seat.kind, k: a.seat.k, op: a.op, act: a.T.S.act || '', carry: a.T.carried || '', on: a.on, x: +a.T.x.toFixed(1), z: +a.T.z.toFixed(1), px: Math.round(p[0]), py: Math.round(p[1]), in: a.on && !a.hid && p[2] > 1 && p[0] > 0 && p[0] < W && p[1] > 0 && p[1] < H }; }) }; },
       zoom: function (dir) { if (dead || OVER) return; glideTo = null; VX = VZ = 0; zoomTo = Math.max(0, Math.min(1, (zoomTo != null ? zoomTo : ZM) + dir * 0.34)); if (zoomTo > 0.97) zoomTo = 1; if (zoomTo < 0.03) zoomTo = 0; wake(); },
       zoomNow: function (z) { if (dead || OVER) return; zoomTo = null; zoomAt(z, W / 2, H / 2); wake(); },
       setBuddy: function (id) { if (id === budId || !castOf[id]) return; var a = actorOf(budId), b = actorOf(id), p = b ? [b.T.x, b.T.z, b.T.heading] : null; if (a) retire(a); if (b) retire(b); budId = id; budSeat.who = null; budSeat.cool = 0; b = actorNew(budSeat, castOf[id]); if (p) b.T.place(p[0], p[1], p[2]); dirty = true; kick(); },
-      out: function (id) { return actors.some(function (a) { return a.id === id; }); }, view2: function () { return { zoom: ZM, zoomTo: zoomTo, pinch: !!pinch, far: FARA, hid: HIDEA, D: D, cx: CX, cz: CZ, vx: VX, vz: VZ, r: landR(CX, CZ), drag: !!drag, glide: !!glideTo }; }, where: function (what) { var w = what.work != null ? WORK[what.work] : null; if (w) return project(w.x, w.y + w.top * 0.45, w.z); var st = what.site != null ? sites[what.site] : null; if (st) return project(st.x, st.y + st.top * 0.45, st.z); var a = null; actors.forEach(function (q) { if (q.id === what.troll) a = q; }); return a ? project(a.T.x, a.T.root.position.y + 1.7 * a.sc, a.T.z) : null; },
+      out: function (id) { return actors.some(function (a) { return a.id === id; }); }, at: function (px, py) { var g = ground(px, py); return g ? { x: g[0], z: g[1], r: landR(g[0], g[1]) } : null; }, view2: function () { return { u: upx(), sp: Math.sin(PITCH), lim: LIM, rub: RUB, zoom: ZM, zoomTo: zoomTo, pinch: !!pinch, far: FARA, hid: HIDEA, D: D, cx: CX, cz: CZ, vx: VX, vz: VZ, r: landR(CX, CZ), drag: !!drag, glide: !!glideTo }; }, where: function (what) { var w = what.work != null ? WORK[what.work] : null; if (w) return project(w.x, w.y + w.top * 0.45, w.z); var st = what.site != null ? sites[what.site] : null; if (st) return project(st.x, st.y + st.top * 0.45, st.z); var a = null; actors.forEach(function (q) { if (q.id === what.troll) a = q; }); return a ? project(a.T.x, a.T.root.position.y + 1.7 * a.sc, a.T.z) : null; },
       sim: function (sec) { var n = Math.round(sec * 60), i; for (i = 0; i < n && !dead; i++) { time += 1 / 60; step(1 / 60, performance.now()); } if (!dead && ready0) draw(); },   // the check of the page: so many seconds of the village pass at once
       restored: function () { curPR = 0; R.shadowMap.needsUpdate = true; dirty = true; if (ready0) { draw(); kick(); } },
       stats: function () { var m = R.info.memory, d = st.raf.slice().sort(function (x, y) { return x - y; }); return { village: 1, at: [+CX.toFixed(1), +CZ.toFixed(1)], q: TIER, pr: curPR, calls: st.calls || 0, tris: st.tris || 0, tiles: st.tiles, trolls: actors.length, live: actors.filter(function (a) { return a.on; }).length, cap: CAP, seats: seats.length, rigs: st.rigs, pets: petsOn.length, houses: houses.length, sites: sites.length, sitesOn: sites.filter(function (s) { return s.vis; }).length, hamlets: hamlets.length, open: NOPEN, geometries: m.geometries || 0, textures: m.textures || 0, programs: R.info.programs ? R.info.programs.length : 0, readyMs: st.readyMs, t: st.t, frames: st.frames, cpuMs: st.cpuN ? +(st.cpu / st.cpuN).toFixed(2) : 0, rafMs: d.length ? +d[d.length >> 1].toFixed(1) : 0, shadow: !!sun.castShadow, shown: shown, probe: probeLog, sky: SKY, w: W, h: H, lost: sh.counts()[0] }; } };
@@ -893,7 +932,7 @@ var TrollVillage3D = (function () {
     function soon(f) { try { var c = new MessageChannel(); c.port1.onmessage = function () { c.port1.close(); f(); }; c.port2.postMessage(0); } catch (e) { setTimeout(f, 0); } }
     function stage(i) { if (dead) return; var again = false, t1 = performance.now();
       try {
-        if (i === 0) { size(); var s0 = o.start && o.start.length ? o.start : front(WORK[0], -0.6, 1.2), sw = o.start && o.start.work != null ? WORK[o.start.work] : null; if (sw) s0 = [sw.f[0], sw.f[1] + 2]; if (o.start && o.start.ham) hamlets.forEach(function (h) { if (h.key === o.start.ham) s0 = hamAt(h); }); if (!OVER) { CX = s0[0]; CZ = s0[1]; } limit(false); CY = Math.max(0, hgt(CX, CZ)); setCam(); skyMake(); seaMake(); WORK.forEach(function (w) { if (w.open || w.next) workMake(w); else if (inLand(w.x, w.z)) mistMake(w.x, hgt(w.x, w.z), w.z, 2.4, 0, false); }); sitesMake(); CAP = capNow(); seatsMake(); st.t.land = Math.round(performance.now() - t1); }
+        if (i === 0) { size(); var s0 = o.start && o.start.length ? o.start : front(WORK[0], -0.6, 1.2), sw = o.start && o.start.work != null ? WORK[o.start.work] : null; if (sw) s0 = [sw.f[0], sw.f[1] + 2]; if (o.start && o.start.home) s0 = HOMEC; if (o.start && o.start.ham) hamlets.forEach(function (h) { if (h.key === o.start.ham) s0 = hamAt(h); }); if (!OVER) { CX = s0[0]; CZ = s0[1]; } shoreNow(); lastIn = [CX, CZ]; CY = Math.max(0, hgt(CX, CZ)); setCam(); skyMake(); seaMake(); WORK.forEach(function (w) { if (w.open || w.next) workMake(w); else if (inLand(w.x, w.z)) mistMake(w.x, hgt(w.x, w.z), w.z, 2.4, 0, false); }); sitesMake(); marksMake(); CAP = capNow(); seatsMake(); st.t.land = Math.round(performance.now() - t1); }
         else if (i === 1) { again = fill(4) && ++castI < 8; st.t.trolls = (st.t.trolls || 0) + Math.round(performance.now() - t1); }
         else { canvas.className = 'm3c'; if (canvas.parentNode !== view) view.insertBefore(canvas, sky.nextSibling); curPR = 0; applyTier(); step(0, performance.now()); ready0 = true; st.t.tiles = Math.round(performance.now() - t1); t1 = performance.now(); R.shadowMap.needsUpdate = true; draw(); st.t.first = Math.round(performance.now() - t1);
           if (o.q == null && !o.soft && st.t.land + st.t.trolls + st.t.tiles + st.t.first > 6000) saveQ(5);
@@ -903,5 +942,5 @@ var TrollVillage3D = (function () {
     soon(function () { stage(0); });
     return self;
   }
-  return { attach: attach, WORK: WORK.map(function (w) { return w.k; }) };
+  return { attach: attach, WORK: WORK.map(function (w) { return w.k; }), WORKAT: WORK.map(function (w) { return [w.x, w.z, w.ry]; }), MAKE: MAKE, SCALE: SCALE };
 })();
