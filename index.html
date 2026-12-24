@@ -2923,6 +2923,13 @@ body.night .screen.hub{background:#16305f}
   .hub .hbub{font-size:14px}
   .hub .vsb{flex-direction:column;gap:0;min-height:50px;padding:1px 1px 5px;font-size:12px;line-height:15px}.hub .vsb .sbp{height:26px}
 }
+/* a low window that a race or an invitation makes lower still: the subjects stand in one row, by their pictures (their names stay for a screen reader and on the card) */
+@media (max-height:520px){
+  body.racing .hub .vsbar,body.invited .hub .vsbar{flex-wrap:nowrap}
+  body.racing .hub .vsb,body.invited .hub .vsb{flex:1 1 0;min-width:48px;min-height:48px;padding:1px 1px 4px}
+  body.racing .hub .vsb .cl,body.invited .hub .vsb .cl{font-size:0;line-height:0;height:0}
+  body.racing .hub .vsb .sbp,body.invited .hub .vsb .sbp{height:34px}
+}
 @media (max-width:359px){.hgt b{font-size:19px}.hgm{gap:6px;padding-inline:8px}.hgp{width:48px;height:48px}}
 @media (prefers-reduced-motion:reduce){.hgo{transition:none}}
 @media (max-height:680px){.pcmain{gap:var(--sp2);padding-top:var(--sp2)}.pcpic{width:80px;height:80px}.pchead{min-height:56px}.plcard .btn.pcgo{min-height:56px}}
@@ -13093,7 +13100,7 @@ var TrollModels = (function () {
     var fresh = !state.rounds && !state.stars && !state.last, b;
     if (!step) { b = h('button', { class: 'hgo cgo none', style: '--c:#ff7a59', on: { click: function () { sfx.pop(); curSub = subsHere().indexOf(curSub) >= 0 ? curSub : 'math'; startRound('mix', { from: 'home' }); } } }, h('span', { class: 'hgm' }, h('span', { class: 'hgp' }, mapImg(ART.mix)), h('span', { class: 'hgt' }, h('b', { text: 'בּוֹאִי נְשַׂחֵק!' }), h('small', { text: MIX.world })), h('span', { class: 'hga', 'aria-hidden': 'true' }, icon('next', 'm')))); return b; }
     var t = step.challenge ? null : topicOf(step.topic), sub = step.sub, pic = h('span', { class: 'hgp' }), txt = h('span', { class: 'hgt' }), gain = h('span', { class: 'hgg' });
-    var stripe = h('span', { class: 'hgs' }, mapImg(ART.land[sub] || ART.land.math), h('b', { text: SUBJ[sub][1] }), h('span', { class: 'hgw', text: step.challenge ? 'כִּתָּה ' + GRADE_HE[state.grade + 1] : t.world + (t.g !== state.grade ? ' · כִּתָּה ' + GRADE_HE[t.g] : '') }));
+    var stripe = h('span', { class: 'hgs' }, mapImg(ART.land[sub] || ART.land.math), h('b', { text: SUBJ[sub] ? SUBJ[sub][1] : t ? t.world : '' }), h('span', { class: 'hgw', text: !SUBJ[sub] ? '' : step.challenge ? 'כִּתָּה ' + GRADE_HE[state.grade + 1] : t.world + (t.g !== state.grade ? ' · כִּתָּה ' + GRADE_HE[t.g] : '') }));
     if (step.challenge) { pic.appendChild(mapImg(ART.gate)); txt.appendChild(h('b', { text: GATE.world })); txt.appendChild(h('small', { text: 'חֹמֶר שֶׁל כִּתָּה ' + GRADE_HE[state.grade + 1] })); }
     else if (step.boss) { pic.appendChild(mapImg(ART.bridge)); txt.appendChild(h('b', { text: 'מְשִׂימַת הַגֶּשֶׁר' })); txt.appendChild(h('small', { class: 'hgn', text: VIL_WHY.bridge })); }
     else { pic.appendChild(mapImg(houseIco(t, step.level)));
@@ -13101,7 +13108,7 @@ var TrollModels = (function () {
       txt.appendChild(h('small', { class: 'hgr', text: step.bridge ? 'עוֹד קְצָת לַגֶּשֶׁר' : 'סִבּוּב ' + (L.houseCount(state, step.topic, step.level) + 1) })); }
     if (!step.challenge) txt.appendChild(gain);
     b = h('button', { class: 'hgo cgo' + (isNext ? ' nextb' : ' hsite') + (site && site.gold ? ' gold' : ''), style: '--c:' + (VIL_COL[sub] || '#ff7a59'), 'data-sub': sub, 'data-next': step.challenge ? 'challenge' : step.topic + (step.boss ? '-boss' : '-' + step.level),
-      'aria-label': SUBJ[sub][1] + ': ' + (step.challenge ? GATE.world : step.boss ? 'מְשִׂימַת הַגֶּשֶׁר, ' + t.world : t.levels[step.level - 1].name),
+      'aria-label': (SUBJ[sub] ? SUBJ[sub][1] : t ? t.world : '') + ': ' + (step.challenge ? GATE.world : step.boss ? 'מְשִׂימַת הַגֶּשֶׁר, ' + t.world : t.levels[step.level - 1].name),
       on: { click: function () { sfx.pop(); closeExplain(); if (isNext) { goStep(step, 'home'); return; }
         vilFrom = { t: step.topic, l: step.level, boss: step.boss }; curSub = sub; startRound(step.topic, step.boss ? { boss: step.boss, from: 'village' } : { level: step.level, from: 'village' }); } } },
       stripe, h('span', { class: 'hgm' }, pic, txt, h('span', { class: 'hga', 'aria-hidden': 'true' }, icon('next', 'm'))));
@@ -13361,7 +13368,7 @@ var TrollModels = (function () {
       F.W = W; F.H = H; F.cx = cam.x; F.cz = cam.z; F.far = far; F.away = far || Math.hypot(cam.x - HC[0], cam.z - HC[1]) > Math.min(9, Math.min(W, H) / S * 0.42);
       C.sites.forEach(function (s, i) { var p = onScr(s.x, s.z, 24); F.sites[i].on = !!siteEl[i] && p[2] && !far; F.sites[i].x = p[0]; F.sites[i].y = p[1]; });
       var nw = X.plan.next ? HUB_WORK[X.plan.next.i] : null, wo = nw ? onScr(nw[0], nw[1], 20) : null;
-      if (wchip) { var on = !!nw && !wo[2] && !far; wchip.style.display = on ? '' : 'none'; if (on) { var an = Math.atan2(nw[1] - cam.z, nw[0] - cam.x), r = X.edge(wchip, F, Math.cos(an), Math.sin(an), null, win); wArr.style.transform = 'rotate(' + an.toFixed(2) + 'rad)'; workR = r; } else workR = [0, 0, 0, 0]; }
+      if (wchip) { var on = !!nw && !wo[2] && !far && F.away; wchip.style.display = on ? '' : 'none'; if (on) { var an = Math.atan2(nw[1] - cam.z, nw[0] - cam.x), r = X.edge(wchip, F, Math.cos(an), Math.sin(an), null, win); wArr.style.transform = 'rotate(' + an.toFixed(2) + 'rad)'; workR = r; } else workR = [0, 0, 0, 0]; }
       X.v3.frame(F, win, workR);
     }
     function fly(x, z) { far = false; cam.x = x; cam.z = z; apply(true); }
