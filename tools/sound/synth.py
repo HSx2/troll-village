@@ -462,9 +462,11 @@ class Mix:
         self.rng = np.random.default_rng(seed)
         self.stems = {}
         self.kept = {}
+        self.used = set()  # every instrument that played, and 'raw' for a signal that was put in as it is
         self.log = []  # (stem, instrument, midi, seconds, dur, vel) of every pitched note, for the tuning check against the audio
 
-    def put(self, stem, sig, t, gain=1.0, pan=0.0):
+    def put(self, stem, sig, t, gain=1.0, pan=0.0, inst='raw'):
+        self.used.add(inst)
         if stem not in self.stems:
             self.stems[stem] = np.zeros((self.total, 2))
         buf = self.stems[stem]
@@ -498,7 +500,7 @@ class Mix:
             sig = self.kept[key] * vel
         else:
             sig = INSTR[inst](f, dur, vel, self.rng, **kw)
-        self.put(stem, sig, t, gain, pan)
+        self.put(stem, sig, t, gain, pan, inst)
         if pitch is not None and inst not in ('shaker', 'kick', 'rim'):
             self.log.append((stem, inst, midi(pitch), t, dur, vel))
 

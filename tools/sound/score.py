@@ -69,7 +69,7 @@ CH = {
 SCALE = [0, 2, 4, 5, 7, 9, 11]
 PENTA = [0, 2, 4, 7, 9]
 PAN = {'lead': -0.08, 'lead2': 0.22, 'bell': 0.34, 'uke': -0.36, 'bass': 0.0, 'shaker': 0.42, 'bongo': -0.2, 'wood': -0.44, 'kick': 0.0, 'rim': 0.3,
-       'whistle': 0.12, 'arp': 0.3}
+       'whistle': 0.12, 'sing': 0.12, 'arp': 0.3}
 
 
 class Song:
@@ -273,7 +273,7 @@ class Song:
 
 
 # relative loudness of every voice (LU under the melody) and how much of it goes to the room (dB)
-LEVELS = {'lead': (0.0, -13), 'lead2': (-1.0, -11), 'whistle': (-2.5, -10), 'bell': (-7.5, -8), 'uke': (-5.5, -15), 'bass': (-6.0, None), 'pad': (-11.0, -10),
+LEVELS = {'lead': (0.0, -13), 'lead2': (-1.0, -11), 'whistle': (-2.5, -10), 'sing': (-2.5, -10), 'bell': (-7.5, -8), 'uke': (-5.5, -15), 'bass': (-6.0, None), 'pad': (-11.0, -10),
           'shaker': (-14.0, -20), 'bongo': (-10.5, -16), 'wood': (-11.5, -14), 'kick': (-8.0, None), 'rim': (-13.0, -14), 'arp': (-7.0, -11)}
 EQ = {'uke': 'uke_body', 'pad': 'pad'}
 
@@ -342,7 +342,7 @@ def road(seed=12, bpm=116):
         if k >= 1:
             s.line('bell', 'glock', mel, b0, 0.48 if k != 3 else 0.42, shift=12, heads=True)
         if k == 3:
-            s.line('whistle', 'whistle', mel, b0, 0.3, human=9)
+            s.line('sing', 'musicbox', mel, b0, 0.3, human=9)
         if k == 2:
             s.pad(ch, b0, 0.45)
         s.uke(ch, b0, 'chop', 0.58)
@@ -368,7 +368,7 @@ def race(seed=13, bpm=138):
     for k, (mel, ch, b0) in enumerate([(THEME_A, CH_A, 4), (MAP_A, CH_MAP_A, 12), (THEME_B, CH_B, 20), (THEME_A, CH_A, 28)]):
         if k == 2:
             s.line('lead2', 'kalimba', mel, b0, 0.7, log=True)
-            s.line('whistle', 'whistle', mel, b0, 0.34, human=8)
+            s.line('sing', 'musicbox', mel, b0, 0.34, human=8)
         else:
             s.line('lead', 'marimba', mel, b0, 0.76 + 0.02 * k, log=True)
             s.line('bell', 'glock', mel, b0, 0.5, shift=12, heads=(k != 3))
@@ -409,11 +409,12 @@ def night(seed=14, bpm=84):
 
 
 def shop(seed=15, bpm=108):
-    """The dressing room and the shop: the motif a fourth higher, around F, swung. A kalimba, a pizzicato bass, a whistle in the middle."""
+    """The dressing room and the shop: the motif a fourth higher, around F, swung. A kalimba, a pizzicato bass, a music box in the middle
+    (a whistle sang there in the first version: the band has no voices now, only struck bars and plucked strings)."""
     s = Song(bpm, 32, swing=0.14, seed=seed)
     for k, (mel, ch, b0) in enumerate([(SHOP_A, CH_SHOP_A, 0), (SHOP_A, CH_SHOP_A, 8), (SHOP_B, CH_SHOP_B, 16), (SHOP_A, CH_SHOP_A, 24)]):
         if k == 2:
-            s.line('whistle', 'whistle', mel, b0, 0.62, log=True, human=8)
+            s.line('sing', 'musicbox', mel, b0, 0.62, log=True, human=8)
             s.line('lead', 'marimba', mel, b0, 0.4, shift=-12, heads=True)
         else:
             s.line('lead2', 'kalimba', mel, b0, 0.72, log=True)
@@ -425,7 +426,7 @@ def shop(seed=15, bpm=108):
         if k in (1, 3):
             s.pad(ch, b0, 0.4)
     s.button('F', 0.55)
-    return s, _levels(s, {'whistle': (-1.0, -10), 'lead': (-6.0, -12), 'bass': (-4.5, None)}), dict(rt60=0.95, seed=11)
+    return s, _levels(s, {'sing': (-1.0, -10), 'lead': (-6.0, -12), 'bass': (-4.5, None)}), dict(rt60=0.95, seed=11)
 
 
 def play(seed=16, bpm=80):
@@ -461,10 +462,10 @@ def play(seed=16, bpm=80):
 
 
 def theme_march(seed=21, bpm=96):
-    """Main theme, option B: a toy march. A troll whistles the theme, a pizzicato bass goes oom, the ukulele goes pah."""
+    """Main theme, option B: a toy march. A music box sings the theme (a whistle in the first version), a pizzicato bass goes oom, the ukulele goes pah."""
     s = Song(bpm, 20, swing=0.12, seed=seed)
     for k, b0 in enumerate((0, 8)):
-        s.line('whistle', 'whistle', THEME_A, b0, 0.66, log=True, human=8)
+        s.line('sing', 'musicbox', THEME_A, b0, 0.66, log=True, human=8)
         if k:
             s.line('bell', 'glock', THEME_A, b0, 0.46, shift=12, heads=True)
             s.line('lead', 'marimba', THEME_A, b0, 0.45, shift=-12, heads=True)
@@ -472,12 +473,12 @@ def theme_march(seed=21, bpm=96):
         s.bass(CH_A, b0, 'oompah', 0.8, inst='pizz')
         s.perc(b0, 8, 'march', 0.55)
     s.line('bell', 'glock', TAG, 16, 0.5, shift=12)
-    s.line('whistle', 'whistle', TAG, 16, 0.62, human=8)
+    s.line('sing', 'musicbox', TAG, 16, 0.62, human=8)
     s.uke(CH_VAMP, 16, 'oompah', 0.64)
     s.bass(CH_VAMP, 16, 'oompah', 0.8, inst='pizz')
     s.perc(16, 4, 'march', 0.55)
     s.button('G')
-    return s, _levels(s, {'whistle': (0.0, -10), 'lead': (-6.0, -12), 'bass': (-4.5, None)}), dict(rt60=0.9, seed=13)
+    return s, _levels(s, {'sing': (0.0, -10), 'lead': (-6.0, -12), 'bass': (-4.5, None)}), dict(rt60=0.9, seed=13)
 
 
 def theme_box(seed=22, bpm=88):

@@ -8996,7 +8996,7 @@ var TrollModels = (function () {
   }).observe(document.body, { childList: true, subtree: true, characterData: true });
 
   // ---------- sound: everything is synthesised (bells, marimba, noise, music) ----------
-  var ac = null, master = null, nbuf = null, musicT = 0, musicStep = 0;
+  var ac = null, master = null, nbuf = null, musicT = 0, musicStep = 0, noiseN = 0;
   function actx() {
     try {
       if (!ac) {
@@ -9031,6 +9031,7 @@ var TrollModels = (function () {
   }
   function noise(t0, d, o) {
     if (muted()) return;
+    noiseN++; // (counted for tests/sound.html: with our own set no noise is ever made)
     var a = actx(); if (!a) return;
     try {
       if (!nbuf) { nbuf = a.createBuffer(1, a.sampleRate, a.sampleRate); var ch = nbuf.getChannelData(0); for (var i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1; }
@@ -9082,14 +9083,19 @@ var TrollModels = (function () {
   // If a file cannot be played, the synthesised version above is used instead. ----------
   var OWN = true;
   if (/[&#]snd=old/.test(hash)) OWN = false;
-  var sndPool = {}, sndBad = {}, live = []; // live: the effects that are sounding right now
+  var sndPool = {}, sndBad = {}, live = [], fxDead = false; // live: the effects that are sounding right now
+  // The service worker answers a sound from its saved copy first, and a file that was replaced under its name is heard only one visit later. The
+  // files of our own set that were remade on 24.12.2026 (every effect became notes; road, race and shop lost their whistle) are asked for under
+  // a new address (?2), so the new sound is heard at once. The three tunes that did not change keep their address and are not fetched again.
+  var SND_SAME = { 'troll/camp': 1, 'troll/night': 1, 'troll/play': 1 };
+  function sndUrl(name) { return 'assets/snd/' + name + '.mp3' + (/^troll\//.test(name) && !SND_SAME[name] ? '?2' : ''); }
   function playFile(name, vol, rate) {
     if (muted()) return true;
-    if (sndBad[name]) return false;
+    if (sndBad[name] || fxDead) return false;
     try {
       var base = sndPool[name];
       if (!base) {
-        base = sndPool[name] = new Audio('assets/snd/' + name + '.mp3'); base.preload = 'auto';
+        base = sndPool[name] = new Audio(sndUrl(name)); base.preload = 'auto';
         base.addEventListener('error', function () { sndBad[name] = true; });
       }
       var a = base.cloneNode();
@@ -9116,20 +9122,36 @@ var TrollModels = (function () {
     levelup: function () { playFile('pizzi12', 0.6) || synth.levelup(); },
     item: function () { playFile('pizzi02', 0.6) || synth.item(); }
   };
-  // Our own effects: the same instruments and the same five notes (C D E G A) as the tunes, so an effect is never out of tune over the music.
+  // Our own effects: every one is a small musical gesture, the same instruments and the same five notes (C D E G A) as the tunes, in the
+  // room of the camp tune, so an effect and the tune under it are one band. Nothing in the set imitates a real thing and nothing is a
+  // noise: a change of screen ('whoosh') is a stroke of the ukulele, a tap is one soft marimba note, a giggle is five notes of the music box.
   // No pitch is changed while playing: every step of "right" (0 to 6 in a row) and every star (0 to 9) is its own small file.
+  // synthOwn is their stand-in when a file cannot be played: the same gestures in notes only (no noise, no slide), not the synth of before.
+  var synthOwn = {
+    tap: function () { marimba(7, 0, 0.07); },
+    pop: function () { marimba(4, 0, 0.09); marimba(9, 0.055, 0.12); },
+    whoosh: function () { [-5, 0, 4, 9].forEach(function (s, k) { marimba(s, k * 0.022, 0.05); }); },
+    giggle: function () { [16, 19, 16, 19, 21].forEach(function (s, k) { bell(s, k * 0.07, 0.25, 0.06); }); },
+    correct: function (combo) { var b = Math.max(0, Math.min(combo || 0, 6)); marimba(PENTA[b], 0); marimba(PENTA[b + 2], 0.075); bell(PENTA[b + 4], 0.15, 0.5, 0.07); },
+    wrong: function () { marimba(-5, 0, 0.1); marimba(-8, 0.14, 0.1); },
+    star: function (i) { bell(PENTA[Math.max(0, Math.min(i || 0, 9))], 0, 0.45, 0.08); },
+    hatch: function () { [7, 12, 7, 16].forEach(function (s, k) { marimba(s, [0, 0.1, 0.17, 0.23][k], 0.1); }); [4, 7, 9].forEach(function (s, k) { marimba(s, 0.31 + k * 0.075, 0.11); }); bell(16, 0.465, 0.6, 0.07); bell(24, 0.56, 0.5, 0.05); },
+    win: function () { [[4, 0], [4, 0.11], [9, 0.22], [7, 0.44]].forEach(function (x) { marimba(x[0], x[1]); bell(x[0] + 12, x[1], 0.3, 0.05); }); [0, 4, 12].forEach(function (s) { marimba(s, 0.66); }); bell(12, 0.665, 0.8, 0.07); bell(19, 0.7, 0.8, 0.05); },
+    levelup: function () { [[0, 0], [0, 0.09], [7, 0.18], [4, 0.36], [4, 0.45], [12, 0.54]].forEach(function (x) { marimba(x[0], x[1]); }); [16, 19, 24].forEach(function (s, k) { bell(s, 0.74 + k * 0.065, 0.7, 0.06); }); },
+    item: function () { marimba(-12, 0, 0.1); marimba(-5, 0, 0.08); [7, 12, 16, 21, 19].forEach(function (s, k) { bell(s, [0.1, 0.17, 0.24, 0.31, 0.47][k], 0.7, 0.07); }); }
+  };
   var sfxOwn = {
-    tap: function () { playFile('troll/tap', 0.5) || synth.tap(); },
-    pop: function () { playFile('troll/pop', 0.5) || synth.pop(); },
-    whoosh: function () { playFile('troll/whoosh', 0.3) || synth.whoosh(); },
-    giggle: function () { playFile('troll/giggle', 0.5) || synth.giggle(); },
-    correct: function (combo) { playFile('troll/right_' + Math.max(0, Math.min(combo || 0, 6)), 0.5) || synth.correct(combo); }, // a little higher with every answer in a row
-    wrong: function () { playFile('troll/wrong', 0.4) || synth.wrong(); },
-    star: function (i) { playFile('troll/star_' + Math.max(0, Math.min(i || 0, 9)), 0.5) || synth.star(i); },
-    hatch: function () { playFile('troll/hatch', 0.6) || synth.hatch(); },
-    win: function () { playFile('troll/win', 0.6) || synth.win(); },
-    levelup: function () { playFile('troll/levelup', 0.6) || synth.levelup(); },
-    item: function () { playFile('troll/item', 0.6) || synth.item(); }
+    tap: function () { playFile('troll/tap', 0.5) || synthOwn.tap(); },
+    pop: function () { playFile('troll/pop', 0.5) || synthOwn.pop(); },
+    whoosh: function () { playFile('troll/whoosh', 0.3) || synthOwn.whoosh(); },
+    giggle: function () { playFile('troll/giggle', 0.5) || synthOwn.giggle(); },
+    correct: function (combo) { playFile('troll/right_' + Math.max(0, Math.min(combo || 0, 6)), 0.5) || synthOwn.correct(combo); }, // a little higher with every answer in a row
+    wrong: function () { playFile('troll/wrong', 0.4) || synthOwn.wrong(); },
+    star: function (i) { playFile('troll/star_' + Math.max(0, Math.min(i || 0, 9)), 0.5) || synthOwn.star(i); },
+    hatch: function () { playFile('troll/hatch', 0.6) || synthOwn.hatch(); },
+    win: function () { playFile('troll/win', 0.6) || synthOwn.win(); },
+    levelup: function () { playFile('troll/levelup', 0.6) || synthOwn.levelup(); },
+    item: function () { playFile('troll/item', 0.6) || synthOwn.item(); }
   };
   var sfx = OWN ? sfxOwn : sfxOld;
   // Background music: one track per place, each keeps its position while another one plays.
@@ -9160,7 +9182,7 @@ var TrollModels = (function () {
     try {
       var a = bgm[want];
       if (!a) {
-        a = bgm[want] = new Audio('assets/snd/' + TRACKS[want] + '.mp3'); a.loop = true; a.volume = 0.2;
+        a = bgm[want] = new Audio(sndUrl(TRACKS[want])); a.loop = true; a.volume = 0.2;
         a.addEventListener('error', function () { bgmBad = true; });
       }
       var p = a.play(); if (p && p.then) p.then(function () { if (muted() || !musicOn() || document.hidden || QUIET[musicWant()]) a.pause(); }, function () {});
@@ -9176,8 +9198,8 @@ var TrollModels = (function () {
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
     musicT = 0;
   }
-  tv.snd = function () { var k, n = 0, tune = ''; for (k in bgm) if (!bgm[k].paused) { n++; tune = bgm[k].src; } return { music: n, fx: live.filter(function (x) { return !x.paused; }).length, ac: ac ? ac.state : 'none', gain: master ? master.gain.value : 0, mute: !!muted(), set: OWN ? 'own' : 'old', want: musicWant(), tune: tune }; }; // for tests/mute.html and tests/sound.html
-  tv.fx = sfx; // for tests/sound.html
+  tv.snd = function () { var k, n = 0, tune = ''; for (k in bgm) if (!bgm[k].paused) { n++; tune = bgm[k].src; } return { music: n, fx: live.filter(function (x) { return !x.paused; }).length, ac: ac ? ac.state : 'none', gain: master ? master.gain.value : 0, mute: !!muted(), set: OWN ? 'own' : 'old', want: musicWant(), tune: tune, files: Object.keys(sndPool).concat(Object.keys(bgm).map(function (k) { return TRACKS[k]; })), noise: noiseN }; }; // for tests/mute.html and tests/sound.html (files: every sound file that was asked for)
+  tv.fx = sfx; tv.fxOff = function () { fxDead = true; }; // for tests/sound.html: the effects, and as if no effect file could be played (the stand-in is heard)
   // (Our own set: a screen calls setMusic('home') before it is built, and which tune 'home' means depends on the screen (musicWant). So the
   // tune is chosen a moment later, when the screen stands: still inside the tap that opened it, which is what a phone asks of a sound.)
   function setMusic(name) { if (bgmWant !== name) { bgmWant = name; } if (OWN && name === 'home' && window.Promise) Promise.resolve().then(applyMusic); else applyMusic(); }
